@@ -31,7 +31,13 @@ class FakeTwilio:
         self.fail = fail
         self.calls = self
 
-    def __call__(self, account_sid, auth_token):  # used as the client factory
+        self.ended: list[str] = []
+
+    def __call__(self, *args):
+        if len(args) == 1:  # client.calls(sid): a handle to one call
+            sid = args[0]
+            return SimpleNamespace(update=lambda status: self.ended.append(f"{sid}:{status}"))
+        account_sid, auth_token = args  # used as the client factory
         assert account_sid == "AC_test" and auth_token == "tok_test"
         return self
 
@@ -412,3 +418,20 @@ def test_refusals_offer_replay_only_when_one_exists(env, fake, tmp_path):
     (tmp_path / "2026-11-28_abc").mkdir()
     (tmp_path / "2026-11-28_abc" / "manifest.json").write_text("{}")
     assert call(client).json()["detail"].endswith("Typing and replay still work.")
+
+
+# ---- ending a call from the page --------------------------------------------------------------------------
+def test_the_page_that_placed_a_call_can_end_it(env, fake):
+    client = TestClient(app)
+    wid = call(client).json()["watch_id"]
+    assert client.post("/api/call/end", json={"watch_id": wid}).json() == {"ok": True}
+    assert fake.twilio.ended == [f"{SID}:completed"]
+    # Only once: the watch id is spent.
+    assert client.post("/api/call/end", json={"watch_id": wid}).status_code == 404
+
+
+def test_an_unknown_watch_id_cannot_end_any_call(env, fake):
+    client = TestClient(app)
+    call(client)
+    assert client.post("/api/call/end", json={"watch_id": "guessed"}).status_code == 404
+    assert fake.twilio.ended == []

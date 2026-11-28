@@ -179,6 +179,7 @@ class CallDesk:
         self._client_factory = client_factory
         self._clock = clock
         self._pending: dict[str, Pending] = {}
+        self._sids: dict[str, str] = {}  # watch id -> call sid, so the page that placed a call can end it
 
     async def place(
         self, number: str, consent: bool, lang: str, k: str, ip: str, record: bool = False
@@ -236,10 +237,29 @@ class CallDesk:
             logger.warning(f"Twilio refused the call to {mask(number)}: {reason}")
             raise CallRefused(502, f"The call could not be placed: {reason}") from None
         pending.call_sid = getattr(call, "sid", "") or ""
+        if pending.call_sid:
+            self._sids[wid] = pending.call_sid
         logger.info(f"Calling {mask(number)} ({mask_sid(pending.call_sid)}), lang {lang}")
         self.hub.publish(wid, {"type": "call", "status": "ringing", "to": pending.masked})
         asyncio.get_running_loop().call_later(TOKEN_TTL, self._expire, token)
         return {"ok": True, "watch_id": wid, "call_id": mask_sid(pending.call_sid), "to": pending.masked}
+
+    async def hang_up(self, watch_id: str) -> bool:
+        """Ends a call placed from this page. The watch id is the permission: only that page was given it."""
+        sid = self._sids.pop(watch_id, "")
+        if not sid:
+            return False
+        s = load_settings()
+        factory = self._client_factory or twilio_client
+        try:
+            client = factory(s.twilio_account_sid, s.twilio_auth_token)
+            await asyncio.to_thread(lambda: client.calls(sid).update(status="completed"))
+        except Exception as e:  # already ended, or Twilio unreachable: the call still ends at its time limit
+            logger.warning(f"Hang-up of {mask_sid(sid)} failed: {getattr(e, 'msg', None) or e.__class__.__name__}")
+            return False
+        logger.info(f"Call {mask_sid(sid)} ended from the page")
+        self.hub.publish(watch_id, {"type": "call", "status": "ended"})
+        return True
 
     def _expire(self, token: str) -> None:
         pending = self._pending.pop(token, None)

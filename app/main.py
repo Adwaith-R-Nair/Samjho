@@ -107,6 +107,18 @@ async def api_call(body: CallIn, request: Request) -> dict:
         raise HTTPException(e.status, e.message) from None
 
 
+class EndIn(BaseModel):
+    watch_id: str
+
+
+@app.post("/api/call/end")
+async def api_call_end(body: EndIn) -> dict:
+    """Hangs up a call placed from this page; the watch id returned by /api/call is the permission."""
+    if not await phone.desk().hang_up(body.watch_id):
+        raise HTTPException(404, "No such call, or it has already ended.")
+    return {"ok": True}
+
+
 @app.websocket("/ws/twilio")
 async def ws_twilio(websocket: WebSocket) -> None:
     """Twilio Media Stream for a call placed by /api/call; rejected without its one-time token."""
