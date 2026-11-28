@@ -130,11 +130,12 @@
         <!-- Real phone call (web/phone.js): validated here, placed by POST /api/call. -->
         <form class="phone-form" id="phoneForm" hidden novalidate>
           <label class="field-l" for="phoneNum">Indian mobile number</label>
+          <p class="field-help" id="phoneHelp">+91 and the 10-digit number, for example +91 98765 43210.</p>
           <div class="phone-row">
-            <input id="phoneNum" name="phone" type="tel" inputmode="tel" autocomplete="tel" value="+91" placeholder="+91 98765 43210" required>
+            <input id="phoneNum" name="phone" type="tel" inputmode="tel" autocomplete="tel" value="+91" placeholder="+91 98765 43210" required aria-describedby="phoneHelp phoneErr">
             <button type="submit" class="btn btn-voice">Call me</button>
           </div>
-          <label class="check"><input name="consent" type="checkbox"> <span>I agree to receive one demo call from a +1 (US) number; it shows as an International Call.</span></label>
+          <label class="check"><input name="consent" type="checkbox"> <span>I agree to receive one demo call on this number. It comes from a +1 (US) number and shows as an International Call. The loan on the call is a synthetic sample.</span></label>
           <p class="form-err" id="phoneErr" role="alert" hidden></p>
         </form>
 
@@ -184,7 +185,7 @@
 
       <div class="whorl-spot" id="spotLive" aria-hidden="true">
         <div class="seal-center" id="sealCenter" hidden>
-          <span class="sc-l">Sealed</span>
+          <span class="sc-l" id="scLabel">Sealed</span>
           <span class="sc-row"><b class="sc-n tnum sc-before" id="scBefore">0</b><span class="sc-s">of 5 on her<br>first answer</span></span>
           <span class="sc-row"><b class="sc-n tnum sc-after" id="scAfter">0</b><span class="sc-s">of 5 after<br>Samjho</span></span>
         </div>

@@ -1788,7 +1788,7 @@ html:not(.js-story) #spotLanding {
 .replay-box .replay-badge {
   flex-basis: auto;
 }
-.replay-box button {
+.replay-pick button {
   margin-left: 6px;
   padding: 6px 14px;
   border-radius: 999px;
@@ -1882,4 +1882,396 @@ html:not(.js-story) #spotLanding {
 /* A waveform in a live session is a level meter, not a control; in a replay it seeks. */
 .note:not(:has(.note-play)) .note-wave {
   cursor: default;
+}
+
+/* ---------- the record card ---------- */
+.record.is-declined,
+.record.is-not_started,
+.record.is-open {
+  border-color: var(--line-2);
+}
+.rec-badges {
+  display: inline-flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.rec-case {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  border: 1px solid currentColor;
+}
+.rec-case.hold {
+  color: var(--red);
+}
+.rec-case.callback {
+  color: var(--amber);
+}
+.rec-consent {
+  margin: 14px 0 4px;
+  color: var(--ink);
+  font-size: 1rem;
+}
+.rec-consent .q {
+  font-weight: 600;
+  color: var(--thumb-2);
+}
+.rec-consent.calm {
+  color: var(--ink-2);
+}
+.rec-score {
+  margin: 14px 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: 600 1.15rem/1.35 var(--display);
+  letter-spacing: -0.01em;
+}
+.rec-score p {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+.rec-score .s1 {
+  color: var(--red);
+}
+.rec-score .s1.ok,
+.rec-score .s2 {
+  color: var(--green);
+}
+.rec-score .s2.short {
+  color: var(--amber);
+}
+.marks {
+  display: inline-flex;
+  gap: 5px;
+}
+.mk {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 2px solid var(--grey);
+}
+.mk.v-green {
+  background: var(--green);
+  border-color: var(--green);
+}
+.mk.v-red {
+  background: var(--red);
+  border-color: var(--red);
+}
+.mk.v-amber,
+.mk.v-unclear {
+  background: var(--amber);
+  border-color: var(--amber);
+}
+.mk.v-grey {
+  border-color: var(--ink-3);
+}
+.rec-list li {
+  grid-template-columns: 10px 8.5em 1fr;
+}
+.rec-list li b {
+  color: var(--ink);
+}
+.rec-list li em {
+  font-style: normal;
+  font-weight: 600;
+  color: var(--ink);
+}
+.seal-hash code {
+  word-spacing: 0.35em;
+}
+.verify {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.verify .copy {
+  padding: 3px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--pad-3);
+  color: var(--ink);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.verify .copy:hover {
+  border-color: var(--samjho);
+}
+.pill.is-ended {
+  border-color: var(--ink-3);
+  color: var(--ink-2);
+}
+.seal-center.is-open {
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(13, 11, 22, 0.94);
+  border: 1px solid var(--line-2);
+}
+.seal-center.is-open .sc-l {
+  color: var(--ink);
+  font-size: 0.82rem;
+}
+@media (max-width: 760px) {
+  /* No sound toggle in the header, so the Start button takes the right edge itself. */
+  .top-cta {
+    margin-left: auto;
+  }
+  .rec-list li {
+    grid-template-columns: 10px 1fr;
+    row-gap: 0;
+  }
+  .rec-list li span {
+    grid-column: 2;
+  }
+}
+
+/* ---------- phone: the call card ---------- */
+.field-help {
+  margin: -4px 0 0;
+  color: var(--ink-3);
+  font-size: 0.85rem;
+}
+.phone-row input[aria-invalid="true"] {
+  border-color: var(--red);
+}
+.call-card {
+  --cc: var(--samjho);
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 4px 14px;
+  margin-top: 8px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgba(21, 17, 36, 0.95);
+  border: 1px solid var(--line-2);
+}
+.cc-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--cc);
+  color: var(--cc);
+}
+.cc-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.call-card.is-ringing .cc-icon,
+.call-card.is-placing .cc-icon {
+  animation: ring 1.2s var(--ease) infinite;
+}
+@keyframes ring {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  10%,
+  30% {
+    transform: rotate(-12deg);
+  }
+  20%,
+  40% {
+    transform: rotate(12deg);
+  }
+  50% {
+    transform: rotate(0);
+  }
+}
+.call-card.is-connected {
+  --cc: var(--green);
+  border-color: rgba(98, 227, 162, 0.5);
+}
+.call-card.is-ended,
+.call-card.is-stopped {
+  --cc: var(--ink-3);
+}
+.call-card.is-not_answered,
+.call-card.is-failed {
+  --cc: var(--red);
+}
+.cc-main p {
+  margin: 0;
+}
+.cc-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.cc-state {
+  color: var(--cc);
+}
+.cc-num {
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+.cc-timer {
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  color: var(--green);
+}
+.cc-note,
+.cc-hint {
+  font-size: 0.86rem;
+  color: var(--ink-2);
+}
+.cc-hint {
+  color: var(--ink-3);
+}
+@media (max-width: 760px) {
+  .call-card {
+    grid-template-columns: 40px 1fr;
+  }
+  .cc-stop {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+/* ---------- replay: the badge and the player ---------- */
+.replay-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.replay-box .replay-badge {
+  margin: 0;
+}
+.replay-audio {
+  display: none;
+}
+.replay-transport {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(21, 17, 36, 0.95);
+  border: 1px solid var(--line-2);
+}
+.rp-play {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--amber);
+  color: var(--pad);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.rp-play svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.rp-track {
+  position: relative;
+  flex: 1;
+  min-width: 80px;
+  height: 30px;
+  cursor: pointer;
+  touch-action: none;
+}
+.rp-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: var(--line-2);
+  overflow: hidden;
+}
+.rp-fill {
+  height: 100%;
+  width: 0;
+  background: var(--amber);
+}
+.rp-head {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: var(--ink);
+  pointer-events: none;
+}
+.rp-mark {
+  position: absolute;
+  top: 4px;
+  width: 4px;
+  height: 9px;
+  margin-left: -2px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--samjho);
+  cursor: pointer;
+}
+.rp-mark.h {
+  top: auto;
+  bottom: 4px;
+  background: var(--her);
+}
+.rp-mark:hover {
+  transform: scaleY(1.4);
+}
+.rp-time {
+  flex: none;
+  font: 500 0.8rem/1 var(--mono);
+  color: var(--ink-2);
+}
+.rp-speed {
+  flex: none;
+  display: inline-flex;
+}
+.rp-speed button {
+  padding: 4px 9px;
+  border: 1px solid var(--line-2);
+  background: var(--pad-2);
+  color: var(--ink-2);
+  font-size: 0.8rem;
+  cursor: pointer;
+  margin-left: -1px;
+}
+.rp-speed button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+.rp-speed button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+.rp-speed button[aria-pressed="true"] {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--pad);
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .replay-transport {
+    flex-wrap: wrap;
+  }
+  .rp-track {
+    order: 3;
+    flex-basis: 100%;
+  }
 }

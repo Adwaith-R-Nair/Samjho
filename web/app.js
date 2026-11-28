@@ -44,7 +44,7 @@ const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let sessionId = null;
 let mode = null;
-const S = { facts: {}, latencies: [], cases: [], awaitingReply: false, turnNote: null, pendingMs: null, bulk: false, bulkT: 0 };
+const S = { facts: {}, latencies: [], cases: [], awaitingReply: false, turnNote: null, pendingMs: null, bulk: false, bulkT: 0, revealRun: 0 };
 
 function lang() {
   return document.querySelector('input[name="lang"]:checked').value;
@@ -129,7 +129,7 @@ function setStage(state) {
 }
 function setPill(kind) {
   $("pill").className = `pill is-${kind}`;
-  $("pillText").textContent = kind === "sealed" ? "SEALED" : kind === "replay" ? "REPLAY" : "LIVE";
+  $("pillText").textContent = { sealed: "SEALED", replay: "REPLAY", ended: "ENDED" }[kind] || "LIVE";
 }
 function setReply(ms) {
   S.latencies.push(ms);
@@ -181,44 +181,120 @@ function onFact(ev) {
 }
 
 // ---------------------------------------------------------------- the sealed record
+// Five small marks, one per fact, in the colour of that verdict.
+function marks(statuses, label) {
+  const dots = FACT_KEYS.map((k) => `<i class="mk v-${statuses[k] || "none"}" title="${FACT_NAMES[k]}"></i>`).join("");
+  return `<span class="marks" role="img" aria-label="${escapeHtml(label)}">${dots}</span>`;
+}
+
+// What the record's consent means, in words. Only "given" is a seal of her agreement.
+function consentState(record) {
+  if (record.consent === "given") return "given";
+  if (record.consent === "declined") return "declined";
+  if (record.consent === "not_started") return "not_started";
+  return "open";
+}
+
 function renderRecord(record) {
   const box = $("record");
+  const state = consentState(record);
   const hold = record.extra_money_reported === true;
-  const callback = S.cases.includes("CALLBACK");
+  const callback = S.cases.find((c) => c.case === "CALLBACK");
   const badges =
     (hold ? '<span class="case-badge hold">HOLD_REVIEW</span>' : "") +
     (callback ? '<span class="case-badge callback">CALLBACK</span>' : "") +
     (!hold && !callback ? '<span class="case-badge">NO CASE OPENED</span>' : "");
+  const caseNotes =
+    (hold ? '<p class="rec-case hold">Held for the grievance officer: she reported a demand for extra money.</p>' : "") +
+    (callback ? `<p class="rec-case callback">Callback booked: ${escapeHtml(callback.detail || "the lender will call her")}</p>` : "");
   const firsts = record.first_answer || {};
   const facts = FACT_KEYS.map((k) => {
     const f = (record.facts || {})[k];
-    const first = FIRST_TEXT[firsts[k]] || firsts[k] || "not asked";
-    if (!f) return `<li class="v-grey"><span><b>${FACT_NAMES[k]}</b>: not checked. First answer: ${first}.</span></li>`;
-    return `<li class="v-${f.status}"><span><b>${FACT_NAMES[k]}</b>: ${STATUS_TEXT[f.status] || f.status}${f.her_words ? ` (she said "${escapeHtml(f.her_words)}")` : ""}${f.explained_again ? `, explained again ${f.explained_again}x` : ""}. First answer: ${first}.</span></li>`;
+    const firstKey = firsts[k] || "not asked";
+    const first = FIRST_TEXT[firstKey] || firstKey;
+    if (!f) return `<li class="v-grey"><b>${FACT_NAMES[k]}</b><span>Not checked. First answer: ${first}.</span></li>`;
+    const how = f.explained_again
+      ? `Explained again ${f.explained_again}x; first answer: ${first}.`
+      : firstKey === "green"
+        ? "Right on her first answer."
+        : `First answer: ${first}.`;
+    const said = f.her_words ? ` She said <span class="q" lang="hi">"${escapeHtml(f.her_words)}"</span>.` : "";
+    return `<li class="v-${f.status}"><b>${FACT_NAMES[k]}</b><span><em>${STATUS_TEXT[f.status] || f.status}.</em>${said} ${how}</span></li>`;
   }).join("");
-  const first = record.right_first_answer;
-  const after = record.right_after_samjho;
+  const nowStatus = Object.fromEntries(FACT_KEYS.map((k) => [k, ((record.facts || {})[k] || {}).status || "none"]));
+  const firstStatus = Object.fromEntries(FACT_KEYS.map((k) => [k, firsts[k] && firsts[k] !== "not asked" ? firsts[k] : "none"]));
+  const first = record.right_first_answer ?? 0;
+  const after = record.right_after_samjho ?? 0;
   const questions = (record.questions_for_lender || []).length;
   const hash = record.seal_sha256 || "";
+  // Her own words at the final question, from the sealed log.
+  const said = ((record.entries || []).filter((e) => e.kind === "consent").pop() || {}).words || "";
+  const title = { given: "Sealed record", declined: "Record: she did not agree", not_started: "Record: not started", open: "Session record" }[state];
+  const lead = {
+    given: `<p class="rec-consent">Her consent, in her own words: <span class="q" lang="hi">"${escapeHtml(said)}"</span></p>`,
+    declined: `<p class="rec-consent calm">She did not agree to the loan on these terms${said ? `, in her words <span class="q" lang="hi">"${escapeHtml(said)}"</span>` : ""}. Nothing was signed; the lender will talk to her.</p>`,
+    not_started: '<p class="rec-consent calm">She chose not to start. Nothing was explained and nothing was agreed.</p>',
+    open: '<p class="rec-consent calm">The session ended before her final answer. Nothing was agreed.</p>',
+  }[state];
+  const file = `samjho-record-${record.session_id}.json`;
+  const verifyCmd = `python scripts/verify_record.py ${file}`;
+  box.className = `record is-${state}`;
   box.innerHTML = `
-    <div class="rec-head"><h2 id="recTitle">Sealed record</h2><span>${badges}</span></div>
-    ${hold ? '<p class="rec-p" style="color: var(--red)">Held for the grievance officer: she reported a demand for extra money.</p>' : ""}
-    <p class="score">Right on her first answer: <b class="s1${first === 5 ? " ok" : ""}">${first} of 5</b>. Right after Samjho: <b class="s2${after < 5 ? " short" : ""}">${after} of 5</b>.</p>
-    <p class="rec-p">Consent: <b>${escapeHtml(record.consent ?? "none")}</b>. Understood all five: <b>${record.understood_all ? "yes" : "no"}</b>.
-       Extra money reported: <b>${record.extra_money_reported === null || record.extra_money_reported === undefined ? "not asked" : hold ? "yes, held for review" : "no"}</b>.${questions ? ` Questions for the lender: <b>${questions}</b>.` : ""}</p>
+    <div class="rec-head"><h2 id="recTitle" tabindex="-1">${title}</h2><span class="rec-badges">${badges}</span></div>
+    ${caseNotes}
+    ${lead}
+    ${state === "not_started" ? "" : `<div class="rec-score">
+      <p><span>Right on her first answer: <b class="s1${first === 5 ? " ok" : ""}">${first} of 5</b>.</span>${marks(firstStatus, `First answer: ${first} of 5 right`)}</p>
+      <p><span>Right after Samjho: <b class="s2${after < 5 ? " short" : ""}">${after} of 5</b>.</span>${marks(nowStatus, `After Samjho: ${after} of 5 right`)}</p>
+    </div>
     <ul class="rec-list">${facts}</ul>
-    <div class="seal-hash"><span>Seal: SHA-256 of the whole session log</span><code>${(hash.match(/.{1,16}/g) || []).join(" ")}</code></div>
+    <p class="rec-p">Understood all five: <b>${record.understood_all ? "yes" : "no"}</b>. Extra money reported: <b>${record.extra_money_reported === null || record.extra_money_reported === undefined ? "not asked" : hold ? "yes, held for review" : "no"}</b>.${questions ? ` Questions for the lender: <b>${questions}</b>.` : ""}</p>`}
+    <div class="seal-hash"><span>${state === "given" ? "Seal" : "Tamper-evident log"}: SHA-256 of the whole session log</span><code>${(hash.match(/.{1,8}/g) || []).join(" ")}</code></div>
     <div class="rec-actions"><button type="button" class="btn btn-voice" id="download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download record (JSON)</button></div>
-    <p class="verify">Verify offline: <code>python scripts/verify_record.py samjho-record-${escapeHtml(record.session_id)}.json</code></p>`;
+    <div class="verify"><span>Verify offline:</span> <code id="verifyCmd">${escapeHtml(verifyCmd)}</code> <button type="button" class="copy" id="copyVerify">Copy</button></div>`;
   box.hidden = false;
   $("download").onclick = () => {
+    // Exactly the record the server sealed, so scripts/verify_record.py prints VALID for this file.
     const blob = new Blob([JSON.stringify(record, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `samjho-record-${record.session_id}.json`;
+    a.download = file;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
+  $("copyVerify").onclick = async () => {
+    const btn = $("copyVerify");
+    try {
+      await navigator.clipboard.writeText(verifyCmd);
+      btn.textContent = "Copied";
+    } catch (e) {
+      // No clipboard (insecure origin): select the command so it can be copied by hand.
+      const r = document.createRange();
+      r.selectNodeContents($("verifyCmd"));
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      btn.textContent = "Selected";
+    }
+    setTimeout(() => (btn.textContent = "Copy"), 1800);
+  };
+}
+
+// The card opens at its top once the seal has closed (web/js/livefx.js says when), or at once without animation.
+async function revealRecord(record, animate) {
+  const box = $("record");
+  const run = ++S.revealRun;
+  if (animate && window.gsap && !reducedMotion) gsap.set(box, { autoAlpha: 0, y: 24 });
+  if (window.samjhoFx) await window.samjhoFx.seal(record, { animate, sealed: consentState(record) === "given" });
+  if (run !== S.revealRun || box.hidden) return;
+  if (animate && window.gsap && !reducedMotion) gsap.to(box, { autoAlpha: 1, y: 0, duration: 0.9, ease: "expo.out" });
+  if (innerWidth >= 1000) {
+    const convo = box.closest(".convo");
+    const top = box.getBoundingClientRect().top - convo.getBoundingClientRect().top + convo.scrollTop - 8;
+    convo.scrollTo({ top: Math.max(0, top), behavior: animate && !reducedMotion ? "smooth" : "auto" });
+  } else if (window.samjhoStage?.pageTo) window.samjhoStage.pageTo(box, -76);
+  else box.scrollIntoView({ block: "start" });
+  if (animate) $("recTitle")?.focus({ preventScroll: true });
 }
 
 function resetPanel() {
@@ -228,6 +304,12 @@ function resetPanel() {
   $("record").innerHTML = "";
   $("replyTime").textContent = "";
   Object.assign(S, { latencies: [], cases: [], awaitingReply: false, turnNote: null, pendingMs: null });
+  S.revealRun++;
+  $("record").className = "record";
+  if (window.gsap) gsap.killTweensOf($("record"));
+  $("record").style.removeProperty("opacity");
+  $("record").style.removeProperty("visibility");
+  $("record").style.removeProperty("transform");
   setStage(null);
   setPill(mode === "replay" ? "replay" : "live");
   resetFacts();
@@ -285,12 +367,11 @@ function handleEvent(ev, t) {
       break;
     case "state":
       setStage(ev.state);
-      if (ev.state === "done" && mode !== "replay") setPill("sealed");
       break;
     case "case": {
       const known = CASES[ev.case];
       if (known) {
-        S.cases.push(ev.case);
+        S.cases.push({ case: ev.case, detail: ev.detail });
         note(known.text(ev), "case", known.cls);
       } else note(ev.detail || ev.case, "case"); // KEY_NOT_SET, BUSY and other notices
       break;
@@ -299,7 +380,11 @@ function handleEvent(ev, t) {
       window.samjhoNotes?.end();
       renderRecord(ev.record);
       $("say").hidden = true;
-      window.samjhoFx?.seal(ev.record, { animate: !S.bulk });
+      // SEALED only when she agreed; a declined or unstarted session simply ended.
+      if (mode !== "replay") setPill(consentState(ev.record) === "given" ? "sealed" : "ended");
+      if (consentState(ev.record) !== "given") $("stageText").textContent = "Ended";
+      if (mode === "text" || mode === "replay") setStatus(mode === "replay" ? "Replay: the session's record." : "Session complete.");
+      revealRecord(ev.record, !S.bulk);
       break;
     case "latency":
       setReply(ev.ms);
@@ -329,6 +414,9 @@ function begin(m) {
   setStatus("");
   setPill(m === "replay" ? "replay" : "live");
   $("hint").hidden = !(m === "browser" || m === "text");
+  // Only this channel's own card stays in the status area: the call card for a call, the player for a replay.
+  document.querySelectorAll("#sessionStatus .call-card").forEach((c) => m !== "phone" && c.remove());
+  document.querySelectorAll("#sessionStatus .replay-box").forEach((b) => (b.hidden = m !== "replay"));
   window.samjhoNotes?.begin(m === "browser" ? "voice" : m);
   showView("live");
 }
@@ -404,10 +492,18 @@ window.samjhoShowSession = (m) => begin(m);
 
 // Leaving the session (New session, or the Samjho mark) ends a browser voice session and stops a replay,
 // so the mic is never left open behind the landing. A phone call carries on; its phone hangs up on its own.
+// Everything a session started is stopped here: the mic and its socket, a replay and its audio, the call's
+// watch socket, the voice-notes and number-effect loops, the seal's breathing glow, pending timers.
 function leaveSession(to) {
   if (document.body.dataset.view === "live") {
     if (window.samjhoVoice?.active()) window.samjhoVoice.stop("Session ended.");
     window.samjhoReplay?.stop();
+    window.samjhoPhone?.stop();
+    window.samjhoNotes?.stop();
+    resetPanel(); // also resets the print (rings, seal) and the number effect
+    $("say").hidden = true;
+    sessionId = null;
+    mode = null;
   }
   showView("landing", { to });
 }

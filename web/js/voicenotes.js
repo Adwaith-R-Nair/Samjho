@@ -278,7 +278,7 @@
     reset();
     mode = m;
     cancelAnimationFrame(raf);
-    if (m !== "text") raf = requestAnimationFrame(loop);
+    raf = m && m !== "text" ? requestAnimationFrame(loop) : 0;
   }
 
   // Samjho said a line (t: the replay time of the event, when replaying).
@@ -342,6 +342,14 @@
     claimHer,
     audio,
     end: () => (ended = true),
+    // Leaving the session: the loop stops (begin() starts it again).
+    stop: () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      mode = null;
+      reset();
+    },
+    running: () => raf !== 0,
     lastHerEnvelope: () => lastHer,
   };
 })();

@@ -364,6 +364,7 @@
 
   // ---------------------------------------------------------------- seal
   let sealTl = null;
+  let sealRun = 0;
   const idle = () =>
     new Promise((res) => {
       const t0 = performance.now();
@@ -371,14 +372,38 @@
       check();
     });
 
-  async function seal(record, { animate = true } = {}) {
+  // Resolves when the record card should open: after the ring has closed (about 4.6 s), or at once.
+  // sealed=false (she declined, or never started): no seal ring. The lines come to rest around her lit facts
+  // and the centre says plainly that nothing was agreed.
+  async function seal(record, { animate = true, sealed = true } = {}) {
     const hash = record.seal_sha256 || "";
+    const run = ++sealRun;
     $("scBefore").textContent = record.right_first_answer ?? 0;
     $("scAfter").textContent = record.right_after_samjho ?? 0;
+    $("scLabel").textContent = sealed ? "Sealed" : record.consent === "not_started" ? "Not started" : "Not agreed";
+    $("sealCenter").classList.toggle("is-open", !sealed);
+    // The two scores sit inside the sealed ring; without a seal the centre is only a plain label (the card has them).
+    $("sealCenter").querySelectorAll(".sc-row").forEach((r) => (r.hidden = !sealed));
     $("sealTextPath").textContent = `SEALED · SHA-256 ${hash.slice(0, 32)} ${hash.slice(32)} · मुहर · `;
     $("sealCenter").hidden = false;
+    if (!sealed) {
+      if (animate && animated()) {
+        await idle();
+        if (run !== sealRun) return;
+        if (sealTl) sealTl.kill();
+        sealTl = G.timeline()
+          .to(field.u, { unwind: 0.12, duration: 1.6, ease: "power2.inOut" })
+          .fromTo("#sealCenter", { autoAlpha: 0, scale: 0.92 }, { autoAlpha: 1, scale: 1, duration: 0.9, ease: "expo.out" }, 0.5);
+        await new Promise((r) => setTimeout(r, 1100));
+      } else {
+        field.u.unwind = 0.12;
+        stage.refresh();
+      }
+      return;
+    }
     if (animate && animated()) {
       await idle();
+      if (run !== sealRun) return;
       if (sealTl) sealTl.kill();
       const u = field.u;
       // The voice lines rewind, every ridge is drawn to one radius, then the ring breathes softly.
@@ -391,6 +416,7 @@
         .fromTo("#sealText", { attr: { opacity: 0 } }, { attr: { opacity: 1 }, duration: 1.1 }, 4.0)
         .fromTo("#sealTextPath", { attr: { startOffset: "-45%" } }, { attr: { startOffset: "0%" }, duration: 2.6, ease: "expo.out" }, 4.0)
         .fromTo("#sealCenter", { autoAlpha: 0, scale: 0.86 }, { autoAlpha: 1, scale: 1, duration: 1.0, ease: "expo.out" }, 4.3);
+      await new Promise((r) => setTimeout(r, 4600));
     } else {
       Object.assign(field.u, { unwind: 0, seal: 1, sealGlow: 0.45 });
       $("sealText").setAttribute("opacity", "1");
@@ -406,6 +432,7 @@
     g.clearRect(0, 0, cv.width, cv.height);
     if (sealTl) sealTl.kill();
     sealTl = null;
+    sealRun++;
     if (G) {
       G.killTweensOf(field.u, "seal,sealGlow,unwind");
       G.killTweensOf(["#sealText", "#sealTextPath", "#sealCenter"]);
@@ -418,6 +445,8 @@
     firstSet.fill(false);
     $("sealText").setAttribute("opacity", "0");
     $("sealCenter").hidden = true;
+    $("sealCenter").style.removeProperty("opacity");
+    $("sealCenter").style.removeProperty("visibility");
     stage.refresh();
   }
 

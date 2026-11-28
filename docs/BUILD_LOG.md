@@ -336,6 +336,18 @@ Phone mode drives the print from the call's events. Measured on a real browser-v
 Samjho's level peaked at 0.69 to 0.81 while he spoke; reply time median 1.06 s and 1.09 s against 1.05 s before the
 change, so the visuals cost the voice nothing measurable. Not yet tried: a real person's microphone through this build.
 
+### Commit 21: a new face, phase 4: the seal, the record, phone and replay
+The end of a session now closes the print into one ring with the real SHA-256 written around it and her two scores in
+the centre, then opens the record card at its top: case badge, her consent in her own words, both scores with a mark
+per fact, each fact's first answer and how often it was explained again, the hash in readable groups, Download, and the
+verify command with a copy button. Declined and not-started sessions end calmly with no seal ring and still offer the
+record. The phone view gained a call card (placing, ringing, connected with a timer, ended, not answered, failed) and a
+clearer consent line; the replay view got its own player with the voice notes as markers on the scrubber and 1x, 1.5x,
+2x speed, under a badge that is always visible. New session tears everything down (mic, sockets, audio contexts,
+animation loops) so sessions can run back to back without a reload. Checked: six downloaded records (sealed, declined,
+not started, at 1440 px and 360 px) all print VALID; one with its first score edited prints TAMPERED. Known gap: there is
+no way to hang up a call from the page yet, so the card says to hang up on the phone.
+
 ### In progress
 - Hosted live link on Railway.
 - Consented real test sessions (the replay feature is ready for them).

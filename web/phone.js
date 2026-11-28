@@ -1,16 +1,37 @@
 // Real phone call: a small form asks for an Indian mobile number and consent, POST /api/call places the call,
 // and /ws/watch streams the call's UI events (the same ones text and browser voice emit) into this page.
+// The session view shows a call card: its state (placing, ringing, connected, ended, not answered, failed), the
+// masked number, that it shows as an International Call from a +1 (US) number, and a timer while connected.
+// The browser cannot hang up a phone call; the card says so, and "Stop following" only closes this page's watch.
 (() => {
+  const STATE = {
+    placing: { label: "Placing the call", hint: "One moment." },
+    ringing: { label: "Ringing", hint: "Pick up the call; this page follows it live." },
+    connected: { label: "Connected", hint: "Speak on the phone. To end the call, hang up on the phone." },
+    ended: { label: "Call ended", hint: "" },
+    not_answered: { label: "Not answered", hint: "No one picked up. Press New session to try again." },
+    failed: { label: "Could not follow the call", hint: "The call may still ring. Press New session to try again." },
+    stopped: { label: "Not following", hint: "This page stopped following. The call goes on until the phone hangs up." },
+  };
+  // The status line stays short; the call card below it carries the number and the details.
   const STATUS = {
-    ringing: (ev) => `Calling ${ev.to || "your phone"}. It shows as an International Call from a +1 (US) number.`,
-    connected: () => "Call connected. Speak on the phone; this panel follows the call live.",
+    placing: () => "Placing the call...",
+    ringing: () => "Ringing.",
+    connected: () => "Call connected. This panel follows the call live.",
     ended: () => "Call ended.",
     not_answered: () => "The call was not answered.",
+    failed: () => "Could not follow the call.",
+    stopped: () => "Stopped following the call.",
   };
+  const PHONE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>';
 
   let box = null;
   let watch = null;
   let recordNote = false; // this call is being recorded for a demo replay
+  let card = null;
+  let number = "";
+  let connectedAt = 0;
+  let timer = 0;
 
   // The access code arrives once in the shared link (?k=...) and is kept for this tab.
   const params = new URLSearchParams(location.search);
@@ -27,6 +48,10 @@
     }
   }
 
+  // Same masking as the server (app/phone.py mask): +91XXXXXX3210.
+  const mask = (n) => (n.length > 7 ? n.slice(0, 3) + "X".repeat(n.length - 7) + n.slice(-4) : "X".repeat(n.length));
+  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
   // The form is in the page (#phoneForm, start options); its errors show under it (#phoneErr).
   function form() {
     if (box) return box;
@@ -34,6 +59,13 @@
     box.addEventListener("submit", (e) => {
       e.preventDefault();
       call().catch((err) => formNote(err.message, true));
+    });
+    // Live +91 check while typing: the field says what is wrong before the call is placed.
+    box.phone.addEventListener("input", () => {
+      const v = box.phone.value.replace(/[\s-]/g, "");
+      const ok = /^\+91[6-9]\d{9}$/.test(v);
+      box.phone.setAttribute("aria-invalid", String(v.length > 3 && !ok));
+      if (ok) formNote("", false);
     });
     return box;
   }
@@ -45,10 +77,53 @@
     p.classList.toggle("is-note", !isError);
   }
 
-  // Once the call is placed, its status follows in the session view's status row (#status, #recNote).
-  function status(text, live) {
-    document.getElementById("status").textContent = text;
+  // ---------------------------------------------------------------- the call card (session view)
+  function ensureCard() {
+    if (card && card.isConnected) return card;
+    card = document.createElement("div");
+    card.className = "call-card";
+    card.innerHTML = `
+      <span class="cc-icon">${PHONE_SVG}</span>
+      <div class="cc-main">
+        <p class="cc-line"><b class="cc-state"></b> <span class="cc-num tnum"></span> <span class="cc-timer tnum" hidden>0:00</span></p>
+        <p class="cc-note">It shows as an International Call from a +1 (US) number.</p>
+        <p class="cc-hint"></p>
+      </div>
+      <button type="button" class="btn btn-quiet cc-stop">Stop following</button>`;
+    card.querySelector(".cc-stop").onclick = () => {
+      stop();
+      setState("stopped");
+    };
+    document.getElementById("sessionStatus").prepend(card);
+    return card;
+  }
+
+  function setState(s, n) {
+    const c = ensureCard();
+    if (n) number = n;
+    c.className = `call-card is-${s}`;
+    c.querySelector(".cc-state").textContent = STATE[s].label;
+    c.querySelector(".cc-num").textContent = number;
+    c.querySelector(".cc-hint").textContent = STATE[s].hint;
+    c.querySelector(".cc-hint").hidden = !STATE[s].hint;
+    c.querySelector(".cc-stop").hidden = !(s === "placing" || s === "ringing" || s === "connected");
+    const live = s === "placing" || s === "ringing" || s === "connected";
+    document.getElementById("status").textContent = STATUS[s](number);
     document.getElementById("recNote").hidden = !(recordNote && live);
+    if (s === "connected" && !connectedAt) {
+      connectedAt = performance.now();
+      clearInterval(timer);
+      timer = setInterval(tick, 500);
+      tick();
+    }
+    if (!live) clearInterval(timer);
+  }
+
+  function tick() {
+    const t = card && card.querySelector(".cc-timer");
+    if (!t || !connectedAt) return;
+    t.hidden = false;
+    t.textContent = clock((performance.now() - connectedAt) / 1000);
   }
 
   async function call() {
@@ -73,7 +148,8 @@
       window.samjhoReset();
       formNote("", false);
       recordNote = record;
-      status("Placing the call...", true);
+      connectedAt = 0;
+      setState("placing", mask(phone));
       follow(data.watch_id);
     } finally {
       button.disabled = false;
@@ -88,15 +164,27 @@
     ws.onmessage = (msg) => {
       const ev = JSON.parse(msg.data);
       if (ev.type === "call") {
-        const live = ev.status === "ringing" || ev.status === "connected";
-        status((STATUS[ev.status] || (() => ev.status))(ev), live);
+        if (STATE[ev.status]) setState(ev.status, ev.to);
+        else document.getElementById("status").textContent = ev.status;
         return;
       }
+      if (ev.type === "case" && ev.case === "WATCH_UNKNOWN") setState("failed");
       window.samjhoHandleEvent(ev);
     };
     ws.onclose = () => {
       if (watch === ws) watch = null;
     };
+  }
+
+  // Leaving the session view: close the watch socket and the timer. The call itself is on the phone.
+  function stop() {
+    if (watch) {
+      watch.onmessage = null;
+      watch.close();
+      watch = null;
+    }
+    clearInterval(timer);
+    timer = 0;
   }
 
   function open() {
@@ -105,5 +193,5 @@
   }
   form();
 
-  window.samjhoPhone = { open };
+  window.samjhoPhone = { open, stop };
 })();
