@@ -568,3 +568,32 @@ def test_friend_two_hears_the_explanation():
 @pytest.mark.parametrize("text", ["ना", "ना।", "नहीं", "na", "abhi nahi"])
 def test_a_plain_na_is_still_no(text):
     assert yes_no(text) is False
+
+
+# ---- her real questions get real answers (friend 2's call, 29 Nov) ----------------------------
+@pytest.mark.parametrize(
+    "question,expect",
+    [
+        ("ये मैं ये नहीं लौटाया तो आप क्या करेंगे?", "late charge"),
+        ("आप यह loan में नहीं दिया तो यह मेरे हाथ से खींचने के लिए। गुंडा बेचेंगे या कोई और को बेचेंगे?", "threaten"),
+        ("ये सिर्फ. पर interest है compound interest. Sorry मुझको ये के हिंदी नहीं मालूम।", "yearly cost"),
+        ("recovery agent ghar aayega kya", "threaten"),
+    ],
+)
+def test_her_real_questions_get_fixed_answers(question, expect):
+    from app.answer import fixed_answer
+
+    a = fixed_answer(question, SAMPLE_LOAN)
+    assert a is not None and expect in a["en"]
+
+
+def test_a_question_during_the_check_is_answered_then_the_question_is_asked_again():
+    s = Session()
+    to_teachback(s)
+    s.hear("pachaas hazaar haath mein aayenge")  # cash in hand red, Samjho asks again
+    target = s.target
+    ev = s.hear("नहीं नहीं नहीं। मैं मेरे को बात करने दो, ये बीमा क्या होता है? बीमा कितना है?")
+    spoken = " ".join(e["en"] for e in says(ev))
+    assert "insurance" in spoken.lower() and "590" in spoken
+    assert s.target == target and s.state == "check"
+    assert not any(e["type"] == "fact" for e in ev)  # nothing graded from a question

@@ -74,14 +74,27 @@ def faq(loan: Loan) -> list[tuple[str, dict]]:
             ),
         ),
         (
-            r"byaj|byaaj|interest|apr|ब्याज|सूद",
+            # Asked first because it carries the fear behind "what if I can't pay": on a friend's test call (29 Nov)
+            # "agar maine yeh loan nahi diya to ... gunda bhejenge?" got "the lender will answer" and she gave up.
+            r"gunda|gunde|goon|recovery|vasooli|wasooli|dhamka|daraa|dara ?ke|zabardasti|kheench|uthaa|agent|"
+            r"गुंडा|गुंडे|वसूली|धमका|डरा|ज़बरदस्ती|जबरदस्ती|खींच|उठा ले|एजेंट",
+            L(
+                "कोई भी आपको डरा-धमका नहीं सकता, न घर आकर परेशान कर सकता है। RBI के नियमों में लेंडर और उसके एजेंट को इज़्ज़त से "
+                "और सही समय पर ही बात करनी होती है। ऐसा कभी हो, तो लेंडर के शिकायत अधिकारी को बताइए; फील्ड अफ़सर को नहीं।",
+                "No one may threaten you or harass you at home. Under RBI rules the lender and its agents must speak to you "
+                "politely and only at reasonable hours. If it ever happens, tell the lender's grievance officer, not the field officer.",
+            ),
+        ),
+        (
+            r"byaj|byaaj|interest|apr|compound|ब्याज|सूद|चक्रवृद्धि",
             L(
                 f"इस लोन का सालाना खर्च लगभग {hindi_words(round(loan.apr_percent))} प्रतिशत है। इसीलिए {rupees_hi(loan.sanctioned)} के बदले {rupees_hi(loan.total_repayable)} लौटाने हैं।",
                 f"The yearly cost of this loan is about {loan.apr_percent} percent. That is why you repay {rupees_en(loan.total_repayable)} for {rupees_en(loan.sanctioned)}.",
             ),
         ),
         (
-            r"late|der|chhut|chut|miss|na bhar|nahi bhar|देर|छूट",
+            r"late|der|chhut|chut|miss|na bhar|nahi bhar|nahi lauta|nahi chuka|nahi diya|chuka nahi|default|"
+            r"देर|छूट|नहीं लौटा|नहीं चुका|नहीं भर|नहीं दिया|ना भर",
             L(
                 "किस्त छूट जाए तो देर का शुल्क लग सकता है और आपका रिकॉर्ड खराब हो सकता है। मुश्किल हो तो पहले ही लेंडर को बताइए।",
                 "If you miss an instalment, a late charge may apply and your credit record can suffer. Tell the lender early if it gets hard.",

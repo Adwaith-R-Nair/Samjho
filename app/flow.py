@@ -287,7 +287,23 @@ class Session:
         self._next()
 
     def _on_check(self, text: str) -> None:
-        for fact, v in grade(text, self.loan, self.target).items():
+        graded = grade(text, self.loan, self.target)
+        # A question instead of an answer gets answered, then Samjho asks its own question again. On a friend's call
+        # (29 Nov) "ye bima kya hota hai? bima kitna hai?" during the check was only graded, and she gave up.
+        if _QUESTION.search(text) and all(v.status == "grey" for v in graded.values()):
+            fixed = fixed_answer(text, self.loan)
+            if fixed:
+                self.ledger.append("answered", question=text, source="fixed")
+                self._say(fixed)
+            else:
+                self.questions.append(text)
+                self.ledger.append("question_for_lender", text=text)
+                self._say(lines.noted_for_lender())
+            if self.target:
+                asked = lines.RECHECK if self.rounds[self.target] else lines.PROBE
+                self._say(asked[self.target])
+            return
+        for fact, v in graded.items():
             # A fact already handed to the lender for a callback stays closed; grading it again would
             # announce the same callback twice (seen on the first real call).
             if fact == self.target or self.verdicts[fact].status not in ("green", "unclear"):
