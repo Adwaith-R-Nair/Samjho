@@ -2,12 +2,13 @@
 // and /ws/watch streams the call's UI events (the same ones text and browser voice emit) into this page.
 // The session view shows a call card: its state (placing, ringing, connected, ended, not answered, failed), the
 // masked number, that it shows as an International Call from a +1 (US) number, and a timer while connected.
-// The browser cannot hang up a phone call; the card says so, and "Stop following" only closes this page's watch.
+// "End call" asks the server to hang up (POST /api/call/end with this call's watch id, which only this page holds);
+// "Stop following" only closes this page's watch and leaves the call running.
 (() => {
   const STATE = {
     placing: { label: "Placing the call", hint: "One moment." },
     ringing: { label: "Ringing", hint: "Pick up the call; this page follows it live." },
-    connected: { label: "Connected", hint: "Speak on the phone. To end the call, hang up on the phone." },
+    connected: { label: "Connected", hint: "Speak on the phone. End it here, or hang up on the phone." },
     ended: { label: "Call ended", hint: "" },
     not_answered: { label: "Not answered", hint: "No one picked up. Press New session to try again." },
     failed: { label: "Could not follow the call", hint: "The call may still ring. Press New session to try again." },
@@ -32,6 +33,7 @@
   let number = "";
   let connectedAt = 0;
   let timer = 0;
+  let watchId = ""; // this call's watch id: also the permission to end it
 
   // The access code arrives once in the shared link (?k=...) and is kept for this tab.
   const params = new URLSearchParams(location.search);
@@ -89,11 +91,13 @@
         <p class="cc-note">It shows as an International Call from a +1 (US) number.</p>
         <p class="cc-hint"></p>
       </div>
+      <button type="button" class="btn cc-end">End call</button>
       <button type="button" class="btn btn-quiet cc-stop">Stop following</button>`;
     card.querySelector(".cc-stop").onclick = () => {
       stop();
       setState("stopped");
     };
+    card.querySelector(".cc-end").onclick = endCall;
     document.getElementById("sessionStatus").prepend(card);
     return card;
   }
@@ -107,6 +111,7 @@
     c.querySelector(".cc-hint").textContent = STATE[s].hint;
     c.querySelector(".cc-hint").hidden = !STATE[s].hint;
     c.querySelector(".cc-stop").hidden = !(s === "placing" || s === "ringing" || s === "connected");
+    c.querySelector(".cc-end").hidden = !((s === "ringing" || s === "connected") && watchId);
     const live = s === "placing" || s === "ringing" || s === "connected";
     document.getElementById("status").textContent = STATUS[s](number);
     document.getElementById("recNote").hidden = !(recordNote && live);
@@ -149,6 +154,7 @@
       formNote("", false);
       recordNote = record;
       connectedAt = 0;
+      watchId = data.watch_id;
       setState("placing", mask(phone));
       follow(data.watch_id);
     } finally {
@@ -185,6 +191,27 @@
     }
     clearInterval(timer);
     timer = 0;
+  }
+
+  // Hang up through the server. The watch then reports "ended"; if the server cannot reach Twilio, say so.
+  async function endCall() {
+    const btn = card && card.querySelector(".cc-end");
+    if (!watchId || !btn) return;
+    btn.disabled = true;
+    try {
+      const res = await fetch("/api/call/end", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ watch_id: watchId }),
+      });
+      if (!res.ok) throw new Error();
+      watchId = "";
+      setState("ended");
+    } catch (e) {
+      btn.disabled = false;
+      card.querySelector(".cc-hint").textContent = "Could not end it from here; hang up on the phone.";
+      card.querySelector(".cc-hint").hidden = false;
+    }
   }
 
   function open() {

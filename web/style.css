@@ -2130,7 +2130,7 @@ html:not(.js-story) #spotLanding {
 .call-card {
   --cc: var(--samjho);
   display: grid;
-  grid-template-columns: 40px 1fr auto;
+  grid-template-columns: 40px 1fr auto auto;
   align-items: center;
   gap: 4px 14px;
   margin-top: 8px;
@@ -2223,8 +2223,14 @@ html:not(.js-story) #spotLanding {
   .call-card {
     grid-template-columns: 40px 1fr;
   }
+  .cc-end {
+    grid-column: 1 / 2;
+    grid-row: 2;
+    justify-self: start;
+  }
   .cc-stop {
-    grid-column: 1 / -1;
+    grid-column: 2 / -1;
+    grid-row: 2;
     justify-self: start;
   }
 }
