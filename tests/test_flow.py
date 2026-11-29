@@ -418,3 +418,33 @@ def test_insurance_cover_is_described_only_when_the_loan_states_it():
     assert "pays off the rest of the loan" in stated["en"] and "590" in stated["en"]
     bare = fixed_answer("बीमा क्या है?", dataclasses.replace(SAMPLE_LOAN, insurance_cover=None))
     assert "pays off" not in bare["en"] and "lender will tell you" in bare["en"] and "590" in bare["en"]
+
+
+# ---- a confused question is never a no (friend's test call, 29 Nov) ---------------------------
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("मैंने कुछ नहीं बोला, आप बोलो क्या बोल रहे थे।", None),
+        ("क्या? कौन बोल रहा है?", None),
+        ("main kuch nahi samjha ki aap kaun ho aur kyon call kiya", None),
+        ("नहीं", False),
+        ("नहीं, अभी नहीं", False),
+        ("abhi nahi", False),
+        ("हाँ", True),
+        ("हाँ, मैं समझ गई और सहमत हूँ", True),
+    ],
+)
+def test_consent_reads_only_a_real_yes_or_no(text, expected):
+    from app.flow import consent_answer
+
+    assert consent_answer(text) is expected
+
+
+def test_a_confused_reply_at_the_start_asks_again_instead_of_hanging_up():
+    s = Session()
+    s.start()
+    ev = s.hear("मैंने कुछ नहीं बोला, आप बोलो क्या बोल रहे थे।")
+    assert s.state == "consent"
+    assert any("Shall we start" in e["en"] for e in says(ev))
+    s.hear("हाँ")
+    assert s.state == "explain"

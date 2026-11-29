@@ -244,3 +244,11 @@ def not_started() -> dict:
 
 def didnt_catch() -> dict:
     return L("माफ़ कीजिए, मैं समझ नहीं पाई। एक बार फिर बोलिए।", "Sorry, I did not catch that. Please say it again.")
+
+
+def ask_to_start_again() -> dict:
+    """Before anything has started, a confused reply gets the question again, plainly."""
+    return L(
+        "माफ़ कीजिए, शायद आवाज़ साफ़ नहीं आई। मैं समझो हूँ, आपका लोन समझाने के लिए फ़ोन किया है। क्या शुरू करें? हाँ या ना बोलिए।",
+        "Sorry, the line may not have been clear. I am Samjho, calling to explain your loan. Shall we start? Say yes or no.",
+    )

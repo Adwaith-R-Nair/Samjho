@@ -54,6 +54,24 @@ def yes_no(text: str) -> bool | None:
     return None
 
 
+_DECLINE_START = re.compile(r"^\W*(nahi|nahin|nai|na|no|nope|नहीं|नही|ना)\b", re.IGNORECASE)
+
+
+def consent_answer(text: str) -> bool | None:
+    """Yes or no to starting or to the loan, read more carefully than other answers.
+
+    A question or a long confused sentence is never a decline: on a friend's test call (29 Nov) "maine kuch nahi
+    bola, aap bolo kya bol rahe the" ("I said nothing, what were you saying?") ended the session as "not started".
+    A no counts only when the answer starts with it or is short; anything else is asked again.
+    """
+    if _QUESTION.search(text):
+        return None
+    answer = yes_no(text)
+    if answer is False and not (_DECLINE_START.search(text) or len(text.split()) <= 4):
+        return None
+    return answer
+
+
 class Session:
     def __init__(self, loan: Loan = SAMPLE_LOAN, lang: str = "hi", recording: bool = False) -> None:
         self.id = uuid.uuid4().hex[:12]
@@ -138,9 +156,9 @@ class Session:
 
     # ---- states -------------------------------------------------------------------------------
     def _on_consent(self, text: str) -> None:
-        answer = yes_no(text)
+        answer = consent_answer(text)
         if answer is None:
-            self._say(lines.didnt_catch())
+            self._say(lines.ask_to_start_again())
         elif answer:
             self._state("explain")
             for line in lines.explain(self.loan):
@@ -232,7 +250,7 @@ class Session:
         self._say(lines.consent())
 
     def _on_final_consent(self, text: str) -> None:
-        answer = yes_no(text)
+        answer = consent_answer(text)
         if answer is None:
             self._say(lines.didnt_catch())
             return
