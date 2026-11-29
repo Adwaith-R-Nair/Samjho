@@ -658,3 +658,11 @@ def test_these_do_not_stop_the_session(text):
     to_teachback(s)
     s.hear(text)
     assert s.state != "done"
+
+
+@pytest.mark.parametrize("text", ["अह क्या वापस? दोहरा सकते हैं।", "पूरा repeat कीजिए जो पहले बोल रहे थे ना उसको वापस बोलिए।", "can you repeat that"])
+def test_repeat_requests_get_the_fixed_slow_explanation(text):
+    from app.answer import fixed_answer
+
+    a = fixed_answer(text, SAMPLE_LOAN)
+    assert a is not None and "48,410" in a["en"]

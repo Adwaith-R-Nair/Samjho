@@ -35,7 +35,9 @@ def _intents(loan: Loan) -> list[tuple[str, dict]]:
         (
             # "explain again", "simpler", "I did not understand"
             r"phir se|fir se|dobara|ek aur baar|ek baar aur|aasan|asaan|aaram se|dheere|samajh nahi|samjh nahi|samjha nahi|"
-            r"again|simpler|simple|slowly|didn.?t understand|फिर से|दोबारा|एक और बार|एक बार और|आसान|धीरे|समझ नहीं|समझा सक",
+            r"again|simpler|simple|slowly|didn.?t understand|repeat|dohra|wapas bol|vapas bol|"
+            # "दोहरा सकते हैं", "पूरा repeat कीजिए... वापस बोलिए" (friend's call, 30 Nov) went to Gemini at 2.2 s
+            r"फिर से|दोबारा|एक और बार|एक बार और|आसान|धीरे|समझ नहीं|समझा सक|दोहरा|वापस बोल|फिर बोल",
             L(
                 f"ठीक है, धीरे-धीरे फिर से। लोन {rupees_hi(loan.sanctioned)} का है। पर पूरे पैसे हाथ में नहीं आएँगे। "
                 f"फीस और बीमा के {rupees_hi(loan.deductions)} पहले कटेंगे। तो हाथ में {rupees_hi(loan.cash_in_hand)} आएँगे। "
