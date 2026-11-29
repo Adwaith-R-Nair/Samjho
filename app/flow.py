@@ -83,8 +83,13 @@ def yes_no(text: str) -> bool | None:
 # "Say the numbers in English": many people who speak Hindi count in English. On a friend's test call (29 Nov) he
 # asked "ye jo aapne bahut saare number bataye hain usko English mein bataiye, kyonki mere ko Hindi mein number nahi
 # aate", then guessed 5,000 and 400 for Rs 48,410.
+# The next friend (same night) never said "English"; she said "mujhe ye number kuch samajh mein nahi aa raha hai...
+# maine ye number kuch nahi seekha". Saying the numbers make no sense switches too.
 _ENGLISH_ASK = re.compile(
-    r"english\s*(?:में|मे|mein|me|mai|main)|in english|इंग्लिश|अंग्रेज़ी|अंग्रेजी|angrezi|angreji", re.IGNORECASE
+    r"english\s*(?:में|मे|mein|me|mai|main)|in english|इंग्लिश|अंग्रेज़ी|अंग्रेजी|angrezi|angreji|"
+    r"(?:number|नंबर|नम्बर|गिनती|ginti)\S*\s+(?:\S+\s+){0,3}?(?:समझ|samajh|samjh)\S*\s+(?:\S+\s+){0,2}?(?:नहीं|nahi)|"
+    r"(?:number|नंबर|नम्बर)\S*\s+(?:\S+\s+){0,2}?(?:नहीं|nahi)\s+(?:आते|aate|सीख|seekh)",
+    re.IGNORECASE,
 )
 
 _DECLINE_START = re.compile(r"^\W*(nahi|nahin|nai|na|no|nope|नहीं|नही|ना)\b", re.IGNORECASE)

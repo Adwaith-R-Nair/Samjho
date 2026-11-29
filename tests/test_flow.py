@@ -597,3 +597,27 @@ def test_a_question_during_the_check_is_answered_then_the_question_is_asked_agai
     assert "insurance" in spoken.lower() and "590" in spoken
     assert s.target == target and s.state == "check"
     assert not any(e["type"] == "fact" for e in ev)  # nothing graded from a question
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "हाँ। [name], मुझे ये number कुछ समझ में नहीं आ रहा है। ये क्या number है? मैंने ये number कुछ नहीं सीखा",
+        "mujhe ye numbers samajh nahi aa rahe",
+        "मेरे को हिंदी में नंबर नहीं आते",
+    ],
+)
+def test_saying_the_numbers_make_no_sense_switches_them_to_english(text):
+    s = Session()
+    to_teachback(s)
+    s.hear("pachaas hazaar haath mein aayenge")
+    ev = s.hear(text)
+    assert s.numbers_in_english
+    assert "forty-eight thousand four hundred ten rupees" in " ".join(e["text"] for e in says(ev))
+
+
+def test_not_understanding_something_else_does_not_switch():
+    s = Session()
+    to_teachback(s)
+    s.hear("bima samajh nahi aaya")
+    assert not s.numbers_in_english
