@@ -246,6 +246,13 @@ def didnt_catch() -> dict:
     return L("माफ़ कीजिए, मैं समझ नहीं पाई। एक बार फिर बोलिए।", "Sorry, I did not catch that. Please say it again.")
 
 
+def numbers_in_english_ok() -> dict:
+    return L(
+        "ठीक है, अब मैं सारे पैसे English में बोलूँगी। फिर से सुनिए।",
+        "All right, I will say every amount in English now. Listen again.",
+    )
+
+
 def ask_to_start_again() -> dict:
     """Before anything has started, a confused reply gets the question again, plainly."""
     return L(

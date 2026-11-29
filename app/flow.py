@@ -15,6 +15,7 @@ from app import lines
 from app.answer import answer, fixed_answer, warm
 from app.grade import Verdict, grade
 from app.loan import FACTS, SAMPLE_LOAN, Loan
+from app.numwords import english_words, hindi_words, rupees_hi
 from app.record import Ledger
 
 MAX_ROUNDS = 2
@@ -54,7 +55,28 @@ def yes_no(text: str) -> bool | None:
     return None
 
 
+# "Say the numbers in English": many people who speak Hindi count in English. On a friend's test call (29 Nov) he
+# asked "ye jo aapne bahut saare number bataye hain usko English mein bataiye, kyonki mere ko Hindi mein number nahi
+# aate", then guessed 5,000 and 400 for Rs 48,410.
+_ENGLISH_ASK = re.compile(
+    r"english\s*(?:में|मे|mein|me|mai|main)|in english|इंग्लिश|अंग्रेज़ी|अंग्रेजी|angrezi|angreji", re.IGNORECASE
+)
+
 _DECLINE_START = re.compile(r"^\W*(nahi|nahin|nai|na|no|nope|नहीं|नही|ना)\b", re.IGNORECASE)
+
+
+def _english_number_map(loan: Loan) -> list[tuple[str, str]]:
+    """Hindi number words for each of the loan's amounts and their English words, longest first.
+
+    Samjho's lines build every amount from the loan with rupees_hi, so swapping these exact strings is enough.
+    """
+    values = {loan.sanctioned, loan.processing_fee, loan.insurance, loan.deductions, loan.cash_in_hand,
+              loan.instalment, loan.instalments, loan.total_repayable, loan.total_repayable - loan.sanctioned}
+    pairs = []
+    for v in values:
+        pairs.append((rupees_hi(v), f"{english_words(v)} rupees"))
+        pairs.append((hindi_words(v), english_words(v)))
+    return sorted(pairs, key=lambda p: len(p[0]), reverse=True)
 
 
 def consent_answer(text: str) -> bool | None:
@@ -90,11 +112,17 @@ class Session:
         self.consent: str | None = None
         self.ledger = Ledger()
         self._out: list[dict] = []
+        self.numbers_in_english = False  # she asked to hear amounts in English; Samjho keeps speaking Hindi
+        self._english_numbers = _english_number_map(loan)
 
     # ---- events -------------------------------------------------------------------------------
     def _say(self, line: dict) -> None:
         self.ledger.append("said", hi=line["hi"], en=line["en"])
-        self._out.append({"type": "say", "text": line[self.lang], "hi": line["hi"], "en": line["en"]})
+        text = line[self.lang]
+        if self.numbers_in_english and self.lang == "hi":
+            for hindi, english in self._english_numbers:
+                text = text.replace(hindi, english)
+        self._out.append({"type": "say", "text": text, "hi": line["hi"], "en": line["en"]})
 
     def _state(self, name: str) -> None:
         self.state = name
@@ -150,9 +178,37 @@ class Session:
         if not text:
             self._say(lines.didnt_catch())
             return self._flush()
+        if self.lang == "hi" and not self.numbers_in_english and _ENGLISH_ASK.search(text):
+            self._switch_numbers_to_english()
+            return self._flush()
         handler = getattr(self, f"_on_{self.state}")
         handler(text)
         return self._flush()
+
+    def _switch_numbers_to_english(self) -> None:
+        """From now on every amount is spoken in English inside the Hindi lines, and the loan is explained again."""
+        self.numbers_in_english = True
+        self.ledger.append("numbers_in_english")
+        self._say(lines.numbers_in_english_ok())
+        if self.state == "consent":
+            self._say(lines.ask_to_start_again())
+            return
+        explain = lines.explain(self.loan)
+        if self.state == "explain":
+            for line in explain:
+                self._say(line)
+            return
+        for line in explain[:-1]:  # the last explain line invites questions; here we go back to the question
+            self._say(line)
+        if self.state == "teachback":
+            self._say(lines.teachback())
+        elif self.state == "check" and self.target:
+            asked = lines.RECHECK if self.rounds[self.target] else lines.PROBE
+            self._say(asked[self.target])
+        elif self.state == "private":
+            self._say(lines.private_check())
+        elif self.state == "final_consent":
+            self._say(lines.consent())
 
     # ---- states -------------------------------------------------------------------------------
     def _on_consent(self, text: str) -> None:

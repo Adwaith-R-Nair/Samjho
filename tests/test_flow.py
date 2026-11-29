@@ -469,3 +469,37 @@ def test_the_amount_things_are_taken_out_of_is_not_her_answer():
 )
 def test_everyday_words_for_after_and_reduced(text, fact, status):
     assert grade(text, SAMPLE_LOAN, None)[fact].status == status
+
+
+# ---- "say the numbers in English" (friend's test call, 29 Nov) ----------------------------------
+def test_asking_for_english_numbers_re_explains_with_english_amounts():
+    s = Session()
+    to_teachback(s)
+    ev = s.hear("आप ये एक काम करिए ये जो आपने बहुत सारे नंबर बताए हैं उसको English में बताइए क्योंकि मेरे को हिंदी में नंबर नहीं आते।")
+    spoken = " ".join(e["text"] for e in says(ev))
+    assert "forty-eight thousand four hundred ten rupees" in spoken
+    assert "one thousand ninety-five rupees" in spoken
+    assert "अड़तालीस हज़ार" not in spoken  # no Hindi number words left in what is spoken
+    assert s.state == "teachback"  # nothing was graded; the question is asked again
+    assert not any(e["type"] == "fact" for e in ev)
+    # Her answer in English numbers still grades.
+    ev = s.hear("forty eight thousand four hundred ten haath mein, har hafte ten ninety five, total fifty six thousand nine hundred forty")
+    assert facts(ev)["cash_in_hand"] == "green"
+
+
+def test_later_lines_keep_english_amounts_and_the_screen_keeps_both():
+    s = Session()
+    to_teachback(s)
+    s.hear("please numbers in english")
+    ev = s.hear("pachaas hazaar haath mein aayenge")
+    repair = " ".join(e["text"] for e in says(ev))
+    assert "forty-eight thousand four hundred ten rupees" in repair
+    assert any("अड़तालीस" in e["hi"] for e in says(ev))  # the Hindi transcript line is unchanged
+
+
+@pytest.mark.parametrize("n,words", [(48410, "forty-eight thousand four hundred ten"), (1095, "one thousand ninety-five"),
+                                     (56940, "fifty-six thousand nine hundred forty"), (52, "fifty-two"), (150000, "one lakh fifty thousand")])
+def test_english_words(n, words):
+    from app.numwords import english_words
+
+    assert english_words(n) == words

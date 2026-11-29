@@ -35,3 +35,29 @@ def rupees_hi(n: int) -> str:
 
 def rupees_en(n: int) -> str:
     return f"Rs {n:,}".replace(",", ",")
+
+
+_EN_ONES = (
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen "
+    "seventeen eighteen nineteen"
+).split()
+_EN_TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+
+
+def english_words(n: int) -> str:
+    """48410 -> 'forty-eight thousand four hundred ten', in the Indian system (thousand, lakh, crore)."""
+    if n < 0:
+        raise ValueError("negative amounts are not spoken")
+    if n < 20:
+        return _EN_ONES[n]
+    if n < 100:
+        tens, ones = divmod(n, 10)
+        return _EN_TENS[tens] + (f"-{_EN_ONES[ones]}" if ones else "")
+    parts = []
+    for size, word in ((10_000_000, "crore"), (100_000, "lakh"), (1_000, "thousand"), (100, "hundred")):
+        if n >= size:
+            parts.append(f"{english_words(n // size)} {word}")
+            n %= size
+    if n:
+        parts.append(english_words(n))
+    return " ".join(parts)
