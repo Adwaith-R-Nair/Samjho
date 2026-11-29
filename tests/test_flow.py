@@ -503,3 +503,39 @@ def test_english_words(n, words):
     from app.numwords import english_words
 
     assert english_words(n) == words
+
+
+# ---- "I do not agree" is never consent (friend's test call, 29 Nov: it was sealed as consent) ----
+@pytest.mark.parametrize(
+    "text",
+    [
+        "मैं सहमत नहीं हूँ। यह बहुत बड़ा scam लग रहा है मेरे को। यह बहुत unfair है।",
+        "मैं सहमत नहीं हूँ",
+        "main sahmat nahi hoon",
+        "I don't agree",
+        "I do not agree with this",
+        "theek nahi laga mujhe",
+        "नहीं, मैं सहमत नहीं",
+        "नहीं हूँ सहमत",
+    ],
+)
+def test_a_negated_agree_is_a_no(text):
+    from app.flow import consent_answer
+
+    assert yes_no(text) is False
+    assert consent_answer(text) is not True
+
+
+def test_his_refusal_is_recorded_as_declined():
+    s = Session()
+    to_teachback(s)
+    s.hear("adtaalis hazaar chaar sau das haath mein, pandrah sau nabbe kategi, har hafte ek hazaar pachaanve, kul chhappan hazaar nau sau chaalees")
+    s.hear("नहीं")
+    ev = s.hear("मैं सहमत नहीं हूँ। यह बहुत बड़ा scam लग रहा है मेरे को। यह बहुत unfair है।")
+    rec = next(e["record"] for e in ev if e["type"] == "record")
+    assert rec["consent"] != "given"
+
+
+@pytest.mark.parametrize("text", ["हाँ, मैं समझ गई और सहमत हूँ", "haan, main sahmat hoon", "हाँ बिल्कुल", "yes I agree"])
+def test_a_real_yes_is_still_yes(text):
+    assert yes_no(text) is True

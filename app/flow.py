@@ -43,8 +43,25 @@ _MOVE_ON = re.compile(
 )
 
 
+# A yes-word that is negated is a no: "main sahmat nahi hoon" (I do not agree) was sealed as consent on a friend's
+# test call (29 Nov), because "sahmat" came before "nahi" and the first word won. Up to two words may sit between
+# the yes-word and its negation ("theek nahi laga", "haan, kisi ne nahi maanga" = no one asked).
+_NEGATION = r"(?:नहीं|नही|nahi|nahin|nai|not|(?<![ऀ-ॿ])ना(?![ऀ-ॣ०-ॿ]))"
+_NEGATED_YES = re.compile(
+    r"(?:सहमत|ठीक|मंज़ूर|मंजूर|राज़ी|राजी|हाँ|हां|बिल्कुल|sahmat|theek|thik|agree|manzoor|razi|haan|okay|ok)"
+    r"(?:[\s,.।]+\S+){0,2}?[\s,.।]+" + _NEGATION
+    + r"|(?:don'?t|do not|not|never)\s+agree|disagree|(?:नहीं|नही|nahi)\s+(?:हूँ\s+|hoon\s+)?(?:सहमत|sahmat|agree)",
+    re.IGNORECASE,
+)
+
+
 def yes_no(text: str) -> bool | None:
-    """First clear yes or no wins: 'nahi, kisi ne nahi maanga' is no; 'haan, maanga tha' is yes."""
+    """First clear yes or no wins: 'nahi, kisi ne nahi maanga' is no; 'haan, maanga tha' is yes.
+
+    A negated yes-word ("sahmat nahi", "theek nahi", "don't agree") is always a no.
+    """
+    if _NEGATED_YES.search(text):
+        return False
     y, n = _YES.search(text), _NO.search(text)
     if y and n:
         return y.start() < n.start()
@@ -86,6 +103,8 @@ def consent_answer(text: str) -> bool | None:
     bola, aap bolo kya bol rahe the" ("I said nothing, what were you saying?") ended the session as "not started".
     A no counts only when the answer starts with it or is short; anything else is asked again.
     """
+    if _NEGATED_YES.search(text):  # "main sahmat nahi hoon, ye scam lagta hai": an explicit no, however long
+        return False
     if _QUESTION.search(text):
         return None
     answer = yes_no(text)
