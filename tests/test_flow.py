@@ -448,3 +448,24 @@ def test_a_confused_reply_at_the_start_asks_again_instead_of_hanging_up():
     assert any("Shall we start" in e["en"] for e in says(ev))
     s.hear("हाँ")
     assert s.state == "explain"
+
+
+# ---- the builder's own test call, 29 Nov: "50,000 mein se ... kam karne ke baad 48,410" -------
+def test_the_amount_things_are_taken_out_of_is_not_her_answer():
+    t = ("ठीक है, मैं बताता हूँ। तो loan का amount 50,000 में से 1000. 90, एक sorry, 1000. ₹590. "
+         "कम करने के बाद 48,000. 410 रुपये होंगे। और उसमें से और उसके बाद 52 हफ्तों तक। हर हफ्ते 1000.")
+    v = grade(t, SAMPLE_LOAN, None)
+    assert v["cash_in_hand"].status == "green" and v["cash_in_hand"].said == 48410
+    assert v.get("deductions") is None or v["deductions"].status != "green"  # a self-correction is not a pass
+
+
+@pytest.mark.parametrize(
+    "text,fact,status",
+    [
+        ("pachaas hazaar mein se kat ke baaki adtaalis hazaar chaar sau das", "cash_in_hand", "green"),
+        ("पंद्रह सौ नब्बे कम हो जाएँगे", "deductions", "green"),
+        ("50,000 में से 48,410 बचेंगे", "cash_in_hand", "green"),
+    ],
+)
+def test_everyday_words_for_after_and_reduced(text, fact, status):
+    assert grade(text, SAMPLE_LOAN, None)[fact].status == status

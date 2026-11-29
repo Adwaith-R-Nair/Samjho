@@ -16,8 +16,9 @@ from app.hi_numbers import ParsedNumber, parse_frequency, parse_numbers
 from app.loan import FACTS, TOLERANCE, Loan, truth
 
 CUES = {
-    "cash_in_hand": r"haath|hath|haat|hand|mil(?:e|eg|eng|ta|te|ega|enge|egi)|aay?(?:e|eg|enge|ega|egi)|aaeg|cash|nakad|disburs|हाथ|मिल|आए|आये|आएंगे|आयेंगे|नकद",
-    "deductions": r"\bkat|kaat|cut|fees?\b|bee?ma|insurance|charge|processing|deduct|कट|काट|फीस|बीमा|चार्ज",
+    # "ke baad" / "baaki" ("after that" / "the rest"): "50,000 mein se 1590 kam karne ke baad 48,410" (29 Nov call)
+    "cash_in_hand": r"haath|hath|haat|hand|mil(?:e|eg|eng|ta|te|ega|enge|egi)|aay?(?:e|eg|enge|ega|egi)|aaeg|cash|nakad|disburs|ke baad|baaki|bachenge|हाथ|मिल|आए|आये|आएंगे|आयेंगे|नकद|के बाद|बाकी|बचेंगे",
+    "deductions": r"\bkat|kaat|cut|fees?\b|bee?ma|insurance|charge|processing|deduct|kam kar|kam ho|कट|काट|फीस|बीमा|चार्ज|कम कर|कम हो",
     "instalment": r"kisht|kist|qist|emi\b|instal+ment|bhar(?:na|ni|ne|ungi|enge)|jama|\bden?[ae]\b|har haft|har mahin|har week|weekly|monthly|every (?:week|month)|हर हफ्ते|हर हफ़्ते|हर महीने|किस्त|किश्त|भर|जमा|देना|देने",
     "total": r"\bkul\b|total|milakar|mila ke|wapas|waapas|vapas|lauta|return|repay|कुल|वापस|लौटा|मिलाकर",
 }
@@ -27,6 +28,9 @@ _COUNT_AFTER = re.compile(
     r"^\s*(?:hafte|hafton|haftey|week|weeks|mahine|mahino|month|months|kisht|kishte|kishton|installments?|instalments?|baar|हफ्ते|हफ़्ते|महीने|किस्त|किस्तें|बार)",
     re.IGNORECASE,
 )
+# A number directly followed by these is the amount things are taken out of ("50,000 mein se ..."): the loan
+# itself, not her answer for any fact.
+_OUT_OF_AFTER = re.compile(r"^\s*(?:rupaye|rupay|rs\.?|रुपये|रुपए)?\s*(?:mein se|me se|main se|out of|में से|मे से)", re.IGNORECASE)
 _WINDOW = 32  # characters either side of a number in which a cue word counts
 # Clause breaks: a cue word only counts for numbers in the same clause, so in
 # "har hafte 1095 dena hai, kul 56,940" the "kul" belongs to 56,940 and not to 1095.
@@ -150,6 +154,7 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
     """Map her words to facts. `target` is the fact Samjho just asked about, if any."""
     found: dict[str, Evidence] = {}
     numbers = _join_split_amounts(text, [n for n in parse_numbers(text) if not _is_count(text, n)])
+    numbers = [n for n in numbers if not _OUT_OF_AFTER.match(text[n.end :])]
 
     deduction_parts: list[ParsedNumber] = []
     for n in numbers:
