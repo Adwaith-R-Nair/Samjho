@@ -539,3 +539,32 @@ def test_his_refusal_is_recorded_as_declined():
 @pytest.mark.parametrize("text", ["हाँ, मैं समझ गई और सहमत हूँ", "haan, main sahmat hoon", "हाँ बिल्कुल", "yes I agree"])
 def test_a_real_yes_is_still_yes(text):
     assert yes_no(text) is True
+
+
+# ---- polite "na" is "please", not "no" (friend 2's call, 29 Nov: the session ended before it began) --
+@pytest.mark.parametrize(
+    "text",
+    [
+        "हाँ, शुरू कीजिए ना। आपका. आपका तो sound सुनने में बहुत अच्छा लगता है।",
+        "शुरू कीजिए ना",
+        "haan bataiye na",
+        "chalo na shuru karo",
+        "हाँ बताइए ना",
+    ],
+)
+def test_polite_na_is_a_yes(text):
+    from app.flow import consent_answer
+
+    assert consent_answer(text) is True
+
+
+def test_friend_two_hears_the_explanation():
+    s = Session()
+    s.start()
+    s.hear("हाँ, शुरू कीजिए ना। आपका. आपका तो sound सुनने में बहुत अच्छा लगता है।")
+    assert s.state == "explain"
+
+
+@pytest.mark.parametrize("text", ["ना", "ना।", "नहीं", "na", "abhi nahi"])
+def test_a_plain_na_is_still_no(text):
+    assert yes_no(text) is False

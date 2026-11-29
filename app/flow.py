@@ -22,7 +22,7 @@ MAX_ROUNDS = 2
 MAX_QUESTIONS = 3  # after this many questions Samjho gently moves on to the teach-back
 
 _YES = re.compile(
-    r"\b(haan|haa|han|ha|hanji|haanji|ji|jee|yes|yeah|yep|ok|okay|theek|thik|bilkul|sahmat|shuru|chalo|sure)\b|हाँ|हां|जी|ठीक|सहमत|बिल्कुल",
+    r"\b(haan|haa|han|ha|hanji|haanji|ji|jee|yes|yeah|yep|ok|okay|theek|thik|bilkul|sahmat|shuru|chalo|sure)\b|हाँ|हां|जी|ठीक|सहमत|बिल्कुल|शुरू|चलो",
     re.IGNORECASE,
 )
 # "ना" as a word of its own: \b does not work after a Devanagari vowel sign, so look at the letters
@@ -46,7 +46,14 @@ _MOVE_ON = re.compile(
 # A yes-word that is negated is a no: "main sahmat nahi hoon" (I do not agree) was sealed as consent on a friend's
 # test call (29 Nov), because "sahmat" came before "nahi" and the first word won. Up to two words may sit between
 # the yes-word and its negation ("theek nahi laga", "haan, kisi ne nahi maanga" = no one asked).
-_NEGATION = r"(?:नहीं|नही|nahi|nahin|nai|not|(?<![ऀ-ॿ])ना(?![ऀ-ॣ०-ॿ]))"
+# Only full negations here, never the short "na": "haan, shuru kijiye na" ("yes, do start, please") was read as a
+# refusal on a friend's call (29 Nov) and the session ended before it began.
+_NEGATION = r"(?:नहीं|नही|nahi|nahin|nai|not)"
+# "na" after a request verb is a polite "please", not "no": kijiye na, bataiye na, karo na, chalo na.
+_POLITE_NA = re.compile(
+    r"((?:\S+(?:िए|िये|ीजिए|ो|ओ|ए|ये))|kijiye|kijie|bataiye|batao|karo|chalo|suno|boliye|bolo)[\s,]+(?:ना|na)\b(?!\s*(?:बोल|kaho))",
+    re.IGNORECASE,
+)
 _NEGATED_YES = re.compile(
     r"(?:सहमत|ठीक|मंज़ूर|मंजूर|राज़ी|राजी|हाँ|हां|बिल्कुल|sahmat|theek|thik|agree|manzoor|razi|haan|okay|ok)"
     r"(?:[\s,.।]+\S+){0,2}?[\s,.।]+" + _NEGATION
@@ -60,6 +67,7 @@ def yes_no(text: str) -> bool | None:
 
     A negated yes-word ("sahmat nahi", "theek nahi", "don't agree") is always a no.
     """
+    text = _POLITE_NA.sub(r"\1", text)
     if _NEGATED_YES.search(text):
         return False
     y, n = _YES.search(text), _NO.search(text)
@@ -103,7 +111,7 @@ def consent_answer(text: str) -> bool | None:
     bola, aap bolo kya bol rahe the" ("I said nothing, what were you saying?") ended the session as "not started".
     A no counts only when the answer starts with it or is short; anything else is asked again.
     """
-    if _NEGATED_YES.search(text):  # "main sahmat nahi hoon, ye scam lagta hai": an explicit no, however long
+    if _NEGATED_YES.search(_POLITE_NA.sub(r"\1", text)):  # "main sahmat nahi hoon, scam lagta hai": a no, however long
         return False
     if _QUESTION.search(text):
         return None
