@@ -1,5 +1,6 @@
 """Samjho web server: serves the one-screen UI and the API it talks to."""
 
+import asyncio
 import time
 from contextlib import aclosing
 from pathlib import Path
@@ -19,6 +20,23 @@ MAX_SESSIONS = 200
 
 app = FastAPI(title="Samjho", docs_url=None, redoc_url=None)
 _sessions: dict[str, tuple[float, Session]] = {}
+
+
+@app.on_event("startup")
+async def _warm_voice() -> None:
+    """Load the voice engine in the background as soon as the server starts, when voice is set up.
+
+    Importing Pipecat and its models takes several seconds. Done lazily, it happened inside the first phone call,
+    and a friend testing on 29 Nov heard about 7 s of silence after answering and the call dropped. The server
+    still answers at once; typing mode never needs this.
+    """
+    if not load_settings().voice_ready:
+        return
+
+    def load() -> None:
+        import app.voice  # noqa: F401
+
+    asyncio.get_running_loop().run_in_executor(None, load)
 
 
 def _prune() -> None:
