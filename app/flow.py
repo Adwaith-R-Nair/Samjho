@@ -12,7 +12,7 @@ import re
 import uuid
 
 from app import lines
-from app.answer import answer, fixed_answer, warm
+from app.answer import answer, fixed_answer, is_repeat_request, warm
 from app.grade import Verdict, grade
 from app.loan import FACTS, SAMPLE_LOAN, Loan
 from app.numwords import english_words, hindi_words, rupees_hi
@@ -55,7 +55,7 @@ _POLITE_NA = re.compile(
     re.IGNORECASE,
 )
 _NEGATED_YES = re.compile(
-    r"(?:सहमत|ठीक|मंज़ूर|मंजूर|राज़ी|राजी|हाँ|हां|बिल्कुल|sahmat|theek|thik|agree|manzoor|razi|haan|okay|ok)"
+    r"(?:सहमत|ठीक|मंज़ूर|मंजूर|राज़ी|राजी|स्वीकार|हाँ|हां|बिल्कुल|sahmat|theek|thik|agree|manzoor|razi|sweekar|swikar|accept|haan|okay|ok)"
     r"(?:[\s,.।]+\S+){0,2}?[\s,.।]+" + _NEGATION
     + r"|(?:don'?t|do not|not|never)\s+agree|disagree|(?:नहीं|नही|nahi)\s+(?:हूँ\s+|hoon\s+)?(?:सहमत|sahmat|agree)",
     re.IGNORECASE,
@@ -95,9 +95,21 @@ _ENGLISH_ASK = re.compile(
 # She wants to stop: "aap yahan kyon aaya hai? mere samay barbaad karne ke liye? ab jaiye... main ab lender aadmi ke
 # saath baat karunga" (friend's call, 29 Nov). Samjho went on quizzing her; now it apologises, stops and books a person.
 _STOP_ASK = re.compile(
-    r"(?:अब|आप)\s+जाइए|ab jaiye|aap jaiye|समय\s+बर्बाद|time\s+(?:waste|barbaad)|samay\s+barbaad|"
+    r"(?:अब|आप)\s+(?:ना\s+)?जाइए|ab (?:na )?jaiye|aap (?:na )?jaiye|समय\s+बर्बाद|time\s+(?:waste|barbaad)|samay\s+barbaad|"
     r"बात\s+नहीं\s+कर(?:नी|ना)|baat\s+nahi\s+kar(?:ni|na)|फ़ोन\s+रख|फोन\s+रख|phone\s+rakh|बंद\s+करो|band\s+karo|"
-    r"(?:लेंडर|lender)\S*\s+(?:\S+\s+){0,3}?(?:बात\s+करूँग|baat\s+karung)",
+    r"(?:लेंडर|lender)\S*\s+(?:\S+\s+){0,3}?(?:बात\s+करूँग|baat\s+karung)|"
+    # "ek asli insaan ko bhejiye mere paas... na ki ek robot" (second round, 30 Nov): asking for a person
+    r"इंसान\s+(?:को\s+)?(?:भेज|ला)|असली\s+इंसान|insaan\s+(?:ko\s+)?(?:bhej|la)|asli\s+insaan|real\s+(?:person|human)|"
+    r"(?:talk|speak)\s+to\s+(?:a\s+)?(?:person|human)|"
+    # "aap yahan se nikaliye aur mere ko pareshan na kijiye... phone kaatiye bhai" (same call)
+    r"फ़ोन\s+काट|फोन\s+काट|phone\s+(?:kaat|cut)|hang\s+up|निकलिए|nikaliye|परेशान\s+(?:ना|मत)\s+क|pareshan\s+(?:na|mat)\s+k",
+    re.IGNORECASE,
+)
+
+# Telling of a threat, a promise or a demand for money is a yes to the private question, even without "haan".
+_REPORT = re.compile(
+    r"धमका|धमकी|वादा|पैसे\s+माँग|पैसे\s+मांग|रिश्वत|कमीशन|dhamka|dhamki|vaada|wada|paise\s+maang|rishwat|commission|"
+    r"threat|promis|bribe|asked\s+(?:me\s+)?for\s+money",
     re.IGNORECASE,
 )
 
@@ -277,7 +289,10 @@ class Session:
             self._to_teachback()
             return
         line, source = (fixed, "fixed") if fixed else answer(text, self.loan)
-        self.questions_asked += 1
+        # "Say it again" is not a question used up: a friend asked twice to hear it again and was moved on to the
+        # teach-back anyway ("you moved on before I could even explain", 30 Nov).
+        if not is_repeat_request(text):
+            self.questions_asked += 1
         if line:
             self.ledger.append("answered", question=text, source=source)
             self._say(line)
@@ -356,6 +371,8 @@ class Session:
 
     def _on_private(self, text: str) -> None:
         answer = yes_no(text)
+        if _REPORT.search(text) and not _NEGATED_YES.search(text) and not (answer is False and len(text.split()) <= 6):
+            answer = True  # "mere ko dhamkaya ja raha tha aur vaada kiya ki..." is a report, not a "didn't catch"
         if answer is None:
             self._say(lines.didnt_catch())
             return

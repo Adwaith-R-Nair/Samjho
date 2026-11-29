@@ -93,6 +93,18 @@ def _intents(loan: Loan) -> list[tuple[str, dict]]:
     ]
 
 
+_REPEAT = re.compile(
+    r"phir se|fir se|dobara|ek aur baar|ek baar aur|again|repeat|dohra|wapas bol|vapas bol|"
+    r"फिर से|दोबारा|एक और बार|एक बार और|दोहरा|वापस बोल|फिर बोल",
+    re.IGNORECASE,
+)
+
+
+def is_repeat_request(text: str) -> bool:
+    """'Say it again' (not a new question): it should never use up her questions."""
+    return bool(_REPEAT.search(text))
+
+
 def fixed_answer(text: str, loan: Loan) -> dict | None:
     from app.lines import faq, what_is_amount  # fee, insurance, interest, missed payment; one of the loan's amounts
 

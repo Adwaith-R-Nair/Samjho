@@ -254,7 +254,7 @@ def test_after_three_questions_samjho_moves_on_to_the_teachback():
     s.hear("haan")
     s.hear("kab tak chukana hai?")
     s.hear("aur kya?")
-    ev = s.hear("phir se samjhao")
+    ev = s.hear("bima kya hai?")  # a repeat request would not count (30 Nov)
     assert s.state == "teachback"
     assert "move on" in " ".join(e["en"] for e in says(ev)).lower()
 
@@ -666,3 +666,61 @@ def test_repeat_requests_get_the_fixed_slow_explanation(text):
 
     a = fixed_answer(text, SAMPLE_LOAN)
     assert a is not None and "48,410" in a["en"]
+
+
+# ---- second round, friend 1 (30 Nov) ------------------------------------------------------------
+def test_asking_to_hear_it_again_does_not_use_up_questions():
+    s = Session()
+    s.start()
+    s.hear("हाँ")
+    for t in ["अह क्या वापस? दोहरा सकते हैं।", "पूरा repeat कीजिए जो पहले बोल रहे थे ना उसको वापस बोलिए।", "phir se bataiye", "ek baar aur"]:
+        s.hear(t)
+    assert s.state == "explain"  # four repeats, still in the explanation, not pushed to the teach-back
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "ये थोड़ा ज़्यादा नहीं है। आप है ना एक असली इंसान को भेजिए मेरे पास जिसके मैं एक अच्छे से बात कर पाऊं ना कि एक robot",
+        "मैं बोल रहा हूँ कि आप एक इंसान को लाइए जिसपे मैं बात कर पाऊँ",
+        "अरे आप ना जाइए, मेरे को स्वीकार नहीं है, ठीक है?",
+        "I want to talk to a real person",
+    ],
+)
+def test_asking_for_a_person_or_to_go_away_books_a_callback(text):
+    s = Session()
+    to_teachback(s)
+    ev = s.hear(text)
+    assert s.state == "done" and any(e["type"] == "case" and e["case"] == "CALLBACK" for e in ev)
+
+
+def test_swikar_nahi_is_a_no():
+    from app.flow import consent_answer
+
+    assert consent_answer("मेरे को स्वीकार नहीं है") is False
+
+
+def test_reporting_a_threat_or_promise_opens_a_grievance_case():
+    s = Session()
+    to_teachback(s)
+    s.hear("adtaalis hazaar chaar sau das haath mein, pandrah sau nabbe kategi, har hafte ek hazaar pachaanve, kul chhappan hazaar nau sau chaalees")
+    ev = s.hear("मेरे को धमकाया जा रहा था और मेरे को वादा किया कि मेरे को एक PlayStation 5 दिया जाएगा loan के बदले।")
+    assert any(e["type"] == "case" and e["case"] == "HOLD_REVIEW" for e in ev)
+    assert s.state == "final_consent"
+
+
+def test_saying_no_one_threatened_me_is_still_no():
+    s = Session()
+    to_teachback(s)
+    s.hear("adtaalis hazaar chaar sau das haath mein, pandrah sau nabbe kategi, har hafte ek hazaar pachaanve, kul chhappan hazaar nau sau chaalees")
+    ev = s.hear("नहीं, किसी ने धमकाया नहीं")
+    assert not any(e["type"] == "case" and e["case"] == "HOLD_REVIEW" for e in ev)
+
+
+@pytest.mark.parametrize("text", ["मेरे को ना ये loan के terms स्वीकार नहीं है। आप यहां से निकलिए और मेरे को परेशान ना कीजिए",
+                                  "फोन काटिए भाई। क्या हाल चल रहा है?", "please hang up"])
+def test_hang_up_and_stop_bothering_me_end_the_call(text):
+    s = Session()
+    to_teachback(s)
+    s.hear(text)
+    assert s.state == "done"
