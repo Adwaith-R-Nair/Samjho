@@ -49,9 +49,10 @@
   </header>
 
   <main id="top">
+    <!-- Shade behind the story's words, fixed to the viewport (outside the pinned story, so it never shows an edge). -->
+    <div class="story-scrim" aria-hidden="true" data-only="landing"></div>
     <!-- ============ LANDING: the scroll story, four chambers of the print ============ -->
     <section class="story" id="story" aria-label="Why Samjho exists" data-only="landing">
-      <div class="story-scrim" aria-hidden="true"></div>
       <div class="story-copy">
         <article class="beat" data-beat="1">
           <h1 class="beat-h" data-split>Today, her consent is a <em>thumbprint.</em></h1>
@@ -181,6 +182,8 @@
           <li class="fact grey" data-fact="total"><span class="sw" aria-hidden="true">5</span><span class="f-name">Total to repay</span><span class="f-truth tnum">Rs 56,940</span><span class="f-first"></span><span class="f-now">Not said yet</span></li>
         </ol>
         <p class="legend-key"><span class="k-first">Short arc: her first answer</span><span class="k-now">Ring: now</span></p>
+        <!-- Screen readers hear each fact as code checks it (web/app.js). -->
+        <div class="sr-only" id="factLive" aria-live="polite" aria-atomic="false"></div>
       </aside>
 
       <div class="whorl-spot" id="spotLive" aria-hidden="true">
@@ -209,17 +212,17 @@
     <span>Built by voice with Wispr Flow.</span>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.11/dist/lenis.min.js"></script>
-  <script src="/static/js/voicefield.js"></script>
-  <script src="/static/js/landing.js"></script>
-  <script src="/static/js/livefx.js"></script>
-  <script src="/static/js/voicenotes.js"></script>
-  <script src="/static/voice.js"></script>
-  <script src="/static/phone.js"></script>
-  <script src="/static/replay.js"></script>
-  <script src="/static/app.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.11/dist/lenis.min.js"></script>
+  <script defer src="/static/js/voicefield.js"></script>
+  <script defer src="/static/js/landing.js"></script>
+  <script defer src="/static/js/livefx.js"></script>
+  <script defer src="/static/js/voicenotes.js"></script>
+  <script defer src="/static/voice.js"></script>
+  <script defer src="/static/phone.js"></script>
+  <script defer src="/static/replay.js"></script>
+  <script defer src="/static/app.js"></script>
 </body>
 </html>

@@ -278,7 +278,9 @@
     reset();
     mode = m;
     cancelAnimationFrame(raf);
-    raf = m && m !== "text" ? requestAnimationFrame(loop) : 0;
+    // Phone mode only animates the print, which is a still frame under reduced motion: no loop then.
+    const still = m === "phone" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    raf = m && m !== "text" && !still ? requestAnimationFrame(loop) : 0;
   }
 
   // Samjho said a line (t: the replay time of the event, when replaying).

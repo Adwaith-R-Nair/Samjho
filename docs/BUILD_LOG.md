@@ -348,6 +348,26 @@ animation loops) so sessions can run back to back without a reload. Checked: six
 not started, at 1440 px and 360 px) all print VALID; one with its first score edited prints TAMPERED. Known gap: there is
 no way to hang up a call from the page yet, so the card says to hang up on the phone.
 
+### Commit 22: an audit and polish pass on the new face
+Checked in headless Chrome (muted) at 1920, 1536x730, 1440, 1366x625, 1280x650, 1024x600, 390, 360 and 320 px, with
+reduced motion, with WebGL turned off, and with a 4x slower CPU. Fixed:
+1. On short screens (1536x730, 1366x625, 1280x650) the tallest chamber, "So she says it back", sat partly under the
+   header, and as the story scrolled away its words slid behind the logo. Chambers are now centred under the header,
+   their type scales with the screen's height and a chamber that still does not fit is scaled down; the header turns
+   solid whenever content passes beneath it. The shade behind the story no longer shows a hard edge when it leaves.
+2. Screen readers now read all four chambers in order (they fade with opacity, not visibility) with the true
+   figures rather than a number mid-count; Tab moves through the story's own controls and scrolls to them. Each
+   checked fact is announced, a replay seek no longer re-reads the whole conversation, and focus stays on the session
+   when the answer box closes.
+3. The print's shader now compiles in the background (KHR_parallel_shader_compile), which took about 1.5 s off the
+   time before the page's scripts ran (DOMContentLoaded 2.4 s to about 0.9 to 1.6 s locally); scripts are deferred.
+4. Without WebGL the SVG print's rings use the shader's own geometry, so the seal's hash text sits on its ring.
+5. Phones: 44 px controls, a stronger shade behind the chamber text, the stacked (reduced motion) story starts under
+   the print, and the session header no longer ends in a hard band.
+Measured: 60 fps on the landing at 1440 and 360 px, also with a 4x CPU throttle (laptop GPU); rendering stops when
+the tab is hidden; three sealed sessions and two replays back to back leave DOM nodes, listeners and tweens where
+they started (heap within 0.7 MB). No console errors in any run checked; the final no-WebGL replay and phone steps were not re-run after the last edits. Text contrast against the painted shader passes AA.
+
 ### In progress
 - Hosted live link on Railway.
 - Consented real test sessions (the replay feature is ready for them).

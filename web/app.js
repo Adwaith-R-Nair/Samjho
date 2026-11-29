@@ -176,8 +176,22 @@ function onFact(ev) {
   // With the number effect the row updates when her figure lands on it; otherwise at once.
   // Her figure assembles at the rhythm of her own answer when its loudness is known (voice, replay).
   const energy = window.samjhoNotes?.lastHerEnvelope() || null;
-  if (window.samjhoFx) window.samjhoFx.fact(ev, { animate: !S.bulk, onArrive: () => renderFact(ev.fact), energy });
-  else renderFact(ev.fact);
+  const quiet = S.bulk;
+  const arrive = () => {
+    renderFact(ev.fact);
+    if (!quiet) announceFact(ev.fact);
+  };
+  if (window.samjhoFx) window.samjhoFx.fact(ev, { animate: !S.bulk, onArrive: arrive, energy });
+  else arrive();
+}
+// One short line per checked fact for screen readers (the rows themselves are not a live region).
+function announceFact(k) {
+  const f = S.facts[k];
+  const box = $("factLive");
+  const line = document.createElement("p");
+  line.textContent = `${FACT_NAMES[k]}: ${STATUS_TEXT[f.now] || f.now}${f.again ? `, explained again ${f.again} times` : ""}.`;
+  box.appendChild(line);
+  while (box.childElementCount > 5) box.firstElementChild.remove();
 }
 
 // ---------------------------------------------------------------- the sealed record
@@ -315,10 +329,16 @@ function resetPanel() {
   resetFacts();
   window.samjhoFx?.reset();
   window.samjhoNotes?.reset();
-  // Events handled in the same task as a reset (a replay seek re-renders everything at once) are not animated.
+  $("factLive").innerHTML = "";
+  // Events handled in the same task as a reset (a replay seek re-renders everything at once) are not animated,
+  // and the conversation's live region stays quiet while it is rebuilt (no screen reader re-reads every note).
   S.bulk = true;
+  $("transcript").setAttribute("aria-live", "off");
   clearTimeout(S.bulkT);
-  S.bulkT = setTimeout(() => (S.bulk = false), 0);
+  S.bulkT = setTimeout(() => {
+    S.bulk = false;
+    $("transcript").setAttribute("aria-live", "polite");
+  }, 0);
 }
 
 // Browser voice: her note appears while she speaks (web/js/voicenotes.js asks for it), before her words arrive.
@@ -379,6 +399,9 @@ function handleEvent(ev, t) {
     case "record":
       window.samjhoNotes?.end();
       renderRecord(ev.record);
+      // Hiding the answer box would drop keyboard focus to the page; keep it on the session until the
+      // record card takes it (revealRecord).
+      if ($("say").contains(document.activeElement)) $("liveTitle").focus({ preventScroll: true });
       $("say").hidden = true;
       // SEALED only when she agreed; a declined or unstarted session simply ended.
       if (mode !== "replay") setPill(consentState(ev.record) === "given" ? "sealed" : "ended");

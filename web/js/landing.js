@@ -28,9 +28,11 @@
       const done = vars.onComplete;
       return G.to(target, {
         ...vars,
+        // Without a render loop (the SVG print) the move is drawn as it tweens.
+        onUpdate: field.ok ? vars.onUpdate : () => field.still(),
         onComplete() {
           S.tweening--;
-          field.still();
+          refresh();
           done && done();
         },
         onInterrupt() {
@@ -50,7 +52,10 @@
     const r = el.getBoundingClientRect();
     const scale = live ? Math.min(r.width / 2 / 1.2, r.height / 2 / 1.36) : Math.min(r.width / 2 / 1.1, r.height / 2 / 1.3);
     let cy = r.top + r.height / 2;
-    if (!live) cy = Math.max(cy, innerHeight * (innerWidth < 760 ? 0.3 : 0.45));
+    // The landing print stays in view past its spot, except in the stacked phone story (reduced motion), where
+    // the words follow below it and the print scrolls away with its spot instead of sitting under them.
+    const stacked = innerWidth < 760 && !root.classList.contains("js-story");
+    if (!live && !stacked) cy = Math.max(cy, innerHeight * (innerWidth < 760 ? 0.3 : 0.45));
     return { cx: r.left + r.width / 2, cy, scale: Math.max(90, scale) };
   }
   function follow() {
@@ -147,6 +152,8 @@
   addEventListener("resize", () => {
     refresh();
     drawNote();
+    requestAnimationFrame(fitBeats);
+    headState();
   });
   addEventListener(
     "scroll",
@@ -237,6 +244,30 @@
     drawNote();
   }
 
+  // ---------------------------------------------------------------- header and chamber fit
+  // A chamber taller than the space under the header (a short laptop screen, a small phone) is scaled down to
+  // fit, so its headline never slides under the fixed header. The layout itself stays in CSS.
+  function fitBeats() {
+    if (!root.classList.contains("js-story")) return;
+    const head = topBar.offsetHeight;
+    const phone = innerWidth <= 760;
+    const avail = phone ? innerHeight * 0.92 - head - 12 : innerHeight - head - 32;
+    document.querySelectorAll(".beat").forEach((b) => {
+      const h = b.offsetHeight;
+      const fit = h > avail ? Math.max(0.6, avail / h) : 1;
+      b.style.setProperty("--fit", fit.toFixed(3));
+    });
+  }
+  // The header turns solid whenever content scrolls beneath it: past the pinned story, in the stacked story
+  // (reduced motion), or down a session on a phone. Inside the pinned story it stays a soft gradient.
+  const topBar = document.querySelector(".top");
+  function headState() {
+    const y = scrollY;
+    const inPin = S.view === "landing" && storyST && y >= storyST.start && y < storyST.end - 2;
+    topBar.classList.toggle("is-solid", y > 4 && !inPin);
+  }
+  addEventListener("scroll", headState, { passive: true });
+
   // ---------------------------------------------------------------- the story
   // Four chambers of the print. Scrolling travels into the whorl (zoom, tunnel, parallax depth), smudges it,
   // redraws it ridge by ridge, lets her voice unwind it, and pulls the voice into the Talk button.
@@ -284,6 +315,14 @@
     const strike = document.querySelector(".beat-fact .strike");
     const hand = { v: 50000 };
     const cut = { v: 0 };
+    // Screen readers get the true figures, never a number mid-count.
+    [numHand, numCut].forEach((el) => {
+      const sr = document.createElement("span");
+      sr.className = "sr-only";
+      sr.textContent = el.textContent;
+      el.setAttribute("aria-hidden", "true");
+      el.after(sr);
+    });
     numHand.textContent = fmtRs(50000);
     numCut.textContent = fmtRs(0);
     G.set(strike, { scaleX: 0 });
@@ -303,18 +342,42 @@
         onLeave: () => stopNote(),
       },
     });
+    // Chambers fade with opacity, not visibility: the whole story stays in the accessibility tree (a screen
+    // reader reads all four in order), only the chamber on screen takes pointer events, and focusing a control
+    // in another chamber (Tab) scrolls the story to it.
+    const DOOR = 0.14;
+    let active = -1;
+    function activeBeat(t) {
+      const i = Math.max(0, Math.min(3, Math.floor(t + DOOR)));
+      if (i === active) return;
+      active = i;
+      beats.forEach((b, k) => b.classList.toggle("is-on", k === i));
+    }
+    activeBeat(0);
+    tl.eventCallback("onUpdate", () => activeBeat(tl.time()));
+    beats.forEach((b, i) =>
+      b.addEventListener("focusin", () => {
+        if (i === active || !storyST || S.view !== "landing") return;
+        const t = i === 0 ? 0.2 : i + 0.6;
+        const y = storyST.start + (t / tl.duration()) * (storyST.end - storyST.start);
+        if (lenis) lenis.scrollTo(y, { immediate: true, force: true });
+        else scrollTo(0, y);
+        tl.scrollTrigger.update();
+        tl.progress(t / tl.duration());
+      }),
+    );
     for (let i = 1; i < 4; i++) {
       const prev = beats[i - 1];
       const cur = beats[i];
       const off = { immediateRender: false };
-      tl.fromTo(rest(prev), { autoAlpha: 1, y: 0, filter: "blur(0px)" }, { autoAlpha: 0, y: -24, filter: "blur(8px)", stagger: 0.02, duration: 0.22, ease: "power2.in", ...off }, i - 0.36);
+      tl.fromTo(rest(prev), { opacity: 1, y: 0, filter: "blur(0px)" }, { opacity: 0, y: -24, filter: "blur(8px)", stagger: 0.02, duration: 0.22, ease: "power2.in", ...off }, i - 0.36);
       tl.fromTo(hiWords(i - 1), { yPercent: 0 }, { yPercent: -115, stagger: 0.015, duration: 0.24, ease: "power2.in", ...off }, i - 0.3);
       tl.fromTo(chars(i - 1), { yPercent: 0, rotate: 0 }, { yPercent: -115, stagger: 0.003, duration: 0.24, ease: "power2.in", ...off }, i - 0.28);
-      tl.set(prev, { autoAlpha: 0 }, i + 0.02);
-      tl.fromTo(cur, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, i - 0.14);
+      tl.set(prev, { opacity: 0 }, i + 0.02);
+      tl.fromTo(cur, { opacity: 0 }, { opacity: 1, duration: 0.01 }, i - DOOR);
       tl.from(chars(i), { yPercent: 115, rotate: 4, stagger: 0.01, duration: 0.45, ease: "expo.out" }, i - 0.13);
       tl.from(hiWords(i), { yPercent: 115, stagger: 0.04, duration: 0.45, ease: "expo.out" }, i - 0.05);
-      tl.from(rest(cur), { autoAlpha: 0, y: 26, filter: "blur(6px)", stagger: 0.06, duration: 0.4, ease: "expo.out" }, i + 0.04);
+      tl.from(rest(cur), { opacity: 0, y: 26, filter: "blur(6px)", stagger: 0.06, duration: 0.4, ease: "expo.out" }, i + 0.04);
       // The print takes a breath of ink at every chamber door: a radial wash that carries the eye across.
       tl.fromTo(field.u, { wash: 0 }, { wash: 1, duration: 0.24, ease: "power2.out", immediateRender: false }, i - 0.3);
       tl.to(field.u, { wash: 0, duration: 0.4, ease: "power2.inOut" }, i - 0.06);
@@ -337,6 +400,9 @@
       .to(u, { converge: innerWidth < 760 ? 0.35 : 1, depth: 0, duration: 0.8, ease: "power2.inOut" }, 3.35)
       .to({}, { duration: 0.4 }, 4.15);
     storyST = tl.scrollTrigger;
+    // The scrim fades as the start options arrive (their card has its own ground).
+    G.to(".story-scrim", { autoAlpha: 0, ease: "none", scrollTrigger: { trigger: "#start", start: "top bottom", end: "top 30%", scrub: true } });
+    fitBeats();
 
     // The start options title, revealed once when it enters.
     if (splits[4]) G.from(splits[4].chars, { yPercent: 115, stagger: 0.02, duration: 0.9, ease: "expo.out", scrollTrigger: { trigger: "#start", start: "top 70%" } });
@@ -410,6 +476,7 @@
       // The facts are its five rings now (web/js/livefx.js colours them); unless sealed, its outer ridges are voice.
       const sealed = field.u.seal > 0.5;
       to(field.u, { ...t, unwind: sealed ? 0 : LIVE_UNWIND, dim: 0, rings: 1, intro: 1, zoom: 1, tunnel: 0, depth: 0, converge: 0, travel: 0, wash: 0, duration: 1.4, ease: "expo.inOut" });
+      requestAnimationFrame(headState);
       return;
     }
     if (prev === "live" && storyST) {
@@ -423,6 +490,7 @@
       scrollToY(0, true);
       if (storyST) storyST.scroll(storyST.start);
     } else scrollToY(0, false);
+    requestAnimationFrame(headState);
   }
   // Page scroll for the session view (through Lenis when it runs): a y in px or an element.
   function pageTo(target, offset = 0) {
@@ -463,8 +531,12 @@
     field.start();
     field.still();
     if (location.hash === "#start") goStart(true);
+    headState();
   };
-  // Fonts and the shader warm up under the intro; never wait more than 900 ms for fonts.
+  // Fonts and the shader warm up under the intro (the headlines are split into lines, so they need the real
+  // fonts); never wait more than 1.8 s for them.
   const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
-  Promise.race([fontsReady, new Promise((r) => setTimeout(r, 900))]).then(boot, boot);
+  Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1800))]).then(boot, boot);
+  // Late fonts change the chambers' heights.
+  fontsReady.then(() => setTimeout(fitBeats, 50), () => {});
 })();

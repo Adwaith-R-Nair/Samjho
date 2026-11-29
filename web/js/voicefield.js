@@ -7,7 +7,7 @@
 // lets a page element (a voice note playing an <audio> clip) move it from a known loudness envelope.
 (() => {
   const VERT = `#version 300 es
-in vec2 a;
+layout(location = 0) in vec2 a;
 void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
 
   const FRAG = `#version 300 es
@@ -333,45 +333,88 @@ void main(){
       });
     }
 
+    // The shader is compiled without blocking the page: with KHR_parallel_shader_compile the driver links it in
+    // the background (about half a second on a laptop's D3D11) and nothing asks for its status until it reports
+    // done, so the page's scripts, the intro and the start options are not held up. Until then frames are skipped.
     _init() {
       const gl = this.canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, powerPreference: "high-performance" });
       if (!gl) return false;
-      const sh = (type, src) => {
-        const s = gl.createShader(type);
-        gl.shaderSource(s, src);
-        gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
-        return s;
-      };
       try {
-        const prog = gl.createProgram();
-        gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
-        gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
-        gl.linkProgram(prog);
-        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-        gl.useProgram(prog);
-        const buf = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-        const loc = gl.getAttribLocation(prog, "a");
-        gl.enableVertexAttribArray(loc);
-        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
         this.gl = gl;
-        this.loc = {};
-        ["uRes", "uTime", "uCenter", "uScale", "uCycles", "uUnwind", "uSeal", "uDim", "uRings", "uIntro", "uAmp", "uSpeaker", "uSpec", "uFact", "uFirst", "uRingR", "uSealR", "uPx",
-          "uWash", "uZoom", "uTravel", "uRot", "uDraw", "uTunnel", "uDepth", "uConverge", "uSealGlow", "uVel", "uTarget", "uMouse", "uRip", "uRipCol", "uTap"].forEach(
-          (n) => (this.loc[n] = gl.getUniformLocation(prog, n)),
-        );
-        gl.uniform1fv(this.loc.uRingR, RING_R);
-        gl.uniform1f(this.loc.uSealR, SEAL_R);
+        this.ready = false;
         this.fa = new Float32Array(20);
         this.fb = new Float32Array(20);
         this.resize();
+        const prog = gl.createProgram();
+        const sh = (type, src) => {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          gl.attachShader(prog, s);
+          return s;
+        };
+        this.shaders = [sh(gl.VERTEX_SHADER, VERT), sh(gl.FRAGMENT_SHADER, FRAG)];
+        gl.linkProgram(prog);
+        this.prog = prog;
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        this.parallel = gl.getExtension("KHR_parallel_shader_compile");
+        if (!this.parallel) return this._finish();
+        const wait = () => {
+          if (!this.gl || this.ready || !this.ok) return;
+          if (this._ready()) {
+            if (this.reduced || !this.running) this.render();
+            if (this.onReady) this.onReady();
+          } else requestAnimationFrame(wait);
+        };
+        requestAnimationFrame(wait);
         return true;
       } catch (e) {
         console.warn("VoiceField: WebGL2 unavailable, using the SVG print.", e.message);
+        this.gl = null;
         return false;
       }
+    }
+
+    // True once the program is linked and its uniforms are known. Never blocks while the driver is still busy.
+    _ready() {
+      if (this.ready) return true;
+      const gl = this.gl;
+      if (!gl || !this.prog) return false;
+      if (this.parallel && !gl.getProgramParameter(this.prog, this.parallel.COMPLETION_STATUS_KHR)) return false;
+      try {
+        return this._finish();
+      } catch (e) {
+        // A driver that cannot build the shader: fall back to the SVG print, as with no WebGL at all.
+        console.warn("VoiceField: shader failed, using the SVG print.", e.message);
+        this.ok = false;
+        this.gl = null;
+        this._sync();
+        if (this.fallbackSvg) this._drawFallback();
+        return false;
+      }
+    }
+
+    _finish() {
+      const gl = this.gl;
+      const prog = this.prog;
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        const why = this.shaders.map((s) => gl.getShaderInfoLog(s)).join(" ") || gl.getProgramInfoLog(prog);
+        throw new Error(why);
+      }
+      gl.useProgram(prog);
+      this.loc = {};
+      ["uRes", "uTime", "uCenter", "uScale", "uCycles", "uUnwind", "uSeal", "uDim", "uRings", "uIntro", "uAmp", "uSpeaker", "uSpec", "uFact", "uFirst", "uRingR", "uSealR", "uPx",
+        "uWash", "uZoom", "uTravel", "uRot", "uDraw", "uTunnel", "uDepth", "uConverge", "uSealGlow", "uVel", "uTarget", "uMouse", "uRip", "uRipCol", "uTap"].forEach(
+        (n) => (this.loc[n] = gl.getUniformLocation(prog, n)),
+      );
+      gl.uniform1fv(this.loc.uRingR, RING_R);
+      gl.uniform1f(this.loc.uSealR, SEAL_R);
+      this.ready = true;
+      return true;
     }
 
     // analysers: {samjho, her}, either may be null; attach(null) detaches (the session's context closed).
@@ -507,7 +550,7 @@ void main(){
 
     render(now = performance.now()) {
       const gl = this.gl;
-      if (!gl) return;
+      if (!gl || !this._ready()) return;
       const L = this.loc;
       const d = this.canvas.width / innerWidth;
       gl.uniform2f(L.uRes, this.canvas.width, this.canvas.height);
@@ -638,15 +681,24 @@ void main(){
           paths += `<path d="${d}" fill="none" stroke="#8E7CFF" stroke-opacity="${(0.55 * op).toFixed(2)}" stroke-width="1.3"/>`;
         }
       }
+      // Rings follow the same warped geometry as the shader (ringPoint), so the leader lines and the seal's
+      // hash text sit exactly on them.
+      const ring = (i) => {
+        let d = "";
+        for (let j = 0; j <= 96; j++) {
+          const p = this.ringPoint(i, (j / 96) * Math.PI * 2);
+          d += (j ? "L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1);
+        }
+        return d + "Z";
+      };
       if (this.u.rings > 0.5 || sealed) {
         this.facts.forEach((f, i) => {
           if (f.a < 0.05) return;
-          const rx = RING_R[i] * scale;
           const col = `rgb(${(f.r * 255) | 0},${(f.g * 255) | 0},${(f.b * 255) | 0})`;
-          paths += `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${rx / 0.86}" fill="none" stroke="${col}" stroke-width="${sealed ? 1.5 : 5}" stroke-opacity="${sealed ? 0.4 : 0.9}"/>`;
+          paths += `<path d="${ring(i)}" fill="none" stroke="${col}" stroke-width="${sealed ? 1.5 : 5}" stroke-opacity="${sealed ? 0.4 : 0.9}"/>`;
         });
       }
-      if (sealed) paths += `<ellipse cx="${cx}" cy="${cy}" rx="${SEAL_R * scale}" ry="${(SEAL_R * scale) / 0.86}" fill="none" stroke="#C9C0FF" stroke-width="2.5"/>`;
+      if (sealed) paths += `<path d="${ring("seal")}" fill="none" stroke="#C9C0FF" stroke-width="2.5"/>`;
       svg.innerHTML = paths;
     }
   }
