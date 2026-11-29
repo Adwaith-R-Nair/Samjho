@@ -206,6 +206,7 @@ function consentState(record) {
   if (record.consent === "given") return "given";
   if (record.consent === "declined") return "declined";
   if (record.consent === "not_started") return "not_started";
+  if (record.consent === "stopped") return "stopped";
   return "open";
 }
 
@@ -243,11 +244,12 @@ function renderRecord(record) {
   const hash = record.seal_sha256 || "";
   // Her own words at the final question, from the sealed log.
   const said = ((record.entries || []).filter((e) => e.kind === "consent").pop() || {}).words || "";
-  const title = { given: "Sealed record", declined: "Record: she did not agree", not_started: "Record: not started", open: "Session record" }[state];
+  const title = { given: "Sealed record", declined: "Record: she did not agree", not_started: "Record: not started", stopped: "Record: she asked to stop", open: "Session record" }[state];
   const lead = {
     given: `<p class="rec-consent">Her consent, in her own words: <span class="q" lang="hi">"${escapeHtml(said)}"</span></p>`,
     declined: `<p class="rec-consent calm">She did not agree to the loan on these terms${said ? `, in her words <span class="q" lang="hi">"${escapeHtml(said)}"</span>` : ""}. Nothing was signed; the lender will talk to her.</p>`,
     not_started: '<p class="rec-consent calm">She chose not to start. Nothing was explained and nothing was agreed.</p>',
+    stopped: '<p class="rec-consent calm">She asked to stop before agreeing. Nothing was agreed; a person from the lender will call her and answer her questions.</p>',
     open: '<p class="rec-consent calm">The session ended before her final answer. Nothing was agreed.</p>',
   }[state];
   const file = `samjho-record-${record.session_id}.json`;

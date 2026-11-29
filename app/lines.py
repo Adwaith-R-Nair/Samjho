@@ -181,10 +181,11 @@ def repair(loan: Loan, fact: str, quote: str, reason: str) -> dict:
 def praise(n_right: int, n_total: int) -> dict:
     if n_right == n_total:
         return L("बहुत बढ़िया, आपने सब सही समझा।", "Very good, you understood all of it.")
+    if not n_right:  # "baaki" (the rest) makes no sense when nothing was right yet
+        return L("कोई बात नहीं, मैं एक-एक करके समझाती हूँ।", "That's all right, let me go through it one by one.")
     return L(
-        (f"आपने {hindi_words(n_right)} बातें सही बताईं। " if n_right else "")
-        + "बाकी मैं एक-एक करके समझाती हूँ।",
-        (f"You got {n_right} right. " if n_right else "") + "Let me go through the rest one by one.",
+        f"आपने {hindi_words(n_right)} बातें सही बताईं। बाकी मैं एक-एक करके समझाती हूँ।",
+        f"You got {n_right} right. Let me go through the rest one by one.",
     )
 
 
@@ -257,6 +258,48 @@ def not_started() -> dict:
 
 def didnt_catch() -> dict:
     return L("माफ़ कीजिए, मैं समझ नहीं पाई। एक बार फिर बोलिए।", "Sorry, I did not catch that. Please say it again.")
+
+
+def stopped_for_callback() -> dict:
+    return L(
+        "माफ़ कीजिए, आपका समय लेने के लिए। मैं यहीं रोक रही हूँ। लेंडर का एक व्यक्ति आपको फ़ोन करके सब समझाएगा और आपके सवालों का जवाब देगा। नमस्ते।",
+        "Sorry for taking your time. I will stop here. A person from the lender will call you, explain everything and answer your questions. Goodbye.",
+    )
+
+
+def what_is_amount(loan: Loan, value: int) -> dict | None:
+    """'1590 kya hota hai?': what one of the loan's own amounts means. None for a number the loan does not have."""
+    meaning = {
+        loan.sanctioned: (
+            f"{rupees_hi(loan.sanctioned)} आपके लोन की पूरी रकम है। पर यह पूरी हाथ में नहीं आती।",
+            f"{rupees_en(loan.sanctioned)} is the full loan. Not all of it reaches your hand.",
+        ),
+        loan.deductions: (
+            f"{rupees_hi(loan.deductions)} वो पैसे हैं जो लोन मिलने से पहले कटते हैं: {rupees_hi(loan.processing_fee)} फीस और {rupees_hi(loan.insurance)} बीमा।",
+            f"{rupees_en(loan.deductions)} is what is cut before you get the loan: {rupees_en(loan.processing_fee)} fee and {rupees_en(loan.insurance)} insurance.",
+        ),
+        loan.cash_in_hand: (
+            f"{rupees_hi(loan.cash_in_hand)} वो पैसे हैं जो सच में आपके हाथ में आएँगे।",
+            f"{rupees_en(loan.cash_in_hand)} is what actually reaches your hand.",
+        ),
+        loan.instalment: (
+            f"{rupees_hi(loan.instalment)} आपकी हर हफ्ते की किस्त है।",
+            f"{rupees_en(loan.instalment)} is your instalment, every week.",
+        ),
+        loan.total_repayable: (
+            f"{rupees_hi(loan.total_repayable)} वो कुल रकम है जो आप पूरे लोन में वापस देंगी।",
+            f"{rupees_en(loan.total_repayable)} is the total you repay over the whole loan.",
+        ),
+        loan.insurance: (
+            f"{rupees_hi(loan.insurance)} बीमे का खर्च है, जो शुरू में कटता है।",
+            f"{rupees_en(loan.insurance)} is the insurance, cut at the start.",
+        ),
+        loan.processing_fee: (
+            f"{rupees_hi(loan.processing_fee)} लोन बनाने की फीस है, जो शुरू में कटती है।",
+            f"{rupees_en(loan.processing_fee)} is the processing fee, cut at the start.",
+        ),
+    }.get(value)
+    return L(*meaning) if meaning else None
 
 
 def numbers_in_english_ok() -> dict:

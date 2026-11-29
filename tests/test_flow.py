@@ -621,3 +621,40 @@ def test_not_understanding_something_else_does_not_switch():
     to_teachback(s)
     s.hear("bima samajh nahi aaya")
     assert not s.numbers_in_english
+
+
+# ---- after the teach-back, respond to what she actually says (friend 2's call, 29 Nov) ------
+def test_asking_to_stop_ends_kindly_with_a_callback():
+    from app.record import verify_record
+
+    s = Session()
+    to_teachback(s)
+    ev = s.hear("अरे आपको तो कुछ मालूम है? आप बोल रहे हैं कि लेंडर बोलेगा तो आप क्यों मुझे call किया? मेरे समय बर्बाद करने "
+                "के लिए आया है आप? अब जाइए। मैं अब वो लेंडर आदमी के साथ बात करूँगा, आप जाइए।")
+    assert s.state == "done"
+    assert any(e["type"] == "case" and e["case"] == "CALLBACK" for e in ev)
+    rec = next(e["record"] for e in ev if e["type"] == "record")
+    assert rec["consent"] == "stopped" and verify_record(rec)
+
+
+@pytest.mark.parametrize("text,expect", [("1. आप यह बोलिए 1590। क्या होता है?", "fee"), ("48410 kya hai", "reaches your hand"),
+                                         ("56,940 matlab?", "total you repay")])
+def test_what_is_this_amount(text, expect):
+    from app.answer import fixed_answer
+
+    a = fixed_answer(text, SAMPLE_LOAN)
+    assert a is not None and expect in a["en"]
+
+
+def test_nothing_right_does_not_start_with_the_rest():
+    from app import lines
+
+    assert not lines.praise(0, 5)["hi"].startswith("बाकी")
+
+
+@pytest.mark.parametrize("text", ["मुझे बात करने दो", "रुकिए एक मिनट", "aage jaiye"])
+def test_these_do_not_stop_the_session(text):
+    s = Session()
+    to_teachback(s)
+    s.hear(text)
+    assert s.state != "done"

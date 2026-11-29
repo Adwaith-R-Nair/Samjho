@@ -92,8 +92,13 @@ def _intents(loan: Loan) -> list[tuple[str, dict]]:
 
 
 def fixed_answer(text: str, loan: Loan) -> dict | None:
-    from app.lines import faq  # fee, insurance, interest, missed payment
+    from app.lines import faq, what_is_amount  # fee, insurance, interest, missed payment; one of the loan's amounts
 
+    # "1590 kya hota hai?": a question about one of the loan's own amounts gets what that amount is (29 Nov call).
+    if re.search(r"\?|kya|क्या|matlab|मतलब|what", text, re.IGNORECASE):
+        for n in parse_numbers(text):
+            if n.value == int(n.value) and (meaning := what_is_amount(loan, int(n.value))):
+                return meaning
     for pattern, answer in _intents(loan) + faq(loan):
         if re.search(pattern, text, re.IGNORECASE):
             return answer

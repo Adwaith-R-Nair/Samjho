@@ -92,6 +92,15 @@ _ENGLISH_ASK = re.compile(
     re.IGNORECASE,
 )
 
+# She wants to stop: "aap yahan kyon aaya hai? mere samay barbaad karne ke liye? ab jaiye... main ab lender aadmi ke
+# saath baat karunga" (friend's call, 29 Nov). Samjho went on quizzing her; now it apologises, stops and books a person.
+_STOP_ASK = re.compile(
+    r"(?:अब|आप)\s+जाइए|ab jaiye|aap jaiye|समय\s+बर्बाद|time\s+(?:waste|barbaad)|samay\s+barbaad|"
+    r"बात\s+नहीं\s+कर(?:नी|ना)|baat\s+nahi\s+kar(?:ni|na)|फ़ोन\s+रख|फोन\s+रख|phone\s+rakh|बंद\s+करो|band\s+karo|"
+    r"(?:लेंडर|lender)\S*\s+(?:\S+\s+){0,3}?(?:बात\s+करूँग|baat\s+karung)",
+    re.IGNORECASE,
+)
+
 _DECLINE_START = re.compile(r"^\W*(nahi|nahin|nai|na|no|nope|नहीं|नही|ना)\b", re.IGNORECASE)
 
 
@@ -209,6 +218,12 @@ class Session:
         self._out.append({"type": "heard", "text": text})
         if not text:
             self._say(lines.didnt_catch())
+            return self._flush()
+        if self.state != "consent" and _STOP_ASK.search(text):
+            self.consent = "stopped"
+            self._case("CALLBACK", "she asked to stop; a person from the lender should call her and answer her questions")
+            self._say(lines.stopped_for_callback())
+            self._finish()
             return self._flush()
         if self.lang == "hi" and not self.numbers_in_english and _ENGLISH_ASK.search(text):
             self._switch_numbers_to_english()
