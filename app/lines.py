@@ -260,6 +260,28 @@ def didnt_catch() -> dict:
     return L("माफ़ कीजिए, मैं समझ नहीं पाई। एक बार फिर बोलिए।", "Sorry, I did not catch that. Please say it again.")
 
 
+def still_there(state: str) -> dict:
+    """Said after a long silence on the phone: a quiet "next" can be too soft to hear (English self-test, 30 Nov)."""
+    if state in ("consent",):
+        return L("क्या आप मुझे सुन पा रही हैं? शुरू करें? हाँ या ना बोलिए।", "Can you hear me? Shall we start? Say yes or no.")
+    if state == "explain":
+        return L(
+            "क्या आप सुन रही हैं? कोई सवाल हो तो पूछिए, नहीं तो थोड़ा ज़ोर से 'आगे' बोलिए।",
+            "Are you there? Ask a question, or say 'next' a little louder to go on.",
+        )
+    if state in ("teachback", "check"):
+        return L(
+            "कोई जल्दी नहीं। अपने शब्दों में बताइए, थोड़ा ज़ोर से बोलिए।",
+            "No hurry. Tell me in your own words, a little louder please.",
+        )
+    if state == "private":
+        return L("क्या आप सुन रही हैं? हाँ या ना बोलिए।", "Are you there? Please say yes or no.")
+    return L(
+        "क्या आप सुन रही हैं? लोन चाहिए तो बोलिए: हाँ, मैं समझ गई और सहमत हूँ। नहीं तो ना बोलिए।",
+        "Are you there? If you want the loan, say: yes, I understand and I agree. If not, say no.",
+    )
+
+
 def stopped_for_callback() -> dict:
     return L(
         "माफ़ कीजिए, आपका समय लेने के लिए। मैं यहीं रोक रही हूँ। लेंडर का एक व्यक्ति आपको फ़ोन करके सब समझाएगा और आपके सवालों का जवाब देगा। नमस्ते।",

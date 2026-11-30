@@ -368,6 +368,39 @@ Measured: 60 fps on the landing at 1440 and 360 px, also with a 4x CPU throttle 
 the tab is hidden; three sealed sessions and two replays back to back leave DOM nodes, listeners and tweens where
 they started (heap within 0.7 MB). No console errors in any run checked; the final no-WebGL replay and phone steps were not re-run after the last edits. Text contrast against the painted shader passes AA.
 
+### Real phone tests: what real people found (29 and 30 Nov)
+Two friends called the Twilio number from their homes (friend 1 in Hindi, twice; friend 2 in Hindi), then the
+builder made an English test call to his own mobile. Nobody was told the answers. Every problem below was heard on a
+real call, has a test made from the exact words speech to text wrote, and is fixed:
+1. The first call of the day sat silent for about 7 s while the voice engine loaded, and friend 1 hung up. It now
+   loads when the server starts (52ad389).
+2. "मैंने कुछ नहीं बोला... क्या बोल रहे थे" (I said nothing, what were you saying) was read as declining to start;
+   a confused question now gets the start question again (b3fd319).
+3. "50,000 में से ... के बाद 48,410" is read the way it is meant, not as two answers (5389b9b).
+4. The worst one: "मैं सहमत नहीं हूँ" (I do not agree) contained "सहमत" and was sealed as consent. A yes-word
+   followed by a negation is now a no, and so are "स्वीकार नहीं" and "disagree" (09aa3bf).
+5. Fixing that broke "हाँ, शुरू कीजिए ना" (yes, please start): the polite "na" was read as no and ended friend 2's
+   call. The polite "na" after a request verb is now ignored, and only full negation words count (4899f36).
+6. Questions asked in the middle of the check were ignored; they are answered now, including the fear of recovery
+   agents, compound interest, and "1590 क्या है" for any amount on the loan (c9f74ff, 60405bd).
+7. Both testers found Hindi number words hard. Saying so ("numbers make no sense", "English में बोलिए") switches the
+   amounts to English words while Samjho keeps speaking Hindi (37e1f6b, 1773805).
+8. "Go away", "फोन काटिए", "असली इंसान भेजिए" (send a real person) now stop politely and book a callback, instead
+   of looping; a report of a threat or a bribe opens a case for the grievance officer (60405bd, dad27a0).
+9. Asking to hear it again ("दोहरा सकते हैं", "repeat") no longer uses up her questions (d46b530).
+10. The page can hang up a call (41be6a8).
+Result on friend 1's second call: 2 of 5 facts right in his first answer, 5 of 5 after Samjho, and an informed no.
+
+From the English test call (09:28, 30 Nov; replies 1.05 to 1.52 s, one Gemini question 2.36 s):
+11. "48. thousand four hundred and ten": the pause cut "48" off its "thousand", which then read as 1,410 and was
+    added to the fee as a second deduction, so a right answer was graded red. A small number before a pause and an
+    amount that starts with its scale word is now one amount.
+12. "Could you elaborate once more", "tell me that once again" went to Gemini, which noted it for the lender
+    instead of explaining again. They now get the fixed slow explanation.
+13. A soft "next" never reached the speech detector and the line sat silent for almost 2 minutes. On the phone,
+    12 s of silence after Samjho speaks now brings a gentle prompt for what that step needs, at most twice in a row.
+Tests 774, utterance eval 71 of 71 with no false passes.
+
 ### In progress
 - Hosted live link on Railway.
 - Consented real test sessions (the replay feature is ready for them).

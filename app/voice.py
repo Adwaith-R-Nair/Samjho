@@ -40,6 +40,8 @@ from pipecat.frames.frames import (
     OutputTransportMessageUrgentFrame,
     StartFrame,
     TTSSpeakFrame,
+    UserStartedSpeakingFrame,
+    VADUserStartedSpeakingFrame,
 )
 from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
@@ -83,6 +85,10 @@ YES_NO_STATES = {"consent", "private", "final_consent"}
 # Mic audio stays muted this long after the bot stops, so the tail of its voice is not heard as the user.
 ECHO_TAIL_SECS = 0.25
 SESSION_TIMEOUT_SECS = 480
+# Phone only: after this much silence once Samjho stops, it asks again, at most MAX_NUDGES times in a row. On the
+# English self-test a soft "next" never reached the speech detector and the line sat silent for almost 2 minutes.
+IDLE_NUDGE_SECS = 12.0
+MAX_NUDGES = 2
 MAX_SESSIONS = 4
 # Words needed to interrupt the bot on the phone.
 BARGE_IN_MIN_WORDS = 2
@@ -208,19 +214,34 @@ class Brain(FrameProcessor):
     With a recorder (consented demo replay), every event is also kept with its time.
     """
 
-    def __init__(self, session: Session, publish: Publish | None = None, recorder: Recorder | None = None) -> None:
+    def __init__(
+        self,
+        session: Session,
+        publish: Publish | None = None,
+        recorder: Recorder | None = None,
+        idle_secs: float | None = None,
+    ) -> None:
         super().__init__()
         self.session = session
         self.recorder = recorder
         self.turn = 0
         self.last_turn_at: float | None = None
         self.critical = False
+        self.nudges = 0
         self._publish = publish
         self._ending = False
+        self._idle_secs = idle_secs
+        self._idle_task: asyncio.Task | None = None
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
-        if isinstance(frame, StartFrame):
+        if isinstance(frame, BotStoppedSpeakingFrame):
+            self._arm_idle()
+            await self.push_frame(frame, direction)
+        elif isinstance(frame, (BotStartedSpeakingFrame, UserStartedSpeakingFrame, VADUserStartedSpeakingFrame)):
+            await self._cancel_idle()
+            await self.push_frame(frame, direction)
+        elif isinstance(frame, StartFrame):
             await self.push_frame(frame, direction)
             # Off the event loop: Session may call Gemini, and audio must keep flowing meanwhile.
             await self._emit(await asyncio.to_thread(self.session.start))
@@ -232,9 +253,34 @@ class Brain(FrameProcessor):
         else:
             await self.push_frame(frame, direction)
 
+    def _arm_idle(self) -> None:
+        if self._idle_secs is None or self.session.done or self._ending or self._idle_task is not None:
+            return
+        self._idle_task = self.create_task(self._idle_wait(self._idle_secs))
+
+    async def _cancel_idle(self) -> None:
+        task, self._idle_task = self._idle_task, None
+        if task is not None:
+            await self.cancel_task(task)
+
+    async def _idle_wait(self, secs: float) -> None:
+        await asyncio.sleep(secs)
+        # Cleared before speaking, so the nudge's own BotStartedSpeakingFrame does not cancel this task mid-reply.
+        self._idle_task = None
+        if self.session.done or self._ending or self.nudges >= MAX_NUDGES:
+            return
+        self.nudges += 1
+        logger.info(f"Samjho nudge {self.nudges} [{self.session.state}] after {secs:.0f} s of silence")
+        await self._emit(self.session.nudge())
+
+    async def cleanup(self) -> None:
+        await self._cancel_idle()
+        await super().cleanup()
+
     async def _on_turn(self, text: str) -> None:
         if self.session.done or self._ending:
             return
+        self.nudges = 0
         self.turn += 1
         self.last_turn_at = time.monotonic()
         logger.info(f"Samjho voice turn {self.turn} [{self.session.state}]: {text!r}")
@@ -306,7 +352,8 @@ def build_worker(
     vad = SileroVADAnalyzer(
         sample_rate=rate, params=VADParams(confidence=0.7, start_secs=0.2, stop_secs=0.2, min_volume=0.6)
     )
-    brain = Brain(session, publish, recorder)
+    # The browser is push-to-talk: silence there means she has not pressed the button yet, so no nudge.
+    brain = Brain(session, publish, recorder, idle_secs=None if profile.half_duplex else IDLE_NUDGE_SECS)
 
     if profile.half_duplex:
         strategies = UserTurnStrategies(stop=[StateSpeechTimeout(session)])

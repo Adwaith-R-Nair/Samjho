@@ -338,6 +338,7 @@ Pipecat `AudioBufferProcessor` (mono, the profile's rate, `auto_start_recording=
 | Amount read-outs | (already half duplex) | `CriticalReadoutMute` mutes, and `EchoGate(only_if=brain.critical)` blanks audio before speech-to-text, while a reply containing an amount (digits, "रुपये", "Rs") plays |
 | Events | Down the pipeline as JSON on the same socket | `publish` to the watch hub, never to Twilio |
 | Time limit | 480 s session timeout (`SESSION_TIMEOUT_SECS`) | Twilio `time_limit=480` (`CALL_TIME_LIMIT`), pipeline timeout 510 s. Raised from 300 s after the first real call hit the limit before consent |
+| Silence | None: push-to-talk, silence means the button is not pressed | `Brain(idle_secs=IDLE_NUDGE_SECS)`: 12 s after Samjho stops with no voice activity, `Session.nudge()` says `lines.still_there(state)` (what this step needs: yes or no, a question or "next", her own words) and logs a `nudged` ledger entry; at most `MAX_NUDGES = 2` in a row, reset by her next turn. Added after a soft "next" on a real call never reached the speech detector |
 | Recording | `Recorder(session, "browser")` when `record` | `Recorder(session, "phone")` when `Pending.record` |
 
 `Brain`: on start, emits `Session.start()` events; on each final user turn, runs `Session.hear(text)` in a worker

@@ -762,3 +762,16 @@ def test_english_ways_of_asking_to_hear_it_again(text):
     assert is_repeat_request(text)
     a = fixed_answer(text, SAMPLE_LOAN)
     assert a is not None and "48,410" in a["en"]
+
+
+def test_a_nudge_asks_for_what_the_step_needs_and_is_in_the_record():
+    s = Session(lang="en")
+    s.start()
+    assert "yes or no" in says(s.nudge())[0]["en"]
+    s.hear("yes")
+    assert "next" in says(s.nudge())[0]["en"]
+    assert s.state == "explain"  # a nudge never moves the conversation on
+    assert [e["state"] for e in s.ledger.entries if e["kind"] == "nudged"] == ["consent", "explain"]
+    sealed = Session()
+    sealed.state = "done"
+    assert sealed.nudge() == []

@@ -222,6 +222,14 @@ class Session:
         self._say(lines.intro(self.recording))
         return self._flush()
 
+    def nudge(self) -> list[dict]:
+        """She has been silent for a while after Samjho spoke: ask again, gently, for what this step needs."""
+        if self.done:
+            return []
+        self.ledger.append("nudged", state=self.state)
+        self._say(lines.still_there(self.state))
+        return self._flush()
+
     def hear(self, text: str) -> list[dict]:
         text = (text or "").strip()
         if self.done:

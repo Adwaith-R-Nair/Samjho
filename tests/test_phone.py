@@ -435,3 +435,46 @@ def test_an_unknown_watch_id_cannot_end_any_call(env, fake):
     call(client)
     assert client.post("/api/call/end", json={"watch_id": "guessed"}).status_code == 404
     assert fake.twilio.ended == []
+
+
+def test_brain_nudges_after_silence_at_most_twice_and_again_after_a_turn():
+    from pipecat.frames.frames import TTSSpeakFrame
+
+    from app.flow import Session
+    from app.voice import MAX_NUDGES, Brain
+
+    brain = Brain(Session(lang="en"), publish=lambda ev: None, idle_secs=0.0)
+    pushed = []
+
+    async def capture(frame, direction=None):
+        pushed.append(frame)
+
+    brain.push_frame = capture
+    asyncio.run(brain._emit(brain.session.start()))
+    pushed.clear()
+    for _ in range(MAX_NUDGES + 1):
+        asyncio.run(brain._idle_wait(0.0))
+    speaks = [f.text for f in pushed if isinstance(f, TTSSpeakFrame)]
+    assert len(speaks) == MAX_NUDGES and "yes or no" in speaks[0]  # then it waits quietly
+    asyncio.run(brain._on_turn("yes"))
+    assert brain.nudges == 0  # a new silence after her turn may be nudged again
+
+
+def test_only_the_phone_nudges():
+    from pipecat.serializers.twilio import TwilioFrameSerializer
+
+    from app.browser_serializer import BrowserSerializer
+    from app.flow import Session
+    from app.voice import BROWSER, IDLE_NUDGE_SECS, PHONE, build_worker
+
+    ws = SimpleNamespace(headers={}, client_state=None, application_state=None)
+    ser = TwilioFrameSerializer(
+        "MZ1",
+        call_sid=SID,
+        account_sid="AC_test",
+        auth_token="tok_test",
+        params=TwilioFrameSerializer.InputParams(audio_in_sample_rate=8000, audio_out_sample_rate=8000),
+    )
+    _, phone = build_worker(ws, Session(), PHONE, ser, "sk_test", publish=lambda ev: None)
+    _, browser = build_worker(ws, Session(), BROWSER, BrowserSerializer(), "sk_test")
+    assert phone._idle_secs == IDLE_NUDGE_SECS and browser._idle_secs is None  # push-to-talk silence is normal
