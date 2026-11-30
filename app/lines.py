@@ -100,19 +100,6 @@ def faq(loan: Loan) -> list[tuple[str, dict]]:
                 "If you miss an instalment, a late charge may apply and your credit record can suffer. Tell the lender early if it gets hard.",
             ),
         ),
-        (
-            # "इससे ज़्यादा अच्छा कोई loan होगा क्या?" (Hindi retest, 30 Nov), asked at the final consent
-            r"better loan|cheaper|sasta|saste|dusra loan|doosra loan|aur koi loan|koi aur loan|accha .{0,15}loan|"
-            r"achha .{0,15}loan|अच्छा .{0,15}(?:loan|लोन)|दूसरा (?:loan|लोन)|कोई और (?:loan|लोन)|और कोई (?:loan|लोन)|सस्ता",
-            L(
-                f"यह फ़ैसला आपका है। दूसरे लेंडर से भी उनका लिखा हुआ KFS माँगिए और कुल लौटाने वाली रकम मिलाइए। "
-                f"इस लोन में {rupees_hi(loan.sanctioned)} पर कुल {rupees_hi(loan.total_repayable)} लौटाने हैं। "
-                f"अभी ना कहने में आपका कोई नुकसान नहीं है।",
-                f"That is your choice. Ask any other lender for their written KFS and compare the total you repay. "
-                f"On this loan you repay {rupees_en(loan.total_repayable)} for {rupees_en(loan.sanctioned)}. "
-                f"Saying no now costs you nothing.",
-            ),
-        ),
     ]
 
 
@@ -193,12 +180,82 @@ def repair(loan: Loan, fact: str, quote: str, reason: str) -> dict:
 
 def praise(n_right: int, n_total: int) -> dict:
     if n_right == n_total:
-        return L("बहुत बढ़िया, आपने सब सही समझा।", "Very good, you understood all of it.")
+        return L("वाह, बहुत बढ़िया! आपने सब कुछ सही समझा।", "Wonderful, very good! You understood all of it.")
     if not n_right:  # "baaki" (the rest) makes no sense when nothing was right yet
         return L("कोई बात नहीं, मैं एक-एक करके समझाती हूँ।", "That's all right, let me go through it one by one.")
+    if n_right == 1:
+        return L("अच्छा! आपने एक बात सही बताई। बाकी मैं एक-एक करके समझाती हूँ।", "Good! You got one right. Let me go through the rest one by one.")
     return L(
-        f"आपने {hindi_words(n_right)} बातें सही बताईं। बाकी मैं एक-एक करके समझाती हूँ।",
-        f"You got {n_right} right. Let me go through the rest one by one.",
+        f"बहुत अच्छे! आपने {hindi_words(n_right)} बातें सही बताईं। बाकी मैं एक-एक करके समझाती हूँ।",
+        f"Very good! You got {n_right} right. Let me go through the rest one by one.",
+    )
+
+
+# Said when an answer in the check is right, so getting it right feels like something (friend's feedback, 30 Nov:
+# "it should feel happy, not just question after question"). Rotated so it never sounds like a machine.
+_WELL_DONE = (
+    ("हाँ, बिल्कुल सही!", "Yes, exactly right!"),
+    ("बहुत बढ़िया!", "Very good!"),
+    ("शाबाश, एकदम सही।", "Well done, that's right."),
+    ("सही जवाब, बहुत अच्छे!", "Right answer, nicely done!"),
+)
+
+
+def well_done(i: int) -> dict:
+    return L(*_WELL_DONE[i % len(_WELL_DONE)])
+
+
+def almost() -> dict:
+    return L("करीब-करीब! ", "Almost! ")
+
+
+def once_more() -> dict:
+    return L("चलिए, एक बार और ध्यान से सुनिए। ", "Let us try once more, listen closely. ")
+
+
+def no_pressure() -> dict:
+    """'आप बताइए, मेरे से गिनती नहीं होती, बहुत मुश्किल है' (friend 1, 29 Nov) got the same line and question again."""
+    return L(
+        "कोई बात नहीं, यह मुश्किल लगता है, और गिनने की ज़रूरत भी नहीं है। मैं बता देती हूँ, आप बस याद रखिए। ",
+        "That is all right, it does feel hard, and you do not need to work it out. I will tell you; just remember it. ",
+    )
+
+
+def i_hear_you() -> dict:
+    return L("मैं आपकी बात समझती हूँ, आप सही सवाल उठा रही हैं। ", "I hear you, and you are right to ask. ")
+
+
+def good_question(i: int) -> dict:
+    return L(*(("अच्छा सवाल। ", "Good question. "), ("हाँ, ज़रूर। ", "Yes, of course. "))[i % 2])
+
+
+def teachback_again() -> dict:
+    return L(
+        "अब आपकी बारी। अपने शब्दों में, जैसे भी आए, बताइए: हाथ में कितने पैसे आएँगे, कितना और कितनी बार भरना है, और कुल कितना लौटाना है।",
+        "Now your turn. In your own words, however it comes: how much reaches your hand, how much you pay and how often, "
+        "and how much you repay in total.",
+    )
+
+
+def one_by_one() -> dict:
+    """After the third 'say it again': one long explanation is not landing, so go fact by fact (friend 1, 29 Nov)."""
+    return L(
+        "चलिए, एक-एक बात करके देखते हैं, ऐसे आसान रहेगा। मैं एक छोटा सवाल पूछूँगी, आप बस उसका जवाब दीजिए।",
+        "Let us take it one thing at a time, that is easier. I will ask one small question; just answer that.",
+    )
+
+
+def no_gifts() -> dict:
+    return L(
+        "और नहीं, इस लोन के साथ कोई तोहफ़ा या इनाम नहीं मिलता। जो KFS में लिखा है, बस वही सच है। ऐसा वादा करना गलत है।",
+        "And no, no gift or prize comes with this loan. Only what is written in the KFS is true. Promising that is wrong.",
+    )
+
+
+def threat_is_wrong() -> dict:
+    return L(
+        "किसी को भी आपको धमकाने का हक़ नहीं है; RBI के नियमों में यह साफ़ मना है।",
+        "Nobody has the right to threaten you; RBI rules clearly forbid it.",
     )
 
 
@@ -306,6 +363,28 @@ def stopped_for_callback() -> dict:
     return L(
         "माफ़ कीजिए, आपका समय लेने के लिए। मैं यहीं रोक रही हूँ। लेंडर का एक व्यक्ति आपको फ़ोन करके सब समझाएगा और आपके सवालों का जवाब देगा। नमस्ते।",
         "Sorry for taking your time. I will stop here. A person from the lender will call you, explain everything and answer your questions. Goodbye.",
+    )
+
+
+def better_loan(loan: Loan) -> dict:
+    """"इससे ज़्यादा अच्छा कोई loan होगा क्या?" (Hindi retest and friend 1): compare, and no costs nothing."""
+    return L(
+        f"यह फ़ैसला आपका है। दूसरे लेंडर से भी उनका लिखा हुआ KFS माँगिए और कुल लौटाने वाली रकम मिलाइए। "
+        f"इस लोन में {rupees_hi(loan.sanctioned)} पर कुल {rupees_hi(loan.total_repayable)} लौटाने हैं। "
+        f"अभी ना कहने में आपका कोई नुकसान नहीं है।",
+        f"That is your choice. Ask any other lender for their written KFS and compare the total you repay. "
+        f"On this loan you repay {rupees_en(loan.total_repayable)} for {rupees_en(loan.sanctioned)}. "
+        f"Saying no now costs you nothing.",
+    )
+
+
+def longer_plan(loan: Loan) -> dict:
+    """A longer plan or a smaller instalment (friend 1, 29 Nov: "किस्त plan जो भी है उसे बढ़ाना पड़ेगा")."""
+    return L(
+        f"किस्त और समय लेंडर तय करता है, मैंने आपका सवाल लिख लिया है। एक बात ध्यान रखिए: ज़्यादा हफ्तों में किस्त छोटी होगी, "
+        f"पर कुल ब्याज ज़्यादा लगेगा। अभी के लोन में {hindi_words(loan.instalments)} हफ्ते हैं।",
+        f"The lender decides the instalment and the length; I have noted your question. Remember: more weeks means a "
+        f"smaller instalment but more interest in total. This loan runs {loan.instalments} weeks.",
     )
 
 

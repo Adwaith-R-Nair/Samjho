@@ -673,9 +673,19 @@ def test_asking_to_hear_it_again_does_not_use_up_questions():
     s = Session()
     s.start()
     s.hear("हाँ")
-    for t in ["अह क्या वापस? दोहरा सकते हैं।", "पूरा repeat कीजिए जो पहले बोल रहे थे ना उसको वापस बोलिए।", "phir se bataiye", "ek baar aur"]:
+    for t in ["अह क्या वापस? दोहरा सकते हैं।", "पूरा repeat कीजिए जो पहले बोल रहे थे ना उसको वापस बोलिए।"]:
         s.hear(t)
-    assert s.state == "explain"  # four repeats, still in the explanation, not pushed to the teach-back
+    assert s.state == "explain" and s.questions_asked == 0  # two repeats, still in the explanation
+
+
+def test_a_third_say_it_again_goes_fact_by_fact_instead_of_the_same_paragraph():
+    s = Session()
+    s.start()
+    s.hear("हाँ")
+    for t in ["दोहरा सकते हैं", "पूरा repeat कीजिए", "phir se bataiye"]:
+        out = says(s.hear(t))
+    assert "one thing at a time" in out[0]["en"] and s.state == "check"
+    assert out[-1]["en"] == "How much money will reach your hand?"  # a small question, not the long paragraph
 
 
 @pytest.mark.parametrize(
@@ -871,3 +881,107 @@ def test_how_much_do_i_get_is_still_the_cash_in_hand():
     from app.answer import fixed_answer
 
     assert "48,410 reaches your hand" in fixed_answer("how much do I get in hand?", SAMPLE_LOAN)["en"]
+
+
+# ---- warmth and listening, from friend 1's whole call (29 Nov) and his feedback -------------------
+def to_check(s: Session, teachback: str = "हाथ में 48,410 आएँगे") -> list[dict]:
+    to_teachback(s)
+    return s.hear(teachback)
+
+
+def test_a_right_answer_in_the_check_is_praised_and_the_praise_varies():
+    s = Session(lang="en")
+    to_check(s)
+    first = says(s.hear("1590"))
+    second = says(s.hear("1095"))
+    assert first[0]["en"] == "Yes, exactly right!" and second[0]["en"] == "Very good!"
+
+
+def test_one_right_at_the_teach_back_is_singular_and_warm():
+    s = Session()
+    out = says(to_check(s))
+    assert out[0]["hi"].startswith("अच्छा! आपने एक बात सही बताई।")  # was "एक बातें"
+
+
+def test_say_it_again_at_the_teach_back_repeats_and_gives_her_turn_back():
+    s = Session()
+    to_teachback(s)
+    out = says(s.hear("repeat करने बोला, ये क्या चल रहा है?"))
+    assert "48,410" in out[0]["en"] and "Now your turn" in out[-1]["en"]
+    assert s.state == "teachback" and s.first_answer == {}  # not graded as a wrong answer
+
+
+def test_teach_back_help_is_limited_then_it_moves_on():
+    s = Session()
+    to_teachback(s)
+    for _ in range(3):
+        s.hear("phir se bataiye")
+    assert s.state == "check"
+
+
+def test_i_cannot_count_gets_kindness_not_the_same_line_again():
+    s = Session(lang="en")
+    to_check(s)
+    s.hear("1590")
+    s.hear("1095")
+    s.hear("weekly")
+    s.hear("65,690")  # the total, wrong
+    out = says(s.hear("आप बताइए मेरे से गिनती नहीं होती। बहुत मुश्किल है।"))
+    assert out[0]["en"].startswith("That is all right, it does feel hard")
+    assert "56,940" in out[0]["en"]
+
+
+def test_close_but_not_exact_is_almost_and_a_second_try_is_once_more():
+    s = Session(lang="en")
+    to_check(s)
+    s.hear("1590")
+    out = says(s.hear("1000. 1000."))  # the instalment: close, not exact
+    assert out[0]["en"].startswith("Almost! ")
+    out = says(s.hear("pata nahi kitna"))
+    assert out[0]["en"].startswith("That is all right")
+
+
+def test_a_promised_gift_is_answered_and_a_threat_is_called_wrong():
+    s = Session(lang="en")
+    to_check(s, "adtaalis hazaar chaar sau das haath mein, pandrah sau nabbe kategi, har hafte ek hazaar pachaanve, kul chhappan hazaar nau sau chaalees")
+    assert s.state == "private"
+    out = " ".join(x["en"] for x in says(s.hear(
+        "मेरे को धमकाया जा रहा था और मेरे को वादा किया कि मेरे को एक PlayStation 5 दिया जाएगा loan के बदले। क्या मेरे को मिलेगा? हाँ या ना?"
+    )))
+    assert "Nobody has the right to threaten you" in out and "no gift or prize comes with this loan" in out
+
+
+def test_an_upset_question_at_consent_is_heard_answered_and_asked_again():
+    s = Session(lang="en")
+    to_final_consent(s)
+    out = says(s.hear(
+        "क्या आप इससे अच्छा loan मेरे को नहीं दे सकते? यह बहुत गंदा loan है। आपने जो समझाया वो मेरे को एक तो समझ नहीं आया।"
+    ))
+    assert out[0]["en"].startswith("I hear you, and you are right to ask.") and "do you want this loan" in out[-1]["en"]
+    assert "costs you nothing" in out[0]["en"]  # the better-loan question he asked, not only the explanation again
+    assert s.consent is None
+
+
+def test_a_question_during_the_explanation_is_welcomed():
+    s = Session(lang="en")
+    s.start()
+    s.hear("yes")
+    out = says(s.hear("How much amount would I pay in total?"))
+    assert out[0]["en"].startswith("Good question. You repay Rs 56,940")
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["तेरे को थोड़ा इसका वो किस्त plan जो भी है उसे बढ़ाना पड़ेगा", "kya kisht thodi kam kar sakte hain?", "can I get a longer plan?"],
+)
+def test_a_longer_plan_or_smaller_instalment_is_answered(text):
+    from app.answer import fixed_answer
+
+    assert "more weeks means a smaller instalment" in fixed_answer(text, SAMPLE_LOAN)["en"]
+
+
+def test_go_on_is_not_a_request_for_a_longer_plan():
+    from app.answer import fixed_answer
+
+    a = fixed_answer("चलो आगे बढ़िए", SAMPLE_LOAN)
+    assert a is None or "more weeks" not in a["en"]

@@ -116,13 +116,34 @@ _HOW_MADE = re.compile(
 )
 
 
+_BETTER = re.compile(
+    r"better loan|cheaper|sasta|saste|dusra loan|doosra loan|aur koi loan|koi aur loan|accha .{0,15}loan|"
+    r"achha .{0,15}loan|अच्छा .{0,15}(?:loan|लोन)|दूसरा (?:loan|लोन)|कोई और (?:loan|लोन)|और कोई (?:loan|लोन)|सस्ता",
+    re.IGNORECASE,
+)
+# Bare "बढ़" is left out: "आगे बढ़िए" means "go on".
+_LONGER = re.compile(
+    r"(?:kisht|kist|plan|samay|time|किस्त|समय)\S*\s+(?:\S+\s+){0,4}(?:badha|lamba|kam kar|बढ़ा|लंबा|कम कर)|"
+    r"chhoti kisht|kam kisht|kisht (?:\S+\s+)?kam|छोटी किस्त|कम किस्त|किस्त (?:\S+\s+)?कम|longer plan|longer loan|"
+    r"smaller instal|more time to pay",
+    re.IGNORECASE,
+)
+
+
 def fixed_answer(text: str, loan: Loan) -> dict | None:
-    from app.lines import faq, how_total_is_made, what_is_amount  # fee, insurance, interest, missed payment; one of the loan's amounts
+    from app.lines import better_loan, faq, how_total_is_made, longer_plan, what_is_amount  # fee, insurance, interest, missed payment; one of the loan's amounts
 
     # "How did the calculation of 56940 come?" (friend 2, 30 Nov) got "56,940 is the total you repay", which he had
     # just been told; he had to ask a third time. How the total is made comes before what an amount is.
+    # First: "is there a better loan?" comes with "I did not understand" in friend 1's long complaint, and the
+    # complaint is the question he wanted answered.
+    if _BETTER.search(text):
+        return better_loan(loan)
     if _HOW_MADE.search(text):
         return how_total_is_made(loan)
+    # Before the instalment intent, which "kisht kam kar sakte hain?" would otherwise match.
+    if _LONGER.search(text):
+        return longer_plan(loan)
     # "1590 kya hota hai?": a question about one of the loan's own amounts gets what that amount is (29 Nov call).
     if re.search(r"\?|kya|क्या|matlab|मतलब|what", text, re.IGNORECASE):
         for n in parse_numbers(text):

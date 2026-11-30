@@ -156,11 +156,16 @@ the lender), `questions_asked`, `extra_money_reported`, `consent`, `ledger`. `MA
 | `explain` | answered by a fixed intent or by Gemini | stay (or `teachback` if this was question 3) | ledger `answered` (question, source `fixed` or `gemini`), `say` answer, then `say` "any other question?" or `say` "good questions, let us move on" and the teach-back prompt |
 | `explain` | a question with no answer | stay (or `teachback` if question 3) | ledger `question_for_lender`, `say` "the lender will answer; I have noted it", then as above |
 | `explain` | a statement with no answer and no question word | to `teachback` | `state`, `say` teach-back prompt |
+| `explain` | a third "say it again" (`MAX_REPEATS = 2`) | to `check`, then `_next()` | ledger `one_by_one`, `say` "let us take it one thing at a time"; small questions replace the long paragraph |
+| `teachback` | a question or "say it again" with no fact in it (at most `MAX_TEACHBACK_HELP = 2`) | stay | `say` the answer (or noted for the lender), then `say` "now your turn" |
 | `teachback` | her explanation | to `check`, then `_next()` | `fact` per fact she mentioned, `say` praise |
-| `check` | answer | `_next()` | `fact` for the target, and for any other mentioned fact not already `green` or `unclear` (`_on_check`: a fact closed for a callback is not graded again, so the callback is not announced twice) |
-| `private` | yes | to `final_consent` | `case` `HOLD_REVIEW`, `say` thanks (goes to the grievance officer), `state`, `say` consent question |
+| `check` | answer | `_next()` | `fact` for the target, and for any other mentioned fact not already `green` or `unclear` (`_on_check`: a fact closed for a callback is not graded again, so the callback is not announced twice); a right answer to the target gets `say` praise (`lines.well_done`, four rotating phrases) |
+| `check` | a question with no fact in it | stay | `say` the fixed answer (or noted for the lender), then the same question again |
+| `check` | "I can't / too hard / you tell me" (`_CANT`) | `_next()` | the repair opens with `lines.no_pressure()` instead of repeating the same line; a close answer opens with "almost", a second repair with "once more" |
+| `private` | yes | to `final_consent` | `case` `HOLD_REVIEW`, `say` thanks (goes to the grievance officer); a threat adds `say` "nobody may threaten you", a promised gift adds `say` "no gift comes with this loan, only the KFS is true"; `state`, `say` consent question |
 | `private` | no | to `final_consent` | `say` thanks, `state`, `say` consent question |
 | `private`, `final_consent` | unclear | stay | `say` "did not catch" |
+| `final_consent` | a question or "say it again" | stay | `say` the answer (or noted for the lender), with "I hear you" first if she is upset (`_UPSET`), then `say` the consent question again. Never sealed while she is still asking |
 | `final_consent` | yes / no | to `done` | ledger `consent` (`given` or `declined`, her words), `say` sealed or declined, `record` |
 | `done` | anything | stay | nothing |
 

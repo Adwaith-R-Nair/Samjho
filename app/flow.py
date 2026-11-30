@@ -113,6 +113,33 @@ _REPORT = re.compile(
     re.IGNORECASE,
 )
 
+# "आप बताइए, मेरे से गिनती नहीं होती, बहुत मुश्किल है" (friend 1, 29 Nov): she cannot, and says so. Answered kindly,
+# not with the same line and question again.
+_CANT = re.compile(
+    r"पता नहीं|नहीं पता|मालूम नहीं|नहीं मालूम|याद नहीं|गिनती नहीं|मुश्किल|आप (?:ही )?बताइए|आप (?:ही )?बताओ|"
+    r"pata nahi|nahi pata|maloom nahi|yaad nahi|ginti nahi|mushkil|aap (?:hi )?bataiye|aap (?:hi )?batao|"
+    r"don'?t know|do not know|no idea|not sure|too hard|difficult|can'?t (?:count|remember|calculate)|you tell me",
+    re.IGNORECASE,
+)
+# "यह बहुत गंदा loan है", "ये थोड़ा ज़्यादा नहीं है" (friend 1, 29 Nov): she is upset; say that her point is heard.
+_UPSET = re.compile(
+    r"गंदा|बेकार|खराब|ख़राब|धोखा|बकवास|ज़्यादा नहीं है|ज्यादा नहीं है|ganda|bekaar|kharab|dhokha|bakwas|"
+    r"scam|fraud|unfair|rip.?off|too (?:much|high|expensive)",
+    re.IGNORECASE,
+)
+# "...वादा किया कि मेरे को एक PlayStation 5 दिया जाएगा loan के बदले। क्या मेरे को मिलेगा?" (friend 1, 29 Nov)
+_GIFT = re.compile(r"playstation|तोहफ़|तोहफा|इनाम|gift|prize|inaam|tohfa|फ्री|free|मिलेगा|milega|will i get", re.IGNORECASE)
+_THREAT = re.compile(r"धमका|धमकी|डरा|dhamka|dhamki|daraya|threat", re.IGNORECASE)
+
+MAX_REPEATS = 2  # after this many "say it again" requests, go fact by fact instead of the long explanation again
+MAX_TEACHBACK_HELP = 2
+
+
+def _joined(*parts: dict) -> dict:
+    """One line from several, so a warm opener and its sentence are spoken and logged together."""
+    return {"hi": "".join(p["hi"] for p in parts), "en": "".join(p["en"] for p in parts)}
+
+
 _DECLINE_START = re.compile(r"^\W*(nahi|nahin|nai|na|no|nope|नहीं|नही|ना)\b", re.IGNORECASE)
 
 
@@ -166,6 +193,10 @@ class Session:
         self.ledger = Ledger()
         self._out: list[dict] = []
         self.numbers_in_english = False  # she asked to hear amounts in English; Samjho keeps speaking Hindi
+        self.repeats = 0  # "say it again" requests during the explanation
+        self.teachback_help = 0  # questions or repeat requests answered at the teach-back
+        self.praised = 0  # rotates the words of praise
+        self._soften: dict | None = None  # a kind opener for the next re-explanation
         self._english_numbers = _english_number_map(loan)
 
     # ---- events -------------------------------------------------------------------------------
@@ -296,13 +327,28 @@ class Session:
         if fixed is None and _MOVE_ON.search(text) and not _QUESTION.search(text):
             self._to_teachback()
             return
+        repeat = is_repeat_request(text)
+        if repeat:
+            self.repeats += 1
+            if self.repeats > MAX_REPEATS:
+                # Friend 1 asked three times and heard the same long paragraph three times (29 Nov): it was not
+                # landing. Small questions one at a time are the explanation in pieces.
+                self.ledger.append("one_by_one")
+                self._say(lines.one_by_one())
+                self._state("check")
+                self._next()
+                return
         line, source = (fixed, "fixed") if fixed else answer(text, self.loan)
         # "Say it again" is not a question used up: a friend asked twice to hear it again and was moved on to the
         # teach-back anyway ("you moved on before I could even explain", 30 Nov).
-        if not is_repeat_request(text):
+        if not repeat:
             self.questions_asked += 1
         if line:
             self.ledger.append("answered", question=text, source=source)
+            if _UPSET.search(text):
+                line = _joined(lines.i_hear_you(), line)
+            elif not repeat:
+                line = _joined(lines.good_question(self.questions_asked - 1), line)
             self._say(line)
         elif _QUESTION.search(text):
             self.questions.append(text)
@@ -322,7 +368,24 @@ class Session:
         self._say(lines.teachback())
 
     def _on_teachback(self, text: str) -> None:
-        for fact, v in grade(text, self.loan).items():
+        graded = grade(text, self.loan)
+        no_answer = all(v.status == "grey" for v in graded.values())
+        asking = is_repeat_request(text) or (_QUESTION.search(text) and not _CANT.search(text))
+        if no_answer and asking and self.teachback_help < MAX_TEACHBACK_HELP:
+            # "repeat करने बोला, ये क्या चल रहा है?" (friend 1, 29 Nov) was graded as an answer with nothing right, and
+            # he was moved on before he could say it back: "मैं आपको sentence से समझा भी नहीं पाया".
+            self.teachback_help += 1
+            line, source = answer(text, self.loan)
+            if line:
+                self.ledger.append("answered", question=text, source=source)
+                self._say(line)
+            else:
+                self.questions.append(text)
+                self.ledger.append("question_for_lender", text=text)
+                self._say(lines.noted_for_lender())
+            self._say(lines.teachback_again())
+            return
+        for fact, v in graded.items():
             self._fact(v)
         right = sum(1 for v in self.verdicts.values() if v.status == "green")
         self._say(lines.praise(right, len(FACTS)))
@@ -333,7 +396,7 @@ class Session:
         graded = grade(text, self.loan, self.target)
         # A question instead of an answer gets answered, then Samjho asks its own question again. On a friend's call
         # (29 Nov) "ye bima kya hota hai? bima kitna hai?" during the check was only graded, and she gave up.
-        if _QUESTION.search(text) and all(v.status == "grey" for v in graded.values()):
+        if _QUESTION.search(text) and not _CANT.search(text) and all(v.status == "grey" for v in graded.values()):
             fixed = fixed_answer(text, self.loan)
             if fixed:
                 self.ledger.append("answered", question=text, source="fixed")
@@ -346,11 +409,16 @@ class Session:
                 asked = lines.RECHECK if self.rounds[self.target] else lines.PROBE
                 self._say(asked[self.target])
             return
+        if self.target and _CANT.search(text) and graded.get(self.target, Verdict(self.target, "grey")).status == "grey":
+            self._soften = lines.no_pressure()
         for fact, v in graded.items():
             # A fact already handed to the lender for a callback stays closed; grading it again would
             # announce the same callback twice (seen on the first real call).
             if fact == self.target or self.verdicts[fact].status not in ("green", "unclear"):
                 self._fact(v)
+        if self.target and self.verdicts[self.target].status == "green":
+            self._say(lines.well_done(self.praised))
+            self.praised += 1
         self._next()
 
     def _next(self) -> None:
@@ -364,9 +432,19 @@ class Session:
                 self._say(lines.PROBE[fact])
                 return
             if self.rounds[fact] < MAX_ROUNDS:
+                if self._soften:
+                    opener = self._soften
+                elif v.status == "amber":
+                    opener = lines.almost()
+                elif self.rounds[fact]:
+                    opener = lines.once_more()
+                else:
+                    opener = None
+                self._soften = None
                 self.rounds[fact] += 1
                 self.target = fact
-                self._say(lines.repair(self.loan, fact, v.quote, v.reason))
+                repair = lines.repair(self.loan, fact, v.quote, v.reason)
+                self._say(_joined(opener, repair) if opener else repair)
                 self._say(lines.RECHECK[fact])
                 return
             self._fact(Verdict(fact, "unclear", v.said, v.quote, "still not clear after two explanations"))
@@ -388,6 +466,10 @@ class Session:
         if answer:
             self._case("HOLD_REVIEW", "borrower reported a demand for extra money or a different promise")
             self._say(lines.private_yes())
+            if _THREAT.search(text):
+                self._say(lines.threat_is_wrong())
+            if _GIFT.search(text):
+                self._say(lines.no_gifts())
         else:
             self._say(lines.private_no())
         self._state("final_consent")
@@ -402,11 +484,11 @@ class Session:
             line, source = answer(text, self.loan)
             if line:
                 self.ledger.append("answered", question=text, source=source)
-                self._say(line)
             else:
                 self.questions.append(text)
                 self.ledger.append("question_for_lender", text=text)
-                self._say(lines.noted_for_lender())
+                line = lines.noted_for_lender()
+            self._say(_joined(lines.i_hear_you(), line) if _UPSET.search(text) else line)
             self._say(lines.consent_again())
             return
         if agreed is None:

@@ -416,7 +416,25 @@ From friend 2's call in English (09:54, 30 Nov; 8 turns, replies 1.03 to 1.39 s,
 17. "How did the calculation of 56940 come?" got "56,940 is the total you repay", which he had just been told; he
     had to ask a third time and used up his questions. How the total is made now gets the sum (52 weekly
     instalments of Rs 1,095) and the extra as interest, about 32.8 percent a year.
-Tests 785, utterance eval 71 of 71 with no false passes.
+From friend 1's whole call read again, line by line (29 Nov; the audio stays private):
+18. Getting an answer right felt like nothing: Samjho went straight to the next question. A right answer in the
+    check now gets warm praise that changes each time ("हाँ, बिल्कुल सही!", "बहुत बढ़िया!", "शाबाश"), a close one
+    "करीब-करीब!" (almost), and a second try "चलिए, एक बार और ध्यान से सुनिए". The teach-back praise is warmer, and
+    "आपने एक बातें" (wrong plural) is now "एक बात". A question in the explanation opens with "अच्छा सवाल".
+19. He asked three times to hear it again and heard the same long paragraph three times. The third request now goes
+    one small question at a time, which is the explanation in pieces.
+20. "repeat करने बोला, ये क्या चल रहा है?" at the teach-back was graded as an answer with nothing right, and he was
+    moved on before he could say it back. A question or "say it again" there is answered and he gets his turn again.
+21. "आप बताइए, मेरे से गिनती नहीं होती, बहुत मुश्किल है" (you tell me, I can't count, it is hard) got the same
+    line and question again. Now: "that is all right, it does feel hard, and you do not need to work it out", then
+    the figure, then the question.
+22. He reported a threat and a promised PlayStation 5 and asked "will I get it?". The report reached the grievance
+    officer but his question was not answered. Now Samjho says nobody may threaten him (RBI rules) and that no gift
+    comes with a loan; only the KFS is true.
+23. "यह बहुत गंदा loan है... इससे अच्छा loan नहीं दे सकते?" (a bad loan, is there a better one?) now gets "I hear
+    you" and the better-loan answer before consent is asked again, and "किस्त plan बढ़ाना" (a longer plan) gets
+    what a longer plan means: smaller instalments, more interest in total.
+Tests 799, utterance eval 71 of 71 with no false passes.
 
 ### In progress
 - Hosted live link on Railway.
