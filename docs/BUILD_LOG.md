@@ -369,8 +369,8 @@ the tab is hidden; three sealed sessions and two replays back to back leave DOM 
 they started (heap within 0.7 MB). No console errors in any run checked; the final no-WebGL replay and phone steps were not re-run after the last edits. Text contrast against the painted shader passes AA.
 
 ### Real phone tests: what real people found (29 and 30 Nov)
-Two friends called the Twilio number from their homes (friend 1 in Hindi, twice; friend 2 in Hindi), then the
-builder made an English test call to his own mobile. Nobody was told the answers. Every problem below was heard on a
+Samjho called two friends at their homes from the Twilio number (friend 1 in Hindi, twice; friend 2 in Hindi,
+and later in English), and the builder made English and Hindi test calls to his own mobile. Nobody was told the answers. Every problem below was heard on a
 real call, has a test made from the exact words speech to text wrote, and is fixed:
 1. The first call of the day sat silent for about 7 s while the voice engine loaded, and friend 1 hung up. It now
    loads when the server starts (52ad389).
@@ -510,6 +510,8 @@ praise had no score in it and the ending recapped the three numbers. Two bugs, f
    day, 13 now, each read and explained. Tests 913, utterance eval 71 of 71 with no false passes.
 
 Docs: the Flow log now covers 29 and 30 Nov; 156 spoken instructions (about 9,500 words) in all, none typed.
+
+Docs: README and PRD brought up to date with the real-call results (13 calls, 913 tests); a judge agent found them stale.
 
 ### In progress
 - Hosted live link on Railway.

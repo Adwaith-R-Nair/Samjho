@@ -44,7 +44,14 @@ sessions. See [docs/ROADMAP.md](docs/ROADMAP.md).
   answered by Gemini took 2.54 s; that question now has a fixed answer. The second call ran a full session to the
   sealed record in about 4 minutes. One early reading (16.4 s) was a timing error, not a pause: the clock had
   started at a sound made during the greeting; such readings are now dropped.
-- **670 automated tests**, run on every push with a fresh-clone docker boot.
+- **Real calls since:** 13 completed calls from the Twilio number to 3 Indian mobiles, 49 minutes in all (28 to
+  30 Nov, Twilio call log); median reply 1.35 s over 38 turns on the 30 Nov calls. Two friends played borrowers,
+  uncoached: one went from 2 of 5 facts on his first answer to 5 of 5 after Samjho, then refused the loan knowing
+  every number; the other said all 5 right first time in English. Every problem those calls found is in
+  `docs/BUILD_LOG.md` with a test made from the exact transcript.
+- **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
+  to 13 in a day (each remaining one explained); consent now fails closed.
+- **913 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 
