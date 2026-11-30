@@ -36,6 +36,8 @@ def _intents(loan: Loan) -> list[tuple[str, dict]]:
             # "explain again", "simpler", "I did not understand"
             r"phir se|fir se|dobara|ek aur baar|ek baar aur|aasan|asaan|aaram se|dheere|samajh nahi|samjh nahi|samjha nahi|"
             r"again|simpler|simple|slowly|didn.?t understand|repeat|dohra|wapas bol|vapas bol|"
+            # "Could you elaborate once more regarding all the rules" (English self-test, 30 Nov) went to Gemini
+            r"once more|one more time|elaborate|explain (?:it )?(?:to me )?(?:once )?more|didn.?t get|did not get|"
             # "दोहरा सकते हैं", "पूरा repeat कीजिए... वापस बोलिए" (friend's call, 30 Nov) went to Gemini at 2.2 s
             r"फिर से|दोबारा|एक और बार|एक बार और|आसान|धीरे|समझ नहीं|समझा सक|दोहरा|वापस बोल|फिर बोल",
             L(
@@ -95,6 +97,7 @@ def _intents(loan: Loan) -> list[tuple[str, dict]]:
 
 _REPEAT = re.compile(
     r"phir se|fir se|dobara|ek aur baar|ek baar aur|again|repeat|dohra|wapas bol|vapas bol|"
+    r"once more|one more time|elaborate|"
     r"फिर से|दोबारा|एक और बार|एक बार और|दोहरा|वापस बोल|फिर बोल",
     re.IGNORECASE,
 )

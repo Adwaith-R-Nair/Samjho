@@ -746,3 +746,19 @@ def test_a_digit_is_joined_to_a_thousand_only_across_a_pause():
     assert all(x.said != 48410 for x in v.values())
     v = grade("1500. thousand four hundred", SAMPLE_LOAN, None)  # 1500 cannot be the head of a thousand
     assert all(x.said != 1501400 for x in v.values())
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Could you elaborate once more regarding all the rules and regulations for this loan?",
+        "Metrics needed for this loan, could you tell me that once again?",
+        "please explain one more time",
+    ],
+)
+def test_english_ways_of_asking_to_hear_it_again(text):
+    from app.answer import fixed_answer, is_repeat_request
+
+    assert is_repeat_request(text)
+    a = fixed_answer(text, SAMPLE_LOAN)
+    assert a is not None and "48,410" in a["en"]
