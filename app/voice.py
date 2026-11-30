@@ -80,7 +80,7 @@ KEYTERMS = ["हज़ार", "किस्त", "बीमा", "हफ्त�
 # yes/no answers end faster.
 NUMBER_TIMEOUT = 0.9
 YES_NO_TIMEOUT = 0.6
-YES_NO_STATES = {"consent", "private", "final_consent"}
+YES_NO_STATES = {"consent", "alone", "private", "final_consent"}
 
 # Mic audio stays muted this long after the bot stops, so the tail of its voice is not heard as the user.
 ECHO_TAIL_SECS = 0.25

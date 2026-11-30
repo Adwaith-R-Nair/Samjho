@@ -136,8 +136,10 @@ _REPORT = re.compile(
 # "आप बताइए, मेरे से गिनती नहीं होती, बहुत मुश्किल है" (friend 1, 29 Nov): she cannot, and says so. Answered kindly,
 # not with the same line and question again.
 _CANT = re.compile(
-    r"पता नहीं|नहीं पता|मालूम नहीं|नहीं मालूम|याद नहीं|गिनती नहीं|मुश्किल|आप (?:ही )?बताइए|आप (?:ही )?बताओ|"
-    r"pata nahi|nahi pata|maloom nahi|yaad nahi|ginti nahi|mushkil|aap (?:hi )?bataiye|aap (?:hi )?batao|"
+    r"पता नहीं|नहीं पता|मालूम नहीं|नहीं मालूम|याद नहीं|गिनती नहीं|(?:गिनती|गिनना|हिसाब|याद)\S*\s+(?:\S+\s+){0,3}?मुश्किल|"
+    r"बहुत मुश्किल है|आप (?:ही )?बताइए|आप (?:ही )?बताओ|"
+    r"pata nahi|nahi pata|maloom nahi|yaad nahi|ginti nahi|(?:ginti|ginna|hisab|hisaab|yaad)\S*\s+(?:\S+\s+){0,3}?mushkil|"
+    r"bahut mushkil hai|aap (?:hi )?bataiye|aap (?:hi )?batao|"
     r"don'?t know|do not know|no idea|not sure|too hard|difficult|can'?t (?:count|remember|calculate)|you tell me",
     re.IGNORECASE,
 )
@@ -148,7 +150,7 @@ _UPSET = re.compile(
     re.IGNORECASE,
 )
 # "...वादा किया कि मेरे को एक PlayStation 5 दिया जाएगा loan के बदले। क्या मेरे को मिलेगा?" (friend 1, 29 Nov)
-_GIFT = re.compile(r"playstation|तोहफ़|तोहफा|इनाम|gift|prize|inaam|tohfa|फ्री|free|मिलेगा|milega|will i get", re.IGNORECASE)
+_GIFT = re.compile(r"playstation|तोहफ़|तोहफा|इनाम|gift|prize|inaam|tohfa|फ्री|\bfree\b", re.IGNORECASE)
 _THREAT = re.compile(r"धमका|धमकी|डरा|dhamka|dhamki|daraya|threat", re.IGNORECASE)
 
 MAX_REPEATS = 2  # after this many "say it again" requests, go fact by fact instead of the long explanation again
@@ -223,6 +225,49 @@ _LATER = re.compile(
 # "मत" needs its own word: "सहमत" (agree) ends in it.
 _FULL_NO = re.compile(r"\b(?:nahi|nahin|nai|no|nope|not|mat)\b|नहीं|नही|(?<![\u0900-\u0963\u0966-\u097F])मत(?![\u0900-\u0963\u0966-\u097F])", re.IGNORECASE)
 
+# The private question, read with care: a concrete demand counts even after "nahi nahi" ("नहीं नहीं, ऐसा कुछ नहीं...
+# बस वो बोले थे कि 500 दे देना चाय पानी के लिए" was recorded as no); "nobody asked", "sab theek hai" and "ji nahi" are
+# no, though "ji" and "haan" are in them (all three raised a false hold).
+_DEMAND = re.compile(
+    r"(?:\d[\d,]*|सौ|हज़ार|हजार|hazaar|hazar|sau|rupaye|rupees|रुपये|रुपए)\S*\s+(?:\S+\s+){0,3}?"
+    r"(?:maang|माँग|मांग|ले\s+लिए|le\s+liye|liye|लिए|लिये|de\s*do|दे\s*दो|de\s*dena|दे\s*देना|dene|देने|देना|dena|do\b|दो(?![\u0900-\u0963\u0966-\u097F]))|"
+    r"chai.?pani|चाय.?पानी|file\s+charge|फ़ाइल\s+चार्ज|फाइल\s+चार्ज|warna|वरना|rishwat|रिश्वत|commission|कमीशन|"
+    r"(?:asked|took|wanted|charged)\s+(?:me\s+)?(?:for\s+)?(?:rs\.?\s*|₹)?\d|pay\s+(?:him|her|them)\b.{0,40}separately|"
+    r"(?:alag\s+se|अलग\s+से|extra|upar\s+se|ऊपर\s+से)\s+(?:\S+\s+){0,3}?(?:paise|पैसे|rupaye|रुपये|money|\d)",
+    re.IGNORECASE,
+)
+# The same, strong enough to act on at any point in the call, before the private question is reached.
+_STRONG_DEMAND = re.compile(
+    r"chai.?pani|चाय.?पानी|rishwat|रिश्वत|commission|कमीशन|warna|वरना|file\s+charge|फ़ाइल\s+चार्ज|फाइल\s+चार्ज|"
+    r"(?:alag\s+se|अलग\s+से|extra|upar\s+se|ऊपर\s+से)\s+(?:\S+\s+){0,3}?(?:paise|पैसे|rupaye|रुपये|money|\d)|"
+    r"(?:officer|अफ़सर|अफसर|agent|एजेंट|sahab|साहब|sir)\s+(?:\S+\s+){0,6}?\d[\d,]*\S*\s+(?:\S+\s+){0,3}?"
+    r"(?:माँग|मांग|maang|ले\s+लिए|le\s+liye|liye|लिए|asked|took|do\b|दो(?![\u0900-\u0963\u0966-\u097F])|dena|देना|दे\s+दो)",
+    re.IGNORECASE,
+)
+_NOBODY = re.compile(
+    r"\bkisi ne\s+(?:\S+\s+){0,4}?(?:nahi|nahin|na)\b|किसी ने\s+(?:\S+\s+){0,4}?(?:नहीं|नही|ना)|\bnobody\b|\bno one\b|"
+    r"\bkoi nahi\b|कोई नहीं",
+    re.IGNORECASE,
+)
+_ALL_FINE = re.compile(
+    r"sab\s+theek|सब\s+ठीक|all\s+(?:good|fine)|everything\s+is\s+fine|कोई\s+दिक्कत\s+नहीं|koi\s+dikkat\s+nahi|"
+    r"ऐसा\s+कुछ\s+नहीं|aisa\s+kuch\s+nahi|nothing\s+like\s+that",
+    re.IGNORECASE,
+)
+_OWN_PROMISE = re.compile(r"(?:maine|मैंने|\bI\b)\s+(?:\S+\s+){0,2}?(?:vaada|wada|वादा|promised)", re.IGNORECASE)
+# Is she alone? "akeli hoon", "koi nahi hai" yes; "pati paas mein baithe hain", "officer saath hain", "akeli nahi" no.
+_ALONE = re.compile(r"akeli|अकेली|अकेला|akela|alone|by myself|koi nahi|कोई नहीं|nobody|no one|सिर्फ़ मैं|sirf main", re.IGNORECASE)
+_SOMEONE_NEAR = re.compile(
+    r"(?:pati|husband|पति|officer|अफ़सर|अफसर|agent|एजेंट|saas|सास|beta|बेटा|log|लोग|didi|दीदी|madam|मैडम|sir|साहब|"
+    r"bhaiya|भैया|family|ghar\s+wale|घर\s+वाले)\s+(?:\S+\s+){0,3}?"
+    r"(?:hain|hai|है|हैं|baithe|बैठे|saath|साथ|paas|पास|yahin|यहीं|here|with me|sitting|next to)|"
+    r"(?:paas|पास|saath|साथ)\s+(?:mein\s+|में\s+)?(?:koi|कोई|\S+)\s+(?:hai|है|हैं|hain|baitha|बैठा|baithe|बैठे)|"
+    r"(?:someone|somebody|people|my husband)\s+(?:is|are)\s+(?:here|with me|near|nearby|sitting)|not alone|अकेली\s+नहीं|akeli\s+nahi",
+    re.IGNORECASE,
+)
+
+_LATER_SHORT = re.compile(r"बाद\s+में|baad\s+mein|\blater\b", re.IGNORECASE)  # "बाद में" at the alone check
+
 MAX_UNCLEAR = 3  # the same question this many times with no usable answer ends kindly, never in a loop
 
 
@@ -291,6 +336,9 @@ class Session:
         self.unclear = 0  # unusable answers in a row in this state
         self.consent_rechecked = False  # a tired or conditional yes is asked again once
         self.coached = 0  # times someone else seemed to answer for her at the consent
+        self._prompt: dict | None = None  # the last question Samjho asked, to ask again after an interruption
+        self.afford_flagged = False
+        self.private_asked: bool | None = None  # False when she was not alone and the private question was skipped
         self._english_numbers = _english_number_map(loan)
 
     # ---- events -------------------------------------------------------------------------------
@@ -301,6 +349,14 @@ class Session:
             for hindi, english in self._english_numbers:
                 text = text.replace(hindi, english)
         self._out.append({"type": "say", "text": text, "hi": line["hi"], "en": line["en"]})
+
+    def _ask(self, line: dict) -> None:
+        self._prompt = line
+        self._say(line)
+
+    def _ask_again(self) -> None:
+        if self._prompt:
+            self._say(self._prompt)
 
     def _state(self, name: str) -> None:
         self.state = name
@@ -374,9 +430,31 @@ class Session:
         if self.lang == "hi" and not self.numbers_in_english and _ENGLISH_ASK.search(text):
             self._switch_numbers_to_english()
             return self._flush()
+        listening = self.state in ("explain", "teachback", "check", "alone")
+        if listening and _STRONG_DEMAND.search(text) and not self.extra_money_reported:
+            # "officer ne 500 rupaye liye, chai pani ke" said during the explanation was dropped (simulator, 30 Nov).
+            self._hold("she reported a demand for money or a threat during the call")
+            self._say(lines.report_heard())
+            if _THREAT.search(text):
+                self._say(lines.threat_is_wrong())
+            self._ask_again()
+            return self._flush()
+        if (listening or self.state == "private") and not self.afford_flagged and _AFFORD.search(text) and not _IF.search(text):
+            # "itna har hafte nahi bhar paungi, pati ki kamai 3000 hafte ki hai" got the missed-payment answer.
+            self.afford_flagged = True
+            self._case("AFFORDABILITY_REVIEW", "she said she may not be able to pay the instalment")
+            self._say(lines.affordability_heard())
+            if self.state not in ("teachback", "check"):  # there her words may also hold an answer to grade
+                self._ask_again()
+                return self._flush()
         handler = getattr(self, f"_on_{self.state}")
         handler(text)
         return self._flush()
+
+    def _hold(self, detail: str) -> None:
+        if not self.extra_money_reported:
+            self._case("HOLD_REVIEW", detail)
+        self.extra_money_reported = True
 
     def _wants_to_stop(self, text: str) -> bool:
         if self.state == "consent" or not _STOP_ASK.search(text) or _KEEP_GOING.search(text):
@@ -413,14 +491,14 @@ class Session:
         for line in explain[:-1]:  # the last explain line invites questions; here we go back to the question
             self._say(line)
         if self.state == "teachback":
-            self._say(lines.teachback())
+            self._ask(lines.teachback())
         elif self.state == "check" and self.target:
             asked = lines.RECHECK if self.rounds[self.target] else lines.PROBE
-            self._say(asked[self.target])
+            self._ask(asked[self.target])
         elif self.state == "private":
-            self._say(lines.private_check())
+            self._ask(lines.private_check())
         elif self.state == "final_consent":
-            self._say(lines.consent())
+            self._ask(lines.consent())
 
     # ---- states -------------------------------------------------------------------------------
     def _on_consent(self, text: str) -> None:
@@ -440,6 +518,7 @@ class Session:
             self._state("explain")
             for line in lines.explain(self.loan):
                 self._say(line)
+            self._prompt = lines.ask_more()  # what to ask again after an interruption
         else:
             self.consent = "not_started"
             self._say(lines.not_started())
@@ -484,11 +563,11 @@ class Session:
             self._say(lines.move_on())
             self._to_teachback()
         else:
-            self._say(lines.ask_more())
+            self._ask(lines.ask_more())
 
     def _to_teachback(self) -> None:
         self._state("teachback")
-        self._say(lines.teachback())
+        self._ask(lines.teachback())
 
     def _on_teachback(self, text: str) -> None:
         graded = grade(text, self.loan)
@@ -506,7 +585,7 @@ class Session:
                 self.questions.append(text)
                 self.ledger.append("question_for_lender", text=text)
                 self._say(lines.noted_for_lender())
-            self._say(lines.teachback_again())
+            self._ask(lines.teachback_again())
             return
         for fact, v in graded.items():
             self._fact(v)
@@ -530,7 +609,7 @@ class Session:
                 self._say(lines.noted_for_lender())
             if self.target:
                 asked = lines.RECHECK if self.rounds[self.target] else lines.PROBE
-                self._say(asked[self.target])
+                self._ask(asked[self.target])
             return
         if self.target and _CANT.search(text) and graded.get(self.target, Verdict(self.target, "grey")).status == "grey":
             self._soften = lines.no_pressure()
@@ -552,7 +631,7 @@ class Session:
             if v.status == "grey" and fact not in self.asked:
                 self.asked.add(fact)
                 self.target = fact
-                self._say(lines.PROBE[fact])
+                self._ask(lines.PROBE[fact])
                 return
             if self.rounds[fact] < MAX_ROUNDS:
                 if self._soften:
@@ -568,38 +647,71 @@ class Session:
                 self.target = fact
                 repair = lines.repair(self.loan, fact, v.quote, v.reason)
                 self._say(_joined(opener, repair) if opener else repair)
-                self._say(lines.RECHECK[fact])
+                self._ask(lines.RECHECK[fact])
                 return
             self._fact(Verdict(fact, "unclear", v.said, v.quote, "still not clear after two explanations"))
             label_hi, label_en = lines.FACT_LABEL[fact]
             self._case("CALLBACK", f"explain {label_en} again by phone")
             self._say(lines.unclear(label_hi, label_en))
         self.target = None
-        self._state("private")
-        self._say(lines.private_check())
+        self._state("alone")
+        self._ask(lines.alone_check())
+
+    def _on_alone(self, text: str) -> None:
+        someone, alone = _SOMEONE_NEAR.search(text), _ALONE.search(text)
+        if alone and not someone:
+            ok = True
+        elif someone or _LATER.search(text) or _LATER_SHORT.search(text):
+            ok = False
+        else:
+            ok = yes_no(_NOT_A_NO.sub(" ", text))
+            if ok is None:
+                self._unclear(lines.didnt_catch())
+                return
+        if ok:
+            self.private_asked = True
+            self._state("private")
+            self._ask(lines.private_check())
+        else:
+            self._private_later("she was not alone")
+
+    def _private_later(self, why: str) -> None:
+        """Never ask 'did anyone take money?' with the field officer or family listening; ask in private later."""
+        self.private_asked = False
+        self.ledger.append("private_skipped", reason=why)
+        self._case("CALLBACK", f"the private question was not asked ({why}); ask her when she is on her own")
+        self._say(lines.private_later())
+        self._to_final_consent()
 
     def _on_private(self, text: str) -> None:
-        answer = yes_no(text)
-        if _REPORT.search(text) and not _NEGATED_YES.search(text) and not (answer is False and len(text.split()) <= 6):
-            answer = True  # "mere ko dhamkaya ja raha tha aur vaada kiya ki..." is a report, not a "didn't catch"
+        t = _OWN_PROMISE.sub(" ", text)  # "maine vaada kiya hai ki time pe bharungi" is her promise, not theirs
+        if _DEMAND.search(t):
+            answer = True
+        elif _NOBODY.search(t) or _ALL_FINE.search(t) or _JI_NAHI.search(t):
+            answer = False
+        else:
+            answer = yes_no(t)
+            if _REPORT.search(t) and not _NEGATED_YES.search(t) and not (answer is False and len(t.split()) <= 6):
+                answer = True  # "mere ko dhamkaya ja raha tha aur vaada kiya ki..." is a report, not a "didn't catch"
         if answer is None:
             self._unclear(lines.didnt_catch())
             return
-        self.extra_money_reported = answer
         if answer:
-            self._case("HOLD_REVIEW", "borrower reported a demand for extra money or a different promise")
+            self._hold("borrower reported a demand for extra money or a different promise")
             self._say(lines.private_yes())
             if _THREAT.search(text):
                 self._say(lines.threat_is_wrong())
             if _GIFT.search(text):
                 self._say(lines.no_gifts())
         else:
+            if self.extra_money_reported is None:
+                self.extra_money_reported = False
             self._say(lines.private_no())
         self._to_final_consent()
 
     def _to_final_consent(self) -> None:
         self._state("final_consent")
-        self._say(lines.consent())
+        self._ask(lines.consent())
 
     def _on_final_consent(self, text: str) -> None:
         t = _NOT_A_NO.sub(" ", text)
@@ -626,7 +738,7 @@ class Session:
                 self.ledger.append("question_for_lender", text=text)
                 line = lines.noted_for_lender()
             self._say(_joined(lines.i_hear_you(), line) if _UPSET.search(text) else line)
-            self._say(lines.consent_again())
+            self._ask(lines.consent_again())
             return
         if agreed is None:
             self._unclear(lines.didnt_catch())
@@ -679,6 +791,8 @@ class Session:
         elif self.state == "private":
             self._case("CALLBACK", "the private question was not answered clearly; ask her when she is alone")
             self._to_final_consent()
+        elif self.state == "alone":
+            self._private_later("it was not clear whether she was alone")
         else:
             self._say(again)
 

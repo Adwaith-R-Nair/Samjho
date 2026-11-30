@@ -275,6 +275,31 @@ FACT_LABEL = {
 }
 
 
+def alone_check() -> dict:
+    """Before the private question: on a shared phone, with the field officer or family near, it is not private."""
+    return L(
+        "अब एक निजी सवाल आने वाला है। क्या अभी आप अकेली हैं, या कोई पास में है? अकेली हों तो 'हाँ' बोलिए।",
+        "A private question is next. Are you alone right now, or is someone near you? If you are alone, say yes.",
+    )
+
+
+def private_later() -> dict:
+    return L(
+        "कोई बात नहीं। यह सवाल मैं अभी नहीं पूछूँगी। लेंडर का एक व्यक्ति आपसे अकेले में, आपके समय पर, फ़ोन करके पूछेगा।",
+        "That is all right. I will not ask it now. A person from the lender will call and ask you when you are on your own.",
+    )
+
+
+def report_heard() -> dict:
+    """She mentions a demand for money before the private question ('officer ne 500 rupaye liye'): act on it now."""
+    return L(
+        "रुकिए, आपने जो बताया वह बहुत ज़रूरी है। यह सीधे लेंडर के शिकायत अधिकारी के पास जाएगा, फील्ड अफ़सर के पास नहीं। "
+        "किसी को भी आपसे अलग से पैसे माँगने का हक़ नहीं है।",
+        "One moment, what you said is very important. It goes straight to the lender's grievance officer, not the field "
+        "officer. Nobody has the right to ask you for extra money.",
+    )
+
+
 def private_check() -> dict:
     return L(
         "अब एक ज़रूरी और निजी सवाल। आपका जवाब फील्ड अफ़सर को नहीं जाएगा। क्या किसी ने आपसे इस लोन के लिए अलग से पैसे माँगे, "
@@ -433,7 +458,7 @@ def still_there(state: str) -> dict:
             "कोई जल्दी नहीं। अपने शब्दों में बताइए, थोड़ा ज़ोर से बोलिए।",
             "No hurry. Tell me in your own words, a little louder please.",
         )
-    if state == "private":
+    if state in ("private", "alone"):
         return L("क्या आप सुन रही हैं? हाँ या ना बोलिए।", "Are you there? Please say yes or no.")
     return L(
         "क्या आप सुन रही हैं? लोन चाहिए तो बोलिए: हाँ, मैं समझ गई और सहमत हूँ। नहीं तो ना बोलिए।",

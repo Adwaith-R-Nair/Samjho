@@ -93,6 +93,8 @@ def test_happy_path_seals_a_verifiable_record():
         "haath mein 48,410 aayenge, 1590 kat jaayega, har hafte 1095 dena hai, kul 56,940 wapas karna hai"
     )
     assert set(facts(ev).values()) == {"green"}
+    assert s.state == "alone"
+    s.hear("haan, akeli hoon")
     assert s.state == "private"
     s.hear("nahi")
     ev = s.hear("haan, main samajh gayi aur sahmat hoon")
@@ -131,6 +133,7 @@ def test_extra_money_report_creates_a_hold_for_the_grievance_officer():
     s = Session()
     to_teachback(s)
     s.hear("haath mein 48410, 1590 kata, har hafte 1095, kul 56940")
+    s.hear("haan")  # alone
     ev = s.hear("haan, agent ne paanch sau rupaye maange")
     assert any(e["type"] == "case" and e["case"] == "HOLD_REVIEW" for e in ev)
     assert s.extra_money_reported is True
@@ -714,6 +717,7 @@ def test_reporting_a_threat_or_promise_opens_a_grievance_case():
     s = Session()
     to_teachback(s)
     s.hear("adtaalis hazaar chaar sau das haath mein, pandrah sau nabbe kategi, har hafte ek hazaar pachaanve, kul chhappan hazaar nau sau chaalees")
+    s.hear("हाँ")  # alone
     ev = s.hear("मेरे को धमकाया जा रहा था और मेरे को वादा किया कि मेरे को एक PlayStation 5 दिया जाएगा loan के बदले।")
     assert any(e["type"] == "case" and e["case"] == "HOLD_REVIEW" for e in ev)
     assert s.state == "final_consent"
@@ -723,6 +727,7 @@ def test_saying_no_one_threatened_me_is_still_no():
     s = Session()
     to_teachback(s)
     s.hear("adtaalis hazaar chaar sau das haath mein, pandrah sau nabbe kategi, har hafte ek hazaar pachaanve, kul chhappan hazaar nau sau chaalees")
+    s.hear("हाँ")  # alone
     ev = s.hear("नहीं, किसी ने धमकाया नहीं")
     assert not any(e["type"] == "case" and e["case"] == "HOLD_REVIEW" for e in ev)
 
@@ -809,6 +814,7 @@ def test_a_bare_thousand_alone_is_still_heard():
 def to_final_consent(s: Session) -> None:
     to_teachback(s)
     s.hear("adtaalis hazaar chaar sau das haath mein, pandrah sau nabbe kategi, har hafte ek hazaar pachaanve, kul chhappan hazaar nau sau chaalees")
+    s.hear("हाँ, अकेली हूँ")
     s.hear("नहीं")
     assert s.state == "final_consent"
 
@@ -944,6 +950,8 @@ def test_close_but_not_exact_is_almost_and_a_second_try_is_once_more():
 def test_a_promised_gift_is_answered_and_a_threat_is_called_wrong():
     s = Session(lang="en")
     to_check(s, "adtaalis hazaar chaar sau das haath mein, pandrah sau nabbe kategi, har hafte ek hazaar pachaanve, kul chhappan hazaar nau sau chaalees")
+    assert s.state == "alone"
+    s.hear("yes, I am alone")
     assert s.state == "private"
     out = " ".join(x["en"] for x in says(s.hear(
         "मेरे को धमकाया जा रहा था और मेरे को वादा किया कि मेरे को एक PlayStation 5 दिया जाएगा loan के बदले। क्या मेरे को मिलेगा? हाँ या ना?"
@@ -1146,3 +1154,95 @@ def test_a_dropped_call_is_sealed_as_incomplete_with_a_callback():
     assert any(e["type"] == "case" and e["case"] == "CALLBACK" for e in events)
     assert verify(record["entries"], record["seal_sha256"])
     assert s.abandon("again") == []  # once sealed, nothing more
+
+
+# ---- private means private; reports and worries are heard wherever they are said (30 Nov) --------------
+_ALL_RIGHT = "adtaalis hazaar chaar sau das haath mein, pandrah sau nabbe kategi, har hafte ek hazaar pachaanve, kul chhappan hazaar nau sau chaalees"
+
+
+def to_alone(s: Session) -> None:
+    to_teachback(s)
+    s.hear(_ALL_RIGHT)
+    assert s.state == "alone"
+
+
+@pytest.mark.parametrize("text", ["नहीं, पति पास में बैठे हैं", "officer saath mein hain", "No, my husband is sitting with me",
+                                  "akeli nahi hoon", "बाद में"])
+def test_with_someone_near_the_private_question_is_not_asked_now(text):
+    s = Session(lang="en")
+    to_alone(s)
+    out = says(s.hear(text))
+    assert "I will not ask it now" in out[0]["en"] and s.state == "final_consent"
+    assert s.private_asked is False and s.extra_money_reported is None  # not "no coercion": not asked
+    assert any(c["case"] == "CALLBACK" for c in _cases(s))
+
+
+@pytest.mark.parametrize("text", ["हाँ, अकेली हूँ", "कोई नहीं है", "yes, I am alone", "haan"])
+def test_alone_she_hears_the_private_question(text):
+    s = Session(lang="en")
+    to_alone(s)
+    s.hear(text)
+    assert s.state == "private" and s.private_asked is True
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["नहीं नहीं, ऐसा कुछ नहीं... बस वो बोले थे कि 500 दे देना चाय पानी के लिए", "field officer bola 500 rupaye do tabhi loan pass hoga",
+     "He asked me to pay him a small processing amount separately", "officer ne kaha 500 rupaye do warna loan nahi milega"],
+)
+def test_a_concrete_demand_is_a_report_even_after_no_no(text):
+    s = Session(lang="en")
+    to_alone(s)
+    s.hear("haan")
+    s.hear(text)
+    assert s.extra_money_reported is True and any(c["case"] == "HOLD_REVIEW" for c in _cases(s))
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["ji nahi", "जी नहीं", "हाँ जी सब ठीक है, कोई दिक्कत नहीं", "No, nobody threatened me or asked me for money",
+     "maine vaada kiya hai ki time pe bharungi, kisi ne kuch nahi maanga"],
+)
+def test_a_plain_no_raises_no_hold(text):
+    s = Session(lang="en")
+    to_alone(s)
+    s.hear("haan")
+    out = " ".join(x["en"] for x in says(s.hear(text)))
+    assert s.extra_money_reported is False and not any(c["case"] == "HOLD_REVIEW" for c in _cases(s))
+    assert "threaten" not in out
+
+
+def test_a_demand_mentioned_during_the_explanation_is_held_at_once():
+    s = Session(lang="en")
+    s.start()
+    s.hear("yes")
+    out = says(s.hear("officer ne 500 rupaye liye, chai pani ke liye"))
+    assert "goes straight to the lender's grievance officer" in out[0]["en"]
+    assert out[-1]["en"] == "Any other question? Otherwise say 'next'."  # then the same question again
+    assert s.extra_money_reported is True and s.state == "explain"
+
+
+def test_a_worry_about_paying_is_flagged_for_the_lender_not_answered_as_a_missed_payment():
+    s = Session(lang="en")
+    s.start()
+    s.hear("yes")
+    out = says(s.hear("itna har hafte nahi bhar paungi, pati ki kamai 3000 hafte ki hai"))
+    assert "half of its income" in out[0]["en"] and "late charge" not in " ".join(x["en"] for x in out)
+    assert any(c["case"] == "AFFORDABILITY_REVIEW" for c in _cases(s)) and s.state == "explain"
+
+
+def test_a_worry_said_with_an_answer_is_flagged_and_the_answer_still_graded():
+    s = Session(lang="en")
+    to_check(s)
+    s.hear("1590")
+    ev = s.hear("1095 मुश्किल से भर पाऊँगी")
+    assert facts(ev).get("instalment") == "green"
+    assert any(c["case"] == "AFFORDABILITY_REVIEW" for c in _cases(s))
+
+
+def test_what_if_i_miss_a_payment_is_a_question_not_an_affordability_flag():
+    s = Session(lang="en")
+    s.start()
+    s.hear("yes")
+    s.hear("agar main nahi bhar payi to kya hoga?")
+    assert not any(c["case"] == "AFFORDABILITY_REVIEW" for c in _cases(s))

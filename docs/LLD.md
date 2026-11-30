@@ -162,6 +162,12 @@ the lender), `questions_asked`, `extra_money_reported`, `consent`, `ledger`. `MA
 | `check` | answer | `_next()` | `fact` for the target, and for any other mentioned fact not already `green` or `unclear` (`_on_check`: a fact closed for a callback is not graded again, so the callback is not announced twice); a right answer to the target gets `say` praise (`lines.well_done`, four rotating phrases) |
 | `check` | a question with no fact in it | stay | `say` the fixed answer (or noted for the lender), then the same question again |
 | `check` | "I can't / too hard / you tell me" (`_CANT`) | `_next()` | the repair opens with `lines.no_pressure()` instead of repeating the same line; a close answer opens with "almost", a second repair with "once more" |
+| `check` | every fact green or `unclear` | to `alone` | `state`, `say` "a private question is next: are you alone right now?" |
+| `alone` | alone ("akeli hoon", "koi nahi hai", yes) | to `private` | `state`, `say` private question |
+| `alone` | someone near ("pati paas mein", "officer saath hain", "akeli nahi", "baad mein", no) or 3 unclear | to `final_consent` | ledger `private_skipped`, `case` CALLBACK, `private_asked` False, `say` "I will not ask it now" |
+| `explain`, `teachback`, `check`, `alone` | a strong demand (`_STRONG_DEMAND`: chai pani, rishwat, warna, an officer and an amount) | stay | `case` HOLD_REVIEW at once, `say` "this goes to the grievance officer", then the last question again |
+| `explain` to `private` | a worry about paying (`_AFFORD`, not an "agar/if" question) | stay | `case` AFFORDABILITY_REVIEW once, `say` the 50%-of-income rule; in `teachback`/`check` her words are still graded |
+| `private` | a concrete demand (`_DEMAND`) even after "nahi nahi"; "kisi ne nahi", "sab theek", "ji nahi" are no | | |
 | `private` | yes | to `final_consent` | `case` `HOLD_REVIEW`, `say` thanks (goes to the grievance officer); a threat adds `say` "nobody may threaten you", a promised gift adds `say` "no gift comes with this loan, only the KFS is true"; `state`, `say` consent question |
 | `private` | no | to `final_consent` | `say` thanks, `state`, `say` consent question |
 | `private`, `final_consent` | unclear | stay | `say` "did not catch" |

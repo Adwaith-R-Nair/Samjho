@@ -31,6 +31,7 @@ const STAGES = {
   explain: "Explaining the loan",
   teachback: "She explains it back",
   check: "Explaining again what she missed",
+  alone: "Checking she can talk privately",
   private: "A private question",
   final_consent: "Her final consent",
   done: "Sealed",

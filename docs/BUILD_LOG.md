@@ -457,6 +457,15 @@ and Gemini of the anonymised transcripts. The rule taken from all four: when in 
    callback, so a report made before the drop is kept. The record card names every fail-closed outcome
    (deferred, not sealed, call later, call dropped) and the affordability review. Simulator: 22 fixed in total.
 
+3. Private means private. Before the private question Samjho now asks whether she is alone; if the husband or the
+   officer is near ("पति पास में बैठे हैं", "बाद में"), the question is not asked, a callback is booked to ask her on
+   her own, and the record says "not asked", never "no coercion". A concrete demand is a report even after "नहीं नहीं"
+   ("...बस वो बोले थे कि 500 दे देना चाय पानी के लिए" was recorded as no); "ji nahi", "sab theek hai" and "nobody
+   asked" no longer raise a false hold, and her own promise ("maine vaada kiya hai ki bharungi") is not theirs. A
+   demand mentioned at any point in the call is held at once, and a worry about paying ("itna har hafte nahi bhar
+   paungi") opens an AFFORDABILITY_REVIEW with the 50%-of-income rule wherever it is said, then the same question
+   is asked again. Samjho remembers the last question it asked for this. Simulator: 28 fixed in total.
+
 ### In progress
 - Hosted live link on Railway.
 - Consented real test sessions (the replay feature is ready for them).
