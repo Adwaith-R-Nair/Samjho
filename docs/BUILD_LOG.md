@@ -486,8 +486,11 @@ and Gemini of the anonymised transcripts. The rule taken from all four: when in 
    recaps the three numbers and where to complain. The intro no longer says "this conversation is private"; the
    longer-plan answer follows RBI's 2022 rules (a schedule that suits her income, no prepayment penalty).
    Result: the simulator went from 69 automatic failures to 14; the 14 left were read one by one and are either
-   the new, safer behaviour (a case opened instead of a question noted, "call me later" booked as later) or one
-   known limit ("forty eight four ten"). Tests 901, utterance eval 71 of 71 with no false passes.
+   the new, safer behaviour (a case opened or a fixed answer given instead of a question noted, "call me later"
+   booked as later), one deliberate choice ("pachas hazaar" for the total is asked again because phone audio confuses
+   pachaas and pachpan) or one known limit ("forty eight four ten"). The phone pipeline passed a simulated call end
+   to end (replies 1.38 to 1.44 s; the simulated hang-up was sealed as incomplete with a callback). Tests 901,
+   utterance eval 71 of 71 with no false passes.
 
 ### In progress
 - Hosted live link on Railway.
