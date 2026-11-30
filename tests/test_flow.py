@@ -251,13 +251,14 @@ def test_real_questions_get_real_answers(question, expect_en):
     assert s.state == "explain"
 
 
-def test_after_three_questions_samjho_moves_on_to_the_teachback():
+def test_after_five_questions_samjho_moves_on_to_the_teachback():
     s = Session()
     s.start()
     s.hear("haan")
-    s.hear("kab tak chukana hai?")
-    s.hear("aur kya?")
-    ev = s.hear("bima kya hai?")  # a repeat request would not count (30 Nov)
+    for q in ["kab tak chukana hai?", "aur kya?", "bima kya hai?", "fees kya hai?"]:
+        s.hear(q)
+    assert s.state == "explain"  # three questions cut real askers off (friend 2, 30 Nov); five are allowed
+    ev = s.hear("byaj kitna hai?")  # a repeat request would not count (30 Nov)
     assert s.state == "teachback"
     assert "move on" in " ".join(e["en"] for e in says(ev)).lower()
 
@@ -906,7 +907,7 @@ def test_a_right_answer_in_the_check_is_praised_and_the_praise_varies():
 def test_one_right_at_the_teach_back_is_singular_and_warm():
     s = Session()
     out = says(to_check(s))
-    assert out[0]["hi"].startswith("अच्छा! आपने एक बात सही बताई।")  # was "एक बातें"
+    assert out[0]["hi"].startswith("अच्छा! कुछ बातें आपने सही समझीं।")  # warm, and no score read aloud
 
 
 def test_say_it_again_at_the_teach_back_repeats_and_gives_her_turn_back():
@@ -1063,7 +1064,8 @@ def test_a_refusal_wins_over_any_yes_before_it(text):
 
 
 @pytest.mark.parametrize("text", ["हाँ, कोई बात नहीं, सहमत हूँ", "haan, koi dikkat nahi, main sahmat hoon", "I agree",
-                                  "Yes, I understand and I agree."])
+                                  "Yes, I understand and I agree.", "No no, I agree, go ahead and record it",
+                                  "नहीं नहीं, मैं सहमत हूँ, आप रिकॉर्ड कर लीजिए"])
 def test_no_problem_idioms_and_plain_english_agreement_are_consent(text):
     s = Session(lang="en")
     to_final_consent(s)
@@ -1071,7 +1073,7 @@ def test_no_problem_idioms_and_plain_english_agreement_are_consent(text):
     assert s.consent == "given"
 
 
-@pytest.mark.parametrize("text", ["No no, I agree, go ahead and record it", "हाँ... नहीं... मतलब हाँ, सहमत हूँ"])
+@pytest.mark.parametrize("text", ["हाँ... नहीं... मतलब हाँ, सहमत हूँ", "हाँ सहमत हूँ, मत करो रिकॉर्ड"])
 def test_a_yes_and_a_no_together_decide_nothing(text):
     s = Session(lang="en")
     to_final_consent(s)
@@ -1287,3 +1289,101 @@ def test_someone_else_answering_for_her_is_not_graded(text):
     out = says(s.hear(text))
     assert "I would like to hear it from you" in out[0]["en"]
     assert all(v.status == "grey" for v in s.verdicts.values()) and s.state == "teachback"
+
+
+# ---- buried questions, colloquial numbers, tone and endings (simulator and reviews, 30 Nov) -------------
+@pytest.mark.parametrize("text", ["नहीं नहीं, आप शुरू करिए, मैं सुन रही हूँ", "No no, please go ahead, sorry I was talking to my son"])
+def test_an_emphatic_no_no_before_go_ahead_starts(text):
+    s = Session(lang="en")
+    s.start()
+    s.hear(text)
+    assert s.state == "explain"
+
+
+@pytest.mark.parametrize(
+    "text, expect",
+    [
+        ("agar kisi hafte kisht nahi bhar payi to kya hoga?", "late charge"),
+        ("monthly kitna dena hai?", "every week, not every month"),
+        ("is it every week or every month?", "every week, not every month"),
+        ("So basically I get the full fifty thousand in my hand, right?", "48,410"),
+        ("आगे बढ़ो पर पहले ये बताओ कि किस्त कहाँ जमा करनी है, बैंक में या दीदी को", "Always take a receipt"),
+        ("Why is the total so high? I only took fifty thousand", "32.8 percent"),
+    ],
+)
+def test_buried_questions_get_the_answer_they_ask_for(text, expect):
+    from app.answer import fixed_answer
+
+    assert expect in fixed_answer(text, SAMPLE_LOAN)["en"]
+
+
+@pytest.mark.parametrize(
+    "text, target, fact, said",
+    [
+        ("Ten ninety five", "instalment", "instalment", 1095),
+        ("fifteen ninety cut hoga", "deductions", "deductions", 1590),
+        ("हर हफ्ते एक हज़ार... एक हज़ार पंचानवे देने हैं", None, "instalment", 1095),
+    ],
+)
+def test_colloquial_and_restarted_numbers(text, target, fact, said):
+    v = grade(text, SAMPLE_LOAN, target)
+    assert v[fact].status == "green" and v[fact].said == said
+
+
+def test_every_seven_days_is_weekly():
+    assert grade("हर सात दिन में 1095 देने हैं", SAMPLE_LOAN, None)["frequency"].said == "weekly"
+
+
+def test_nothing_cut_and_the_full_amount_in_hand_are_the_classic_miss_in_words():
+    v = grade("kuch nahi katega, poora milega", SAMPLE_LOAN, None)
+    assert v["deductions"].status == "red" and v["cash_in_hand"].status == "red"
+
+
+def test_a_coached_no_at_the_private_question_is_not_a_clean_no():
+    s = Session(lang="en")
+    to_alone(s)
+    s.hear("haan")
+    s.hear("मैडम बोलो नहीं, कुछ नहीं माँगा")
+    assert s.private_asked is False and s.extra_money_reported is None
+
+
+def test_what_do_you_mean_at_the_private_question_explains_it_plainly():
+    s = Session(lang="en")
+    to_alone(s)
+    s.hear("haan")
+    out = says(s.hear("kya matlab? kaun se paise?"))
+    assert "like a file charge or tea money" in out[0]["en"]
+
+
+def test_no_choice_so_yes_is_reluctance_not_a_did_not_catch():
+    s = Session(lang="en")
+    to_final_consent(s)
+    out = says(s.hear("Not really, but I don't have a choice, so yes"))
+    assert "Saying no is completely fine" in out[0]["en"] and s.consent is None
+
+
+def test_a_question_inside_the_teach_back_is_answered():
+    s = Session(lang="en")
+    to_teachback(s)
+    out = " ".join(x["en"] for x in says(s.hear("हाथ में 48410 आएंगे, पर ये बताइए कि बीमा क्यों लिया है?")))
+    assert "The insurance is there so that" in out
+
+
+def test_kya_bola_asks_the_same_question_again():
+    s = Session(lang="en")
+    to_check(s)
+    asked = s._prompt["en"]
+    out = says(s.hear("kya bola aapne?"))
+    assert out[0]["en"] == "Of course, again: " + asked
+
+
+def test_every_ending_of_the_final_question_leaves_her_the_numbers():
+    s = Session(lang="en")
+    to_final_consent(s)
+    out = says(s.hear("haan, main samajh gayi aur sahmat hoon"))
+    assert out[0]["en"].startswith("Remember: Rs 48,410 in your hand, Rs 1,095 every week, Rs 56,940 in total.")
+
+
+def test_the_intro_does_not_promise_a_private_conversation():
+    out = says(Session(lang="en").start())[0]["en"]
+    assert "private" not in out and "Saying no costs you nothing" in out

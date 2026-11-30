@@ -218,11 +218,18 @@ Tests never call Gemini (`tests/conftest.py` removes the key).
 
 `L(hi, en)` returns `{"hi", "en"}`. Lines are functions of the `Loan`, so another KFS changes the words, not the
 code. Hindi amounts are words (`hindi_words(48410)` is "अड़तालीस हज़ार चार सौ दस"); English uses "Rs 48,410".
-`intro(recording=False)` says "This conversation is private."; with `recording=True` it says instead "With your
-permission, this conversation is being recorded for a demo; you can stop it at any time." (and the Hindi
-equivalent). Contents: `intro`, `explain`, `faq`, `noted_for_lender`, `move_on`, `ask_more`, `teachback`, `PROBE`, `RECHECK`,
+`intro(recording=False)` says "This call is only to check this loan, and the lender keeps it. Saying no costs you
+nothing, and you can say 'stop' at any time." (not "this conversation is private": the audio goes to speech services
+and the lender); with `recording=True` it says instead "With your permission, this conversation is being recorded for
+a demo; you can stop it at any time." (and the Hindi equivalent). Contents: `intro`, `explain`, `faq`, `noted_for_lender`, `move_on`, `ask_more`, `teachback`, `PROBE`, `RECHECK`,
 `repair`, `praise`, `unclear`, `FACT_LABEL`, `private_check`, `private_yes`, `private_no`, `consent`, `sealed`,
-`declined`, `not_started`, `didnt_catch`.
+`declined`, `not_started`, `didnt_catch`, and from the hardening pass: `well_done` (four rotating phrases),
+`almost`, `once_more`, `no_pressure`, `i_hear_you`, `good_question`, `teachback_again`, `one_by_one`, `no_gifts`,
+`threat_is_wrong`, `deferred`, `free_to_say_no`, `not_sure_yet`, `own_words_consent`, `own_words_answer`,
+`coached_exit`, `unclear_exit`, `call_later`, `affordability_heard`, `affordability_hold`, `alone_check`,
+`private_later`, `report_heard`, `private_explain`, `recap`, `sure_again`, `missed_payment`, `weekly_not_monthly`,
+`where_to_pay`, `better_loan`, `longer_plan` (RBI 2022: a schedule that suits her income, no prepayment penalty),
+`how_total_is_made`.
 
 `load_settings()` reads (all optional): `SARVAM_API_KEY`, `GOOGLE_API_KEY`, `TWILIO_ACCOUNT_SID`,
 `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `PUBLIC_BASE_URL`, `JUDGE_TOKEN`, `CALLS_ENABLED` ("1", "true" or

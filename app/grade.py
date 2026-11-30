@@ -190,11 +190,55 @@ _ECHO_BEFORE = re.compile(r"(?:aapne|आपने|aap ne)\s+(?:bola|kaha|बो�
 _WEEKDAY = re.compile(
     r"every\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|"
     r"har\s+(?:somvar|mangalvar|budhvar|guruvar|shukravar|shanivar|ravivar)|"
-    r"हर\s+(?:सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार)|/\s*week\b|\bper\s+week\b|\ba\s+week\b",
+    r"हर\s+(?:सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार)|/\s*week\b|\bper\s+week\b|\ba\s+week\b|"
+    r"har\s+saat\s+din|हर\s+सात\s+दिन|every\s+(?:seven|7)\s+days|(?:सात|7)\s+दिन\s+में",
     re.IGNORECASE,
 )
 _HEDGE = re.compile(r"\bya\b|या|\bor\b|shayad|शायद|maybe|ya phir|या फिर", re.IGNORECASE)
 _PER_MONTH = re.compile(r"/\s*month\b|\bper\s+month\b|\ba\s+month\b", re.IGNORECASE)
+
+
+# Colloquial English pairs: "ten ninety-five" is 1,095 and "fifteen ninety" is 1,590 (simulator, 30 Nov); the parser
+# read them as 10 and 105. Only two tens-sized words in a row, never before "hundred" or "thousand".
+_EN_TEENS_TENS = {w: i for i, w in enumerate(
+    "ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(), start=10)}
+_EN_TEENS_TENS.update({w: 10 * i for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), start=2)})
+_EN_ONES = {w: i for i, w in enumerate("one two three four five six seven eight nine".split(), start=1)}
+_TT = "|".join(_EN_TEENS_TENS)
+_ONES_ALT = "|".join(_EN_ONES)
+_EN_PAIR = re.compile(
+    rf"\b({_TT})(?:[\s-]({_ONES_ALT}))?\s+({_TT})(?:[\s-]({_ONES_ALT}))?\b(?!\s+(?:hundred|thousand|lakh|crore))",
+    re.IGNORECASE,
+)
+
+
+def _pairs_to_digits(text: str) -> str:
+    def value(tens: str, ones: str | None) -> int | None:
+        v = _EN_TEENS_TENS[tens.lower()]
+        if ones:
+            if v < 20:
+                return None  # "ten five" is not a number
+            v += _EN_ONES[ones.lower()]
+        return v
+
+    def sub(m: re.Match) -> str:
+        a, b = value(m.group(1), m.group(2)), value(m.group(3), m.group(4))
+        return str(a * 100 + b) if a and b else m.group(0)
+
+    return _EN_PAIR.sub(sub, text)
+
+
+# "kuch nahi katega, poora milega": the classic misconception said in words, with no number in it.
+_NOTHING_CUT = re.compile(
+    r"kuch\s+nahi\s+kat|कुछ\s+नहीं\s+कट|nothing\s+(?:is\s+|will\s+be\s+)?(?:cut|deducted)|no\s+deductions?|"
+    r"koi\s+katauti\s+nahi|कोई\s+कटौती\s+नहीं",
+    re.IGNORECASE,
+)
+_FULL_IN_HAND = re.compile(
+    r"poora\s+(?:paisa\s+)?mil|pura\s+(?:paisa\s+)?mil|poore\s+paise\s+mil|पूरा\s+(?:पैसा\s+)?मिल|पूरे\s+(?:पैसे\s+)?मिल|"
+    r"get\s+the\s+(?:full|whole)\s+(?:amount|loan)",
+    re.IGNORECASE,
+)
 
 
 def _grades_apart(loan: Loan, fact: str, a: float, b: float) -> bool:
@@ -213,6 +257,7 @@ def _bare_scale(raw: str) -> bool:
 def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Evidence]:
     """Map her words to facts. `target` is the fact Samjho just asked about, if any."""
     found: dict[str, Evidence] = {}
+    text = _pairs_to_digits(text)
     numbers = _join_split_amounts(text, [n for n in parse_numbers(text) if not _is_count(text, n)])
     numbers = [n for n in numbers if not _OUT_OF_AFTER.match(text[n.end :])]
     numbers = [n for n in numbers if not (n.value == loan.sanctioned and _LOAN_BEFORE.search(text[: n.start]))]
@@ -249,7 +294,9 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
         if cue in found:
             old = found[cue]
             weaker = (old.guessed and not guessed) or (_bare_scale(old.quote) and not _bare_scale(n.raw))
-            corrected = bool(_CORRECTION.search(text, ends[cue], n.start))
+            # "एक हज़ार... एक हज़ार पंचानवे": she started the number again and finished it
+            restarted = n.raw.startswith(old.quote) and n.value > old.value
+            corrected = restarted or bool(_CORRECTION.search(text, ends[cue], n.start))
             if corrected:
                 conflicts.discard(cue)  # the later value is her answer
             elif not weaker:
@@ -276,6 +323,11 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
         quote = " + ".join(p.raw for p in deduction_parts)
         confident = all(p.confident for p in deduction_parts)
         found["deductions"] = Evidence("deductions", total, quote, confident, (), False, len(deduction_parts))
+
+    if "deductions" not in found and (m := _NOTHING_CUT.search(text)):
+        found["deductions"] = Evidence("deductions", 0.0, m.group(0))
+    if "cash_in_hand" not in found and (m := _FULL_IN_HAND.search(text)):
+        found["cash_in_hand"] = Evidence("cash_in_hand", float(loan.sanctioned), m.group(0))
 
     freq = parse_frequency(text)
     last = None

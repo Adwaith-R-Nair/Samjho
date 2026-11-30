@@ -17,8 +17,9 @@ def intro(recording: bool = False) -> dict:
         privacy_hi = "यह बातचीत आपकी इजाज़त से डेमो के लिए रिकॉर्ड हो रही है; आप कभी भी रुकवा सकती हैं।"
         privacy_en = "With your permission, this conversation is being recorded for a demo; you can stop it at any time."
     else:
-        privacy_hi = "यह बातचीत निजी है।"
-        privacy_en = "This conversation is private."
+        # Not "this conversation is private": the audio goes to speech services and the lender (field review, 30 Nov).
+        privacy_hi = "यह बातचीत सिर्फ़ इस लोन की जाँच के लिए है और लेंडर के पास रहेगी। ना कहने से आपका कोई नुकसान नहीं होगा, और आप कभी भी 'बंद कीजिए' बोल सकती हैं।"
+        privacy_en = "This call is only to check this loan, and the lender keeps it. Saying no costs you nothing, and you can say 'stop' at any time."
     return L(
         "नमस्ते, मैं समझो हूँ। मैं आपके लोन की बातें आसान भाषा में समझाऊँगी, फिर आपसे आपके शब्दों में सुनूँगी कि आपने क्या समझा। "
         f"{privacy_hi} क्या शुरू करें? हाँ या ना बोलिए।",
@@ -95,12 +96,60 @@ def faq(loan: Loan) -> list[tuple[str, dict]]:
         (
             r"late|der|chhut|chut|miss|na bhar|nahi bhar|nahi lauta|nahi chuka|nahi diya|chuka nahi|default|"
             r"देर|छूट|नहीं लौटा|नहीं चुका|नहीं भर|नहीं दिया|ना भर",
-            L(
-                "किस्त छूट जाए तो देर का शुल्क लग सकता है और आपका रिकॉर्ड खराब हो सकता है। मुश्किल हो तो पहले ही लेंडर को बताइए।",
-                "If you miss an instalment, a late charge may apply and your credit record can suffer. Tell the lender early if it gets hard.",
-            ),
+            missed_payment(),
         ),
     ]
+
+
+def missed_payment() -> dict:
+    return L(
+        "किस्त छूट जाए तो देर का शुल्क लग सकता है और आपका रिकॉर्ड खराब हो सकता है। मुश्किल हो तो पहले ही लेंडर को बताइए।",
+        "If you miss an instalment, a late charge may apply and your credit record can suffer. Tell the lender early if it gets hard.",
+    )
+
+
+def weekly_not_monthly(loan: Loan) -> dict:
+    """'monthly kitna dena hai?', 'is it every week or every month?' (simulator, 30 Nov)."""
+    per_month = round(loan.instalment * loan.instalments / 12)
+    return L(
+        f"यह किस्त हर हफ्ते भरनी है, महीने में नहीं: हर हफ्ते {rupees_hi(loan.instalment)}, {hindi_words(loan.instalments)} हफ्ते तक। "
+        f"महीने के हिसाब से देखें तो यह लगभग {rupees_hi(per_month)} महीना बनता है।",
+        f"It is paid every week, not every month: {rupees_en(loan.instalment)} every week for {loan.instalments} weeks. "
+        f"Counted by the month, that is about {rupees_en(per_month)} a month.",
+    )
+
+
+def where_to_pay() -> dict:
+    return L(
+        "किस्त कहाँ और किसे जमा करनी है, यह लेंडर आपको लिखकर बताएगा; मैंने आपका सवाल लिख लिया है। हर बार रसीद ज़रूर लीजिए, "
+        "और किसी को भी बिना रसीद पैसे मत दीजिए।",
+        "Where and to whom you pay, the lender will tell you in writing; I have noted your question. Always take a receipt, "
+        "and never give anyone money without one.",
+    )
+
+
+def recap(loan: Loan) -> dict:
+    """Every ending leaves her the three numbers and where to complain (Gemini and the field review, 30 Nov)."""
+    return L(
+        f"याद रखिए: हाथ में {rupees_hi(loan.cash_in_hand)}, हर हफ्ते {rupees_hi(loan.instalment)}, कुल {rupees_hi(loan.total_repayable)}। "
+        "कोई भी शिकायत हो तो लेंडर के शिकायत अधिकारी से बात कीजिए, फील्ड अफ़सर से नहीं।",
+        f"Remember: {rupees_en(loan.cash_in_hand)} in your hand, {rupees_en(loan.instalment)} every week, "
+        f"{rupees_en(loan.total_repayable)} in total. For any complaint, speak to the lender's grievance officer, not the field officer.",
+    )
+
+
+def sure_again() -> dict:
+    return L("ज़रूर, फिर से: ", "Of course, again: ")
+
+
+def private_explain() -> dict:
+    """'kya matlab? kaun se paise?': the private question in plainer words."""
+    return L(
+        "मतलब, क्या इस लोन के लिए किसी ने आपसे अलग से पैसे माँगे, जैसे फ़ाइल चार्ज या चाय-पानी? या कोई ऐसा वादा किया जो इस "
+        "लोन में नहीं है, जैसे कोई तोहफ़ा? हाँ या ना बोलिए।",
+        "I mean: did anyone ask you for extra money for this loan, like a file charge or tea money? Or promise you something "
+        "that is not part of this loan, like a gift? Say yes or no.",
+    )
 
 
 def noted_for_lender() -> dict:
@@ -120,10 +169,11 @@ def ask_more() -> dict:
 
 def teachback() -> dict:
     return L(
-        "अब एक काम कीजिए। सोचिए आप अपनी बेटी को यह लोन समझा रही हैं। अपने शब्दों में बताइए: हाथ में कितने पैसे आएँगे, "
-        "कितना और कितनी बार भरना है, और कुल कितना लौटाना है।",
-        "Now imagine you are explaining this loan to your daughter. In your own words: how much reaches your hand, "
-        "how much you pay and how often, and how much you repay in total.",
+        # Not "your daughter": not everyone has one, and it can sound like talking down (Gemini and the field review).
+        "अब आपकी बारी। सोचिए आप घर में किसी अपने को यह लोन समझा रही हैं। अपने शब्दों में, जैसे भी आए, बताइए: "
+        "हाथ में कितने पैसे आएँगे, कितना और कितनी बार भरना है, और कुल कितना लौटाना है।",
+        "Now your turn. Imagine you are explaining this loan to someone close to you at home. In your own words, however "
+        "it comes: how much reaches your hand, how much you pay and how often, and how much you repay in total.",
     )
 
 
@@ -183,11 +233,15 @@ def praise(n_right: int, n_total: int) -> dict:
         return L("वाह, बहुत बढ़िया! आपने सब कुछ सही समझा।", "Wonderful, very good! You understood all of it.")
     if not n_right:  # "baaki" (the rest) makes no sense when nothing was right yet
         return L("कोई बात नहीं, मैं एक-एक करके समझाती हूँ।", "That's all right, let me go through it one by one.")
-    if n_right == 1:
-        return L("अच्छा! आपने एक बात सही बताई। बाकी मैं एक-एक करके समझाती हूँ।", "Good! You got one right. Let me go through the rest one by one.")
+    # No score read aloud: an adult explaining her own loan is not sitting an exam (field review, 30 Nov).
+    if n_right * 2 < n_total:
+        return L(
+            "अच्छा! कुछ बातें आपने सही समझीं। बाकी मैं एक-एक करके पक्की कर लेती हूँ।",
+            "Good! You have some of it right. Let me go through the rest with you one by one.",
+        )
     return L(
-        f"बहुत अच्छे! आपने {hindi_words(n_right)} बातें सही बताईं। बाकी मैं एक-एक करके समझाती हूँ।",
-        f"Very good! You got {n_right} right. Let me go through the rest one by one.",
+        "बहुत अच्छे! ज़्यादातर बातें आपने सही समझीं। बाकी मैं एक-एक करके पक्की कर लेती हूँ।",
+        "Very good! You have most of it right. Let me go through the rest with you one by one.",
     )
 
 
@@ -196,7 +250,7 @@ def praise(n_right: int, n_total: int) -> dict:
 _WELL_DONE = (
     ("हाँ, बिल्कुल सही!", "Yes, exactly right!"),
     ("बहुत बढ़िया!", "Very good!"),
-    ("शाबाश, एकदम सही।", "Well done, that's right."),
+    ("हाँ जी, एकदम सही।", "Yes, that's exactly it."),
     ("सही जवाब, बहुत अच्छे!", "Right answer, nicely done!"),
 )
 
@@ -494,11 +548,15 @@ def better_loan(loan: Loan) -> dict:
 
 def longer_plan(loan: Loan) -> dict:
     """A longer plan or a smaller instalment (friend 1, 29 Nov: "किस्त plan जो भी है उसे बढ़ाना पड़ेगा")."""
+    # RBI's 2022 microfinance rules: the repayment schedule should suit the borrower, and there is no prepayment penalty.
+    # "The lender decides" was wrong (field review, 30 Nov).
     return L(
-        f"किस्त और समय लेंडर तय करता है, मैंने आपका सवाल लिख लिया है। एक बात ध्यान रखिए: ज़्यादा हफ्तों में किस्त छोटी होगी, "
-        f"पर कुल ब्याज ज़्यादा लगेगा। अभी के लोन में {hindi_words(loan.instalments)} हफ्ते हैं।",
-        f"The lender decides the instalment and the length; I have noted your question. Remember: more weeks means a "
-        f"smaller instalment but more interest in total. This loan runs {loan.instalments} weeks.",
+        f"आप लेंडर से अपनी कमाई के हिसाब से किस्त या समय बदलने को कह सकती हैं, यह आपका हक़ है; मैंने आपकी यह बात लेंडर के लिए "
+        f"लिख ली है। एक बात ध्यान रखिए: ज़्यादा हफ्तों में किस्त छोटी होगी, पर कुल ब्याज ज़्यादा लगेगा। अभी के लोन में "
+        f"{hindi_words(loan.instalments)} हफ्ते हैं। और समय से पहले पूरा लोन चुकाने पर कोई जुर्माना नहीं है।",
+        f"You can ask the lender for an instalment or a length that suits your income; that is your right, and I have noted "
+        f"it for the lender. Remember: more weeks means a smaller instalment but more interest in total. This loan runs "
+        f"{loan.instalments} weeks. And there is no penalty for paying it off early.",
     )
 
 
@@ -518,8 +576,10 @@ def what_is_amount(loan: Loan, value: int) -> dict | None:
     """'1590 kya hota hai?': what one of the loan's own amounts means. None for a number the loan does not have."""
     meaning = {
         loan.sanctioned: (
-            f"{rupees_hi(loan.sanctioned)} आपके लोन की पूरी रकम है। पर यह पूरी हाथ में नहीं आती।",
-            f"{rupees_en(loan.sanctioned)} is the full loan. Not all of it reaches your hand.",
+            f"{rupees_hi(loan.sanctioned)} आपके लोन की पूरी रकम है। पर यह पूरी हाथ में नहीं आती: हाथ में {rupees_hi(loan.cash_in_hand)} "
+            f"आते हैं, क्योंकि {rupees_hi(loan.deductions)} पहले कट जाते हैं।",
+            f"{rupees_en(loan.sanctioned)} is the full loan. Not all of it reaches your hand: {rupees_en(loan.cash_in_hand)} does, "
+            f"because {rupees_en(loan.deductions)} is cut first.",
         ),
         loan.deductions: (
             f"{rupees_hi(loan.deductions)} वो पैसे हैं जो लोन मिलने से पहले कटते हैं: {rupees_hi(loan.processing_fee)} फीस और {rupees_hi(loan.insurance)} बीमा।",

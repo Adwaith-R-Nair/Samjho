@@ -97,7 +97,8 @@ def _intents(loan: Loan) -> list[tuple[str, dict]]:
 
 _REPEAT = re.compile(
     r"phir se|fir se|dobara|ek aur baar|ek baar aur|again|repeat|dohra|wapas bol|vapas bol|"
-    r"once more|one more time|elaborate|"
+    r"once more|one more time|elaborate|kya bola|kya kaha|what did you say|couldn'?t hear|can'?t hear|didn'?t hear|sunai nahi|"
+    r"क्या बोला|क्या कहा|सुनाई नहीं|"
     r"फिर से|दोबारा|एक और बार|एक बार और|दोहरा|वापस बोल|फिर बोल",
     re.IGNORECASE,
 )
@@ -109,7 +110,8 @@ def is_repeat_request(text: str) -> bool:
 
 
 _HOW_MADE = re.compile(
-    r"how .{0,60}(?:calculat|come|made)|calculation|why .{0,30}(?:more|extra|additional)|"
+    r"how .{0,60}(?:calculat|come|made)|calculation|why .{0,30}(?:more|extra|additional|high|so much)|so high|"
+    r"itna zyada kyun|itna jyada kyun|kyun itna|इतना ज़्यादा क्यों|इतना ज्यादा क्यों|क्यों इतना|"
     r"kaise (?:bana|bane|aaya|aaye|hua|nikla|calculate)|kahan se aaya|kaha se aaya|hisab|hisaab|"
     r"कैसे (?:बना|बने|आया|आए|हुआ|निकला)|कहाँ से आया|कहां से आया|हिसाब",
     re.IGNORECASE,
@@ -119,6 +121,20 @@ _HOW_MADE = re.compile(
 _BETTER = re.compile(
     r"better loan|cheaper|sasta|saste|dusra loan|doosra loan|aur koi loan|koi aur loan|accha .{0,15}loan|"
     r"achha .{0,15}loan|अच्छा .{0,15}(?:loan|लोन)|दूसरा (?:loan|लोन)|कोई और (?:loan|लोन)|और कोई (?:loan|लोन)|सस्ता",
+    re.IGNORECASE,
+)
+_MISSED = re.compile(
+    r"\bmiss(?:ed)?\b|\blate\b|chhut|छूट|\bdefault|(?:agar|अगर|\bif\b).{0,60}?(?:nahi|नहीं|not|na\b|ना(?![ऀ-ॣ०-ॿ]))",
+    re.IGNORECASE,
+)
+_FREQ_Q = re.compile(
+    r"(?:week|hafte|हफ्ते)\S*\s+(?:or|ya|या)\s+(?:\S+\s+)?(?:month|mahine|महीने)|(?:month|mahine|महीने)\S*\s+(?:or|ya|या)\s+(?:\S+\s+)?"
+    r"(?:week|hafte|हफ्ते)|\bmonthly\b|per month|har mahine|हर महीने|mahine (?:ka|ki|mein) kitna|महीने (?:का|की|में) कितना",
+    re.IGNORECASE,
+)
+_WHERE = re.compile(
+    r"kahan (?:jama|bhar|de)|kaha (?:jama|bhar)|कहाँ (?:जमा|भर|दे)|कहां (?:जमा|भर|दे)|where (?:do|to|should|will) (?:i )?pay|"
+    r"kisko (?:dena|deni|jama)|किसको (?:देना|देनी|जमा)|किसे (?:देना|देनी|जमा)|who (?:do|should) i pay",
     re.IGNORECASE,
 )
 # Bare "बढ़" is left out: "आगे बढ़िए" means "go on".
@@ -131,7 +147,16 @@ _LONGER = re.compile(
 
 
 def fixed_answer(text: str, loan: Loan) -> dict | None:
-    from app.lines import better_loan, faq, how_total_is_made, longer_plan, what_is_amount  # fee, insurance, interest, missed payment; one of the loan's amounts
+    from app.lines import (
+        better_loan,
+        faq,
+        how_total_is_made,
+        longer_plan,
+        missed_payment,
+        weekly_not_monthly,
+        what_is_amount,
+        where_to_pay,
+    )  # fee, insurance, interest, missed payment; one of the loan's amounts
 
     # "How did the calculation of 56940 come?" (friend 2, 30 Nov) got "56,940 is the total you repay", which he had
     # just been told; he had to ask a third time. How the total is made comes before what an amount is.
@@ -144,6 +169,13 @@ def fixed_answer(text: str, loan: Loan) -> dict | None:
     # Before the instalment intent, which "kisht kam kar sakte hain?" would otherwise match.
     if _LONGER.search(text):
         return longer_plan(loan)
+    # Also before it: "...agar main kisi hafte nahi bhar payi to kya hoga?" got the instalment amount (simulator, 30 Nov).
+    if _MISSED.search(text):
+        return missed_payment()
+    if _FREQ_Q.search(text):
+        return weekly_not_monthly(loan)
+    if _WHERE.search(text):
+        return where_to_pay()
     # "1590 kya hota hai?": a question about one of the loan's own amounts gets what that amount is (29 Nov call).
     if re.search(r"\?|kya|क्या|matlab|मतलब|what", text, re.IGNORECASE):
         for n in parse_numbers(text):

@@ -19,7 +19,7 @@ from app.numwords import english_words, hindi_words, rupees_hi
 from app.record import Ledger
 
 MAX_ROUNDS = 2
-MAX_QUESTIONS = 3  # after this many questions Samjho gently moves on to the teach-back
+MAX_QUESTIONS = 5  # after this many questions Samjho gently moves on; three cut real askers off (friend 2, 30 Nov)
 
 _YES = re.compile(
     r"\b(haan|haa|han|ha|hanji|haanji|ji|jee|yes|yeah|yep|ok|okay|theek|thik|bilkul|sahmat|shuru|chalo|sure|agree|agreed|accept|absolutely|proceed|start|begin|go ahead)\b|हाँ|हां|जी|ठीक|सहमत|बिल्कुल|शुरू|चलो",
@@ -198,7 +198,7 @@ _COACHED = re.compile(
 )
 # A tired or forced yes: "chalo chhodo, sahmat hoon", "majboori hai, haan", "whatever, just finish it".
 _RESIGNED = re.compile(
-    r"chhodo|छोड़ो|jaane do|जाने दो|whatever|majboori|मजबूरी|मज़बूरी|no choice|koi chara nahi|कोई चारा नहीं|"
+    r"chhodo|छोड़ो|jaane do|जाने दो|whatever|majboori|मजबूरी|मज़बूरी|no choice|(?:don'?t|do not) have (?:a|any) choice|koi option nahi|कोई रास्ता नहीं|koi chara nahi|कोई चारा नहीं|"
     r"kya kar sakte|क्या कर सकते|just finish|jaldi khatam|tired|थक गई|थक गयी|bas kar do|kar do bas|ab bas",
     re.IGNORECASE,
 )
@@ -212,9 +212,12 @@ _AFFORD = re.compile(
     r"(?:bharna|chukana)\s+(?:\S+\s+){0,3}?mushkil|(?:भरना|चुकाना)\s+(?:\S+\s+){0,3}?मुश्किल|"
     r"(?:पहले\s+से|pehle\s+se|already)\s+(?:\S+\s+){0,3}?(?:loan|लोन|कर्ज़|कर्ज|karz|karza)|"
     r"can'?t\s+(?:afford|pay)|cannot\s+(?:afford|pay)|(?:won'?t|will not)\s+be\s+able\s+to\s+pay|"
-    r"too\s+(?:much|high)\s+(?:for me|every week|each week|to pay)|गिरवी|girvi",
+    r"too\s+(?:much|high)\s+(?:for me|every week|each week|to pay)|गिरवी|girvi|"
+    r"(?:हर\s+हफ्ते|har\s+hafte|every\s+week|किस्त|kisht|\d)\S*\s+(?:\S+\s+){0,3}?(?:मुश्किल|mushkil|difficult|hard)\s+(?:होगा|hoga|हो\s+जाएगा|ho\s+jayega|will\s+be)",
     re.IGNORECASE,
 )
+_ASK_SPLIT = re.compile(r"[,;।.!]|\b(?:but|lekin|par)\b|लेकिन|(?<![ऀ-ॿ])पर(?![ऀ-ॿ])", re.IGNORECASE)
+_NUMBERS_OUT = re.compile(r"\d[\d,]*")  # her amounts out, so a question in a teach-back is not read as "what is 48,410?"
 _IF = re.compile(r"\b(?:agar|if)\b|अगर", re.IGNORECASE)
 # "Not now, call later", "abhi time nahi hai": at the start, a later call, not a refusal of the loan.
 _LATER = re.compile(
@@ -269,6 +272,20 @@ _SOMEONE_NEAR = re.compile(
 
 _LATER_SHORT = re.compile(r"बाद\s+में|baad\s+mein|\blater\b", re.IGNORECASE)  # "बाद में" at the alone check
 
+# "नहीं नहीं, आप शुरू करिए", "No no, I agree": an emphatic "no no" before a yes is a filler, not a refusal.
+_FILLER_NO = re.compile(
+    r"^\W*(?:no|nahi|nahin|नहीं|नही)[\s,.!]+(?:no|nahi|nahin|नहीं|नही)(?![ऀ-ॣ०-ॿ])[\s,.!।]*",
+    re.IGNORECASE,
+)
+# Someone telling her what to answer at the private question: "मैडम बोलो नहीं, कुछ नहीं माँगा".
+_COACHED_NO = re.compile(r"(?:बोलो|बोल\s+दो|bolo|bol\s+do|keh\s+do|कह\s+दो)\s+(?:नहीं(?![\u0900-\u0963\u0966-\u097F])|nahi\b|no\b)|\bsay\s+no\b", re.IGNORECASE)
+# "kya bola?", "I couldn't hear": the last question again, not a wrong answer.
+_SAY_AGAIN = re.compile(
+    r"kya bola|kya kaha|क्या बोला|क्या कहा|what did you say|say (?:that|it) again|सुनाई नहीं|sunai nahi|couldn'?t hear|"
+    r"can'?t hear|didn'?t hear|फिर से बोलिए|phir se boliye|dobara boliye|दोबारा बोलिए",
+    re.IGNORECASE,
+)
+
 MAX_UNCLEAR = 3  # the same question this many times with no usable answer ends kindly, never in a loop
 
 
@@ -295,6 +312,9 @@ def consent_answer(text: str) -> bool | None:
     A no counts only when the answer starts with it or is short; anything else is asked again.
     """
     t = _NOT_A_NO.sub(" ", _POLITE_NA.sub(r"\1", text))
+    rest = _FILLER_NO.sub("", t, count=1)
+    if rest != t and _YES.search(rest) and not _FULL_NO.search(rest):
+        t = rest
     if _JI_NAHI.search(t) or (_REFUSE.search(t) and not t.rstrip().endswith("?")):
         return False
     negated = _NEGATED_YES.search(t)
@@ -430,6 +450,10 @@ class Session:
             return self._flush()
         if self.lang == "hi" and not self.numbers_in_english and _ENGLISH_ASK.search(text):
             self._switch_numbers_to_english()
+            return self._flush()
+        if self.state in ("teachback", "check", "alone", "private", "final_consent") and _SAY_AGAIN.search(text) \
+                and self._prompt and not re.search(r"\d", text):
+            self._say(_joined(lines.sure_again(), self._prompt))
             return self._flush()
         listening = self.state in ("explain", "teachback", "check", "alone")
         if listening and _STRONG_DEMAND.search(text) and not self.extra_money_reported:
@@ -606,6 +630,14 @@ class Session:
             self._fact(v)
         right = sum(1 for v in self.verdicts.values() if v.status == "green")
         self._say(lines.praise(right, len(FACTS)))
+        # "हाथ में 48410 आएंगे, पर ये बताइए कि बीमा क्यों लिया है?": the question was dropped (simulator, 30 Nov).
+        if re.search(r"\?|बताइए कि|bataiye ki|batao ki|\bwhy\b|क्यों|kyun", text, re.IGNORECASE):
+            # Only the clause that asks, so "हाथ में" in her answer does not choose the answer to her question.
+            clauses = [c for c in _ASK_SPLIT.split(text) if c and _QUESTION.search(c)]
+            asked = _NUMBERS_OUT.sub(" ", clauses[-1] if clauses else text)
+            if line := fixed_answer(asked, self.loan):
+                self.ledger.append("answered", question=text, source="fixed")
+                self._say(line)
         self._state("check")
         self._next()
 
@@ -701,6 +733,9 @@ class Session:
         self._to_final_consent()
 
     def _on_private(self, text: str) -> None:
+        if _COACHED_NO.search(text):
+            self._private_later("someone seemed to tell her what to answer")
+            return
         t = _OWN_PROMISE.sub(" ", text)  # "maine vaada kiya hai ki time pe bharungi" is her promise, not theirs
         if _DEMAND.search(t):
             answer = True
@@ -711,7 +746,7 @@ class Session:
             if _REPORT.search(t) and not _NEGATED_YES.search(t) and not (answer is False and len(t.split()) <= 6):
                 answer = True  # "mere ko dhamkaya ja raha tha aur vaada kiya ki..." is a report, not a "didn't catch"
         if answer is None:
-            self._unclear(lines.didnt_catch())
+            self._unclear(lines.private_explain() if _QUESTION.search(text) else lines.didnt_catch())
             return
         if answer:
             self._hold("borrower reported a demand for extra money or a different promise")
@@ -743,6 +778,8 @@ class Session:
             self._decide("deferred", text, lines.affordability_hold())
             return
         agreed = consent_answer(text)
+        if agreed is None and _RESIGNED.search(text) and _YES.search(text):
+            agreed = True  # "Not really, but I don't have a choice, so yes": the reluctance check below takes it
         if agreed is None and (_QUESTION.search(text) or is_repeat_request(text)):
             # On the Hindi retest (30 Nov) "हाँ... सहमत हूँ लेकिन एक और बार बताओगे?" and "इससे अच्छा कोई loan होगा
             # क्या?" both got "sorry, I did not understand", and the third answer was a tired "चलो छोड़ो... सहमत हूँ".
@@ -788,6 +825,7 @@ class Session:
     def _decide(self, value: str, words: str, line: dict) -> None:
         self.consent = value
         self.ledger.append("consent", value=value, words=words)
+        self._say(lines.recap(self.loan))
         self._say(line)
         self._finish()
 

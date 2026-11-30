@@ -475,6 +475,20 @@ and Gemini of the anonymised transcripts. The rule taken from all four: when in 
    is not graded; she is asked in her own words, and a second time books a callback. "bima", "har saat din" and
    "every Monday" are read. Utterance eval still 71 of 71 with no false passes. Simulator: 39 fixed in total.
 
+5. Buried questions, colloquial numbers, tone and endings. Fixed answers for a missed instalment ("agar kisi
+   hafte nahi bhar payi to?"), "monthly kitna?" and "week or month?" (weekly, about Rs 4,745 a month), "where do I
+   pay?" (in writing, always a receipt), "why is the total so high?", and "the full fifty thousand in my hand?"
+   (no: 48,410). "Ten ninety-five", "fifteen ninety", a restarted "एक हज़ार... एक हज़ार पंचानवे", "हर सात दिन" and
+   "kuch nahi katega, poora milega" (now red) are read. An emphatic "नहीं नहीं, आप शुरू करिए" or "No no, I agree" is a
+   yes; "मैडम बोलो नहीं" at the private question is not a clean no; "kya matlab?" gets the question in plainer words;
+   "kya bola?" repeats the last question; a question inside the teach-back is answered. Tone: no score read aloud,
+   "someone close at home" instead of "your daughter", up to five questions, and every ending of the final question
+   recaps the three numbers and where to complain. The intro no longer says "this conversation is private"; the
+   longer-plan answer follows RBI's 2022 rules (a schedule that suits her income, no prepayment penalty).
+   Result: the simulator went from 69 automatic failures to 14; the 14 left were read one by one and are either
+   the new, safer behaviour (a case opened instead of a question noted, "call me later" booked as later) or one
+   known limit ("forty eight four ten"). Tests 901, utterance eval 71 of 71 with no false passes.
+
 ### In progress
 - Hosted live link on Railway.
 - Consented real test sessions (the replay feature is ready for them).

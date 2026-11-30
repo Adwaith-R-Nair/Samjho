@@ -85,13 +85,17 @@ https://assets.equifax.com/marketing/india/assets/mfi-pulse-vol-xxviii-sept-2026
 ## 4. The one core flow
 
 ```
-consent -> explain (4 points; she may ask up to 3 questions) -> teach-back ("explain it to your daughter")
-  -> grade 5 facts in code
+consent -> explain (4 points; she may ask up to 5 questions) -> teach-back ("explain it to someone close at home")
+  -> grade 5 facts in code (self-corrections, echoes, guesses and someone else's answer never pass)
   -> for each fact not green: ask if unsaid, else re-explain with her own words and recheck with a fresh
-     question (at most 2 rounds), else mark UNCLEAR and open a CALLBACK case
+     question (at most 2 rounds), else mark UNCLEAR and open a CALLBACK case; each right answer is praised
+  -> "are you alone right now?" (if not: the private question is not asked; a private callback is booked)
   -> private question: "did anyone ask you for extra money?" (yes opens a HOLD_REVIEW case)
-  -> spoken consent (given or declined)
+  -> spoken consent: given only on a free, clear yes; deferred, not given, declined otherwise
+  -> a spoken recap of the three numbers and where to complain
   -> sealed record (hash-chained session log, SHA-256 seal)
+At any point: a demand for money opens HOLD_REVIEW, a worry about paying opens AFFORDABILITY_REVIEW, a request
+aimed at Samjho to stop or for a person ends the call with a callback, and a dropped call is sealed as incomplete.
 ```
 
 The five facts on the synthetic sample loan (`app/loan.py`):
