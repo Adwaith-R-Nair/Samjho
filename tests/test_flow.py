@@ -830,3 +830,22 @@ def test_an_unknown_question_at_consent_goes_to_the_lender_and_consent_is_asked_
     assert s.questions == ["loan officer ka naam kya hai?"]
     s.hear("हाँ, मैं समझ गई और सहमत हूँ")
     assert s.consent == "given" and s.state == "done"
+
+
+# ---- friend 2, English, on the phone (30 Nov) -----------------------------------------------------
+_FRIEND2_TEACHBACK = (
+    "Okay, so I will be taking a loan of fifty thousand and from that there will be deduction of one thousand five "
+    "hundred and ninety. And so I will be getting 48410. In hand. And after that for 52 weeks I'll have to pay ₹1095 "
+    "every week to make sure that I pay back a total of 56940."
+)
+
+
+def test_naming_the_loan_in_english_is_not_her_cash_in_hand():
+    v = grade(_FRIEND2_TEACHBACK, SAMPLE_LOAN, None)
+    assert all(x.status == "green" for x in v.values()) and len(v) == 5  # was 4 of 5: "fifty thousand" as cash
+    assert v["cash_in_hand"].said == 48410
+
+
+def test_fifty_thousand_in_hand_is_still_wrong():
+    assert grade("mera loan 50,000 ka hai, haath mein 50,000 aayenge", SAMPLE_LOAN, None)["cash_in_hand"].status == "red"
+    assert grade("I will get fifty thousand in hand", SAMPLE_LOAN, None)["cash_in_hand"].status == "red"

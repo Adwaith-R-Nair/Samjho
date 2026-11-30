@@ -30,7 +30,14 @@ _COUNT_AFTER = re.compile(
 )
 # A number directly followed by these is the amount things are taken out of ("50,000 mein se ..."): the loan
 # itself, not her answer for any fact.
-_OUT_OF_AFTER = re.compile(r"^\s*(?:rupaye|rupay|rs\.?|रुपये|रुपए)?\s*(?:mein se|me se|main se|out of|में से|मे से)", re.IGNORECASE)
+# English too: "a loan of fifty thousand and from that there will be deduction of ..." (friend 2, 30 Nov).
+_OUT_OF_AFTER = re.compile(
+    r"^\s*(?:rupaye|rupay|rupees|rs\.?|रुपये|रुपए)?\s*,?\s*(?:and\s+)?"
+    r"(?:mein se|me se|main se|out of|में से|मे से|from (?:that|this|it|which)|of which)",
+    re.IGNORECASE,
+)
+# "a loan of fifty thousand", "loan 50,000 ka": she is naming the loan, not saying what reaches her hand.
+_LOAN_BEFORE = re.compile(r"(?:loan|लोन)\s*(?:of|is|amount|ka|का|की)?\s*(?:rs\.?|₹)?\s*$", re.IGNORECASE)
 _WINDOW = 32  # characters either side of a number in which a cue word counts
 # Clause breaks: a cue word only counts for numbers in the same clause, so in
 # "har hafte 1095 dena hai, kul 56,940" the "kul" belongs to 56,940 and not to 1095.
@@ -173,6 +180,7 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
     found: dict[str, Evidence] = {}
     numbers = _join_split_amounts(text, [n for n in parse_numbers(text) if not _is_count(text, n)])
     numbers = [n for n in numbers if not _OUT_OF_AFTER.match(text[n.end :])]
+    numbers = [n for n in numbers if not (n.value == loan.sanctioned and _LOAN_BEFORE.search(text[: n.start]))]
 
     deduction_parts: list[ParsedNumber] = []
     for n in numbers:
