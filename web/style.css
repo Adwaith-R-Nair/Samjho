@@ -1006,7 +1006,7 @@ html.lenis body {
 .scroll-cue {
   position: absolute;
   left: clamp(16px, 6vw, 96px);
-  bottom: 96px;
+  bottom: 28px;
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -1017,17 +1017,15 @@ html.lenis body {
 .scroll-cue:hover {
   color: var(--ink);
 }
-/* The desktop first screen said only "scroll"; a judge could not tell what this is (live check, 30 Nov). */
+/* One short line, low enough that it never meets the first beat's text (it overlapped at 1536x808, 30 Nov). */
 .cue-text {
-  max-width: 34rem;
-  line-height: 1.45;
+  white-space: nowrap;
 }
-.cue-text b {
-  display: block;
-  margin-bottom: 4px;
-  color: var(--ink);
-  font-size: 1.05rem;
-  font-weight: 600;
+/* On a short screen the first beat's text reaches the bottom: the hint gives way rather than overlap it. */
+@media (max-height: 820px) and (min-width: 761px) {
+  .scroll-cue {
+    display: none;
+  }
 }
 .cue-line {
   width: 1px;
