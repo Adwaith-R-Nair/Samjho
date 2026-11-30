@@ -492,6 +492,16 @@ and Gemini of the anonymised transcripts. The rule taken from all four: when in 
    to end (replies 1.38 to 1.44 s; the simulated hang-up was sealed as incomplete with a callback). Tests 901,
    utterance eval 71 of 71 with no false passes.
 
+From a Hindi call on the hardened build (11:27, 30 Nov; 12 turns, replies 1.03 to 1.52 s): the new steps worked on a
+real phone. "पास में मेरा दोस्त है" at "are you alone?" skipped the private question and booked a private
+callback; "इससे अच्छा loan होगा क्या?" at consent got the better-loan answer and consent was asked again; the
+praise had no score in it and the ending recapped the three numbers. Two bugs, fixed:
+6. She spoke again 0.1 s after "कितने रुपये देना होगा?" and the interruption cancelled the reply while it was
+   being made: the record logged an answer she never heard. The reply of a cancelled turn is now finished first and
+   spoken with the next one, and "kitna dena" / "how much do I pay" get the fixed instalment answer.
+7. "52. हफ्तों तक... 1095" graded the instalment amber as "52": the full stop and the plural "हफ्तों" hid that 52
+   counts weeks. Tests 903.
+
 ### In progress
 - Hosted live link on Railway.
 - Consented real test sessions (the replay feature is ready for them).

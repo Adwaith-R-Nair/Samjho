@@ -1387,3 +1387,9 @@ def test_every_ending_of_the_final_question_leaves_her_the_numbers():
 def test_the_intro_does_not_promise_a_private_conversation():
     out = says(Session(lang="en").start())[0]["en"]
     assert "private" not in out and "Saying no costs you nothing" in out
+
+
+def test_a_count_of_weeks_after_a_full_stop_is_not_an_amount():
+    t = "साल भर यानी कि 52. हफ्तों तक मुझे लगभग. 1095 रुपये देखना देना वापस देना होगा। सही है ना?"
+    v = grade(t, SAMPLE_LOAN, "instalment")
+    assert v["instalment"].status == "green" and v["instalment"].said == 1095  # was amber "52" (30 Nov retest)

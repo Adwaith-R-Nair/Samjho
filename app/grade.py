@@ -25,7 +25,9 @@ CUES = {
 _CUE_RE = {fact: re.compile(pattern, re.IGNORECASE) for fact, pattern in CUES.items()}
 # A number directly followed by these is a count of weeks/months/instalments, not rupees.
 _COUNT_AFTER = re.compile(
-    r"^\s*(?:hafte|hafton|haftey|week|weeks|mahine|mahino|month|months|kisht|kishte|kishton|installments?|instalments?|baar|din|days?|हफ्ते|हफ़्ते|महीने|किस्त|किस्तें|बार|दिन)",
+    # A full stop may sit between them: "52. हफ्तों तक" (speech to text, 30 Nov retest) made 52 a second instalment.
+    r"^[\s.,।]*(?:hafte|hafton|haftey|week|weeks|mahine|mahino|month|months|kisht|kishte|kishton|installments?|instalments?|"
+    r"baar|din|days?|हफ्ते|हफ़्ते|हफ्तों|हफ़्तों|महीने|महीनों|किस्त|किस्तें|किस्तों|बार|दिन|दिनों)",
     re.IGNORECASE,
 )
 # A number directly followed by these is the amount things are taken out of ("50,000 mein se ..."): the loan

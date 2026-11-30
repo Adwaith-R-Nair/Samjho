@@ -495,3 +495,35 @@ def test_brain_publishes_a_sealed_incomplete_record_when_the_line_drops():
     asyncio.run(brain.abandon("the line dropped"))
     records = [e for e in published if e["type"] == "record"]
     assert records and records[0]["record"]["consent"] == "incomplete"
+
+
+def test_a_reply_cancelled_by_her_speaking_again_is_spoken_with_the_next_one():
+    from pipecat.frames.frames import TTSSpeakFrame
+
+    from app.flow import Session
+    from app.voice import Brain
+
+    async def run_it():
+        brain = Brain(Session(lang="en"), publish=lambda ev: None)
+        pushed = []
+
+        async def capture(frame, direction=None):
+            pushed.append(frame)
+
+        brain.push_frame = capture
+        await brain._emit(brain.session.start())
+        await brain._on_turn("yes")
+        pushed.clear()
+        first = asyncio.ensure_future(brain._on_turn("how much do I pay every week?"))
+        await asyncio.sleep(0)
+        first.cancel()  # what an interruption does when she speaks again at once (30 Nov retest)
+        try:
+            await first
+        except asyncio.CancelledError:
+            pass
+        assert not any(isinstance(f, TTSSpeakFrame) for f in pushed)
+        await brain._on_turn("next")
+        spoken = " ".join(f.text for f in pushed if isinstance(f, TTSSpeakFrame))
+        assert "1,095" in spoken and "your own words" in spoken  # the lost answer, then the teach-back
+
+    asyncio.run(run_it())

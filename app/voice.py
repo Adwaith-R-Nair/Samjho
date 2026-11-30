@@ -232,6 +232,7 @@ class Brain(FrameProcessor):
         self._ending = False
         self._idle_secs = idle_secs
         self._idle_task: asyncio.Task | None = None
+        self._interrupted: list[asyncio.Future] = []  # turns cancelled by her speaking again, replies not yet spoken
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
@@ -285,7 +286,33 @@ class Brain(FrameProcessor):
         self.last_turn_at = time.monotonic()
         logger.info(f"Samjho voice turn {self.turn} [{self.session.state}]: {text!r}")
         # Off the event loop: a question can take up to 3 s (Gemini), audio and the serializer keep flowing.
-        await self._emit(await asyncio.to_thread(self.session.hear, text))
+        # Shielded: when she speaks again at once, the interruption cancels this task, but Session.hear has already
+        # moved on and logged its reply. On the 30 Nov retest "कितने रुपये देना होगा?" was answered in the record and
+        # never spoken. The reply is kept and spoken with the next one.
+        # The interrupted turn finishes first: Session is not safe to use from two threads at once.
+        earlier = await self._take_interrupted()
+        work = asyncio.ensure_future(asyncio.to_thread(self.session.hear, text))
+        try:
+            events = await asyncio.shield(work)
+        except asyncio.CancelledError:
+            self._interrupted.append(work)
+            raise
+        await self._emit(earlier + events)
+
+    async def _take_interrupted(self) -> list[dict]:
+        """The replies of turns an interruption cancelled, in order, once their work is done."""
+        out: list[dict] = []
+        while self._interrupted:
+            try:
+                res = await asyncio.shield(self._interrupted[0])
+            except asyncio.CancelledError:
+                raise  # still queued for the next turn
+            except Exception as exc:
+                logger.warning(f"Samjho could not recover an interrupted reply: {exc}")
+                res = []
+            self._interrupted.pop(0)
+            out += res
+        return out
 
     async def abandon(self, reason: str) -> None:
         """Seal an unfinished session when the call drops; the events still reach the watcher and the replay."""
