@@ -2,8 +2,9 @@
 
 import asyncio
 import time
-from contextlib import aclosing
+from contextlib import aclosing, asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket
 from fastapi.responses import FileResponse
@@ -18,11 +19,9 @@ WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 SESSION_TTL = 30 * 60
 MAX_SESSIONS = 200
 
-app = FastAPI(title="Samjho", docs_url=None, redoc_url=None)
 _sessions: dict[str, tuple[float, Session]] = {}
 
 
-@app.on_event("startup")
 async def _warm_voice() -> None:
     """Load the voice engine in the background as soon as the server starts, when voice is set up.
 
@@ -37,6 +36,15 @@ async def _warm_voice() -> None:
         import app.voice  # noqa: F401
 
     asyncio.get_running_loop().run_in_executor(None, load)
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    await _warm_voice()
+    yield
+
+
+app = FastAPI(title="Samjho", docs_url=None, redoc_url=None, openapi_url=None, lifespan=_lifespan)
 
 
 def _prune() -> None:
@@ -69,9 +77,20 @@ def status() -> dict:
     return result
 
 
+_starts: dict[str, list[float]] = {}
+STARTS_PER_MINUTE = 30  # per address; a script starting hundreds pushed out other people's live sessions
+
+
 @app.post("/api/text/start")
-def text_start(body: StartIn) -> dict:
+def text_start(body: StartIn, request: Request) -> dict:
     _prune()
+    now, ip = time.time(), phone.client_ip(request)
+    recent = [t for t in _starts.get(ip, []) if now - t < 60]
+    if len(recent) >= STARTS_PER_MINUTE or len(_sessions) >= MAX_SESSIONS:
+        raise HTTPException(429, "Too many sessions right now. Please try again in a minute.")
+    _starts[ip] = recent + [now]
+    for stale in [k for k, ts in _starts.items() if all(now - t >= 60 for t in ts)]:
+        del _starts[stale]
     session = Session(lang=body.lang)
     _sessions[session.id] = (time.time(), session)
     return {"session_id": session.id, "events": session.start()}
@@ -90,15 +109,22 @@ def text_say(body: SayIn) -> dict:
 @app.websocket("/ws/browser")
 async def ws_browser(websocket: WebSocket, lang: str = "hi", record: int = 0) -> None:
     """Browser voice: PCM16 16 kHz audio both ways, UI events as JSON. See app/voice.py."""
+    # A page on another site must not open voice sessions here: WebSockets skip CORS, and four idle tabs from
+    # anywhere would lock everyone out of browser voice (code review, 30 Nov).
+    origin, host = websocket.headers.get("origin", ""), websocket.headers.get("host", "")
+    if origin and host and urlparse(origin).netloc != host:
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
-    key = load_settings().sarvam_api_key
+    settings = load_settings()
+    key = settings.sarvam_api_key
     if not key:
         await websocket.send_json({"type": "case", "case": "KEY_NOT_SET", "detail": "SARVAM_API_KEY not set"})
         await websocket.close()
         return
     from app.voice import run_browser_session  # imported here so text mode starts without loading Pipecat
 
-    await run_browser_session(websocket, lang, key, record=record == 1)
+    await run_browser_session(websocket, lang, key, record=record == 1 and settings.recording_enabled)
 
 
 class CallIn(BaseModel):
@@ -119,7 +145,7 @@ async def api_call(body: CallIn, request: Request) -> dict:
             body.lang,
             body.k,
             phone.client_ip(request),
-            body.record,
+            body.record and load_settings().recording_enabled,
         )
     except phone.CallRefused as e:
         raise HTTPException(e.status, e.message) from None
@@ -140,6 +166,9 @@ async def api_call_end(body: EndIn) -> dict:
 @app.websocket("/ws/twilio")
 async def ws_twilio(websocket: WebSocket) -> None:
     """Twilio Media Stream for a call placed by /api/call; rejected without its one-time token."""
+    if not load_settings().phone_ready:  # calls off: never accept a stream (and never load Pipecat for one)
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
     await phone.desk().run_stream(websocket)
 

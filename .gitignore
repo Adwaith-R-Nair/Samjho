@@ -20,8 +20,9 @@ node_modules/
 recordings/
 scratch/
 
-# Consented demo replays are published on purpose (see replays/README.md)
-!replays/**/*.wav
+# Replays hold real people's voices. None is committed by accident: a consented one is added on purpose with
+# `git add -f replays/<id>` (see replays/README.md). A tester's call recorded on 29 Nov must never be published.
+replays/*/
 
 # Design tooling installed locally (Impeccable for Copilot); not part of Samjho
 .github/agents/

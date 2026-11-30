@@ -26,6 +26,9 @@ class Settings:
     public_base_url: str
     judge_token: str
     calls_enabled: bool
+    # Saving demo replays is off unless the operator turns it on: on a public link any visitor could otherwise
+    # tick the box and publish a recording that judges would see as a real test session (code review, 30 Nov).
+    recording_enabled: bool = False
 
     @property
     def voice_ready(self) -> bool:
@@ -61,6 +64,7 @@ class Settings:
             ),
             "text": state(True, ""),
             "replay": state(True, ""),
+            "record": state(self.recording_enabled, "Saving replays is off on this server"),
         }
 
 
@@ -74,4 +78,5 @@ def load_settings() -> Settings:
         public_base_url=_get("PUBLIC_BASE_URL").rstrip("/"),
         judge_token=_get("JUDGE_TOKEN"),
         calls_enabled=_get("CALLS_ENABLED").lower() in {"1", "true", "yes"},
+        recording_enabled=_get("RECORDING_ENABLED").lower() in {"1", "true", "yes"},
     )

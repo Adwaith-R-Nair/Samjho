@@ -6,11 +6,39 @@ records her spoken consent.**
 
 Today that acknowledgement is a thumbprint, an OTP or an "I agree" tap, taken after a field officer reads the Key
 Fact Statement aloud, often to a whole group. RBI's Deputy Governor called this "pseudo consent" on 13 Nov 2026.
-Samjho replaces the tap with proof of understanding: what she said, what the loan says, and what changed after
-Samjho explained it, sealed in a tamper-evident record.
+Samjho replaces the tap with evidence of what she could explain back: what she said, what the loan says, and what
+changed after Samjho explained it, sealed in a tamper-evident record. Code decides every grade and every consent;
+an AI model (Gemini) only answers her unexpected questions, fenced to the loan's own numbers, and never grades.
 
-Built during the Scaler x Wispr Flow "India Runs on Voice" hackathon, Round 2 (27 to 30 Nov 2026), by voice with
-Wispr Flow. Theme: Livelihoods and small business. The loan and the people are synthetic.
+Built during the Scaler x Wispr Flow "India Runs on Voice" hackathon, Round 2 (27 to 30 Nov 2026), entirely by voice
+with Wispr Flow ([how](docs/FLOW_LOG.md)). Theme: Livelihoods and small business. The loan and the people are synthetic.
+
+## Try it in 60 seconds
+
+No `.env`, keys, accounts or tunnels needed.
+
+- **Live:** https://samjho-production.up.railway.app, then **Type instead** (or Talk in the browser).
+- **Local:** `docker compose up --build`, open http://localhost:7860, click **Type instead**. The first build
+  downloads dependencies and takes a few minutes.
+
+Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee 1,000 + insurance 590),
+**Rs 48,410 in hand**, **Rs 1,095 every week** for 52 weeks, **Rs 56,940 in total**.
+
+1. Type `haan`: Samjho explains the loan in four short lines. Ask anything (`monthly kitna dena hai?`).
+2. Type `aage`, then the classic misunderstanding:
+   `pachaas hazaar haath mein aayenge aur har mahine hazaar rupaye bharne hain`.
+   Expect: cash in hand **red** ("you said pachaas hazaar"), instalment **amber**, how often **red**; Samjho
+   re-explains only those, quoting her words.
+3. Answer its questions right (`48410`, `1590`, `1095`, `har hafte`, `56940`): each chip turns green, with praise.
+4. `haan` (alone), `nahi` (nobody asked for money), `haan, main samajh gayi aur sahmat hoon`: the sealed record
+   appears with both scores (right the first time she said it, right after Samjho) and the seal.
+5. Download the record and verify it: `python scripts/verify_record.py samjho-record-<id>.json` prints VALID.
+   Change any value in the file (her first score, say) and it prints TAMPERED.
+
+Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
+`pip install -r requirements.txt pytest`, then `python -m pytest -q` (920 tests) and `python -m eval.run_eval`
+(71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
+boot, on every push (`.github/workflows/ci.yml`).
 
 ## What works today
 
@@ -28,8 +56,7 @@ Wispr Flow. Theme: Livelihoods and small business. The loan and the people are s
 | Runs anywhere | `docker compose up` with no keys shows the main screen; features that need a key say which key is not set | `app/config.py`, CI job `fresh-clone-boot` |
 
 **Live link: https://samjho-production.up.railway.app** (browser voice, typing and the sealed record; phone calls are switched off on the public link so
-nobody can ring numbers on the demo account). Planned and not yet in the "works" list: replays of consented real test
-sessions. See [docs/ROADMAP.md](docs/ROADMAP.md).
+nobody can ring numbers on the demo account). See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 
 ## Numbers we measured
 
@@ -59,11 +86,12 @@ sessions. See [docs/ROADMAP.md](docs/ROADMAP.md).
 docker compose up --build
 ```
 
-Open http://localhost:7860. With no keys, "Type instead" works fully. For voice, copy `.env.example` to `.env`
+Open http://localhost:7860. The first build takes a few minutes. With no keys, "Type instead" works fully. For
+voice, copy `.env.example` to `.env`
 and add `SARVAM_API_KEY` (and optionally `GOOGLE_API_KEY`), then restart. The browser mic works on localhost
 without HTTPS.
 
-Without Docker:
+Without Docker (Python 3.11 or newer):
 
 ```
 python -m venv .venv
@@ -76,12 +104,13 @@ python -m venv .venv
 Real phone calls (optional, needs a paid Twilio account with a US number and India enabled in Voice Geo
 Permissions): set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `MY_PHONE_NUMBER` and
 `CALLS_ENABLED=true` in `.env`; give Twilio a public address with `cloudflared tunnel --url http://localhost:7860`
-and put the printed https URL in `PUBLIC_BASE_URL`; restart. Without an account,
-`python scripts/call_smoke.py --simulate` runs a whole call locally with live Sarvam, faking only the dialler.
+and put the printed https URL in `PUBLIC_BASE_URL`; restart. Without a Twilio account (but with
+`SARVAM_API_KEY`), `python scripts/call_smoke.py --simulate` runs a whole call locally with live Sarvam speech,
+faking only the dialler. Saving consented sessions as demo replays is off unless `RECORDING_ENABLED=true`.
 
-Try this in "Type instead" (Hindi): say `haan`, then `aage`, then the classic miss
-`pachaas hazaar haath mein aayenge aur har mahine hazaar rupaye bharne hain`. Cash in hand and how often turn red,
-the instalment amber, and Samjho re-explains the first one in your own words.
+If something goes wrong: port 7860 in use, pick another (`--port 7861` without Docker, or change the left side of
+`ports` in `docker-compose.yml`); Docker not running, start Docker Desktop first; anything else,
+`docker compose logs app`.
 
 ## How it works
 
@@ -100,8 +129,18 @@ explained to a regulator. Design docs: [PRD](docs/PRD.md), [high-level design](d
 
 ## Honest limits
 
-- Vendors already read loan terms aloud and record a "yes". What Samjho adds is proof of understanding: her own
-  words, numbers checked in code, and only her gaps re-explained. We do not claim to be first at teach-back.
+- Vendors already read loan terms aloud and record a "yes". What Samjho adds is evidence of what she could
+  explain back at that moment: her own words, numbers checked in code, and only her gaps re-explained. We do not
+  claim to be first at teach-back.
+- The seal shows the record was not changed after it was sealed: edit any value and verification fails. It does not
+  prove the transcript is what she said (speech to text can mishear), and anyone who recomputes the whole chain can
+  forge a self-consistent record, so in production the lender stores each seal on its side when it is made.
+- Consent is refused on defined conditions (a condition, a deferral, a coached, tired or unaffordable yes); Samjho
+  does not detect coercion it is not told about. Our testers so far were two friends playing borrowers, not real
+  borrowers.
+- The 171-answer borrower simulator ends with 13 automatic failures; none is a false pass or a wrongly sealed
+  consent (they are safer outcomes than the script expected, and one deliberate re-ask), as
+  `docs/BUILD_LOG.md` explains.
 - In the browser the conversation is half duplex (she cannot interrupt), because a plain WebSocket has no echo
   cancellation and laptop speakers would feed the bot's voice back as hers.
 - One sample loan. A lender would load each borrower's own Key Fact Statement into `app/loan.py`'s shape.

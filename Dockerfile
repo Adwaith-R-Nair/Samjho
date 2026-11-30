@@ -11,7 +11,7 @@ RUN pip install -r requirements.txt
 
 COPY app ./app
 COPY web ./web
-# Consented demo replays ship with the image so the hosted link can play them.
+# Consented demo replays, when one is added on purpose, ship with the image so the hosted link can play it.
 COPY replays ./replays
 
 EXPOSE 7860

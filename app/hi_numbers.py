@@ -312,6 +312,11 @@ def _tokenize(text: str) -> list[_Tok]:
     raw: list[_Tok] = []
     for m in _TOKEN_RE.finditer(normalize(text)):
         s, a, b, g = m.group(), m.start(), m.end(), m.lastgroup
+        if g in ("num", "numk") and len(re.sub(r"\D", "", s)) > 12:
+            # No loan amount has more than 12 digits; a pasted 300-digit string overflowed to infinity and crashed
+            # typing mode with a 500 (code review fuzzer, 30 Nov). It is noise, not a number.
+            raw.append(_Tok("brk", s, a, b))
+            continue
         if g == "numk":
             raw.append(_Tok("numk", s, a, b, float(s[:-1]) * 1000, "d"))
         elif g == "num":

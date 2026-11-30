@@ -43,3 +43,41 @@ def test_status_never_echoes_a_key(monkeypatch):
     body = TestClient(app).get("/api/status").text
     assert "sk_secret_value_123" not in body
     assert '"voice":{"ready":true' in body.replace(" ", "")
+
+
+def test_a_huge_typed_number_is_noise_not_a_crash():
+    # 309 digits overflowed to infinity and returned a 500 in typing mode (code review fuzzer, 30 Nov).
+    c = TestClient(app)
+    sid = c.post("/api/text/start", json={"lang": "en"}).json()["session_id"]
+    c.post("/api/text/say", json={"session_id": sid, "text": "yes"})
+    c.post("/api/text/say", json={"session_id": sid, "text": "next"})
+    r = c.post("/api/text/say", json={"session_id": sid, "text": "9" * 400})
+    assert r.status_code == 200
+
+
+def test_a_voice_socket_from_another_site_is_refused():
+    import pytest
+    from starlette.websockets import WebSocketDisconnect
+
+    with pytest.raises(WebSocketDisconnect):
+        with TestClient(app).websocket_connect("/ws/browser", headers={"origin": "https://evil.example"}) as ws:
+            ws.receive_json()
+
+
+def test_the_phone_stream_is_refused_when_calls_are_off(monkeypatch):
+    import pytest
+    from starlette.websockets import WebSocketDisconnect
+
+    monkeypatch.setenv("CALLS_ENABLED", "false")
+    with pytest.raises(WebSocketDisconnect):
+        with TestClient(app).websocket_connect("/ws/twilio") as ws:
+            ws.receive_json()
+
+
+def test_too_many_typing_starts_from_one_address_are_refused(monkeypatch):
+    from app import main
+
+    monkeypatch.setattr(main, "_starts", {})
+    c = TestClient(app)
+    codes = [c.post("/api/text/start", json={"lang": "hi"}).status_code for _ in range(main.STARTS_PER_MINUTE + 1)]
+    assert codes[-1] == 429 and set(codes[:-1]) == {200}

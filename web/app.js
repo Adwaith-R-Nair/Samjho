@@ -500,6 +500,11 @@ async function loadStatus() {
   });
   // Only an option that is off for want of a key earns this line; Replay off just means no session yet,
   // and its own reason already says so.
+  // The replay box shows only where the server saves replays (RECORDING_ENABLED); never on the public link.
+  const recBox = $("recordConsent")?.closest("label");
+  const canRecord = Boolean(status.record && status.record.ready);
+  if (recBox) recBox.style.display = canRecord ? "" : "none"; // a class may set display, so not [hidden]
+  if (!canRecord && $("recordConsent")) $("recordConsent").checked = false;
   const keyOff = ["voice", "phone"].some((k) => status[k] && !status[k].ready);
   $("keys").textContent = keyOff ? "Some options need API keys and are off here. Typing always works, with no microphone." : "";
   $("keys").hidden = !keyOff;

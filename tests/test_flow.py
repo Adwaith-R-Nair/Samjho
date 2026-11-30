@@ -1413,3 +1413,24 @@ def test_green_means_the_figure_give_or_take_a_rounding(text, fact, status):
 def test_indian_english_ways_of_saying_the_big_amounts(text, fact, said):
     v = grade(text, SAMPLE_LOAN, None)
     assert v[fact].status == "green" and v[fact].said == said  # "nine forty" after "thousand" was read as 56,009
+
+
+def test_a_demand_said_at_the_final_question_is_held_and_consent_asked_again():
+    s = Session(lang="en")
+    to_final_consent(s)
+    out = says(s.hear("officer ne 500 rupaye liye the, chai pani ke liye"))
+    assert s.extra_money_reported is True and any(c["case"] == "HOLD_REVIEW" for c in _cases(s))
+    assert "goes straight to the lender's grievance officer" in out[0]["en"] and s.consent is None
+
+
+def test_a_bug_in_one_turn_asks_her_to_say_it_again_instead_of_crashing(monkeypatch):
+    s = Session(lang="en")
+    s.start()
+
+    def boom(text):
+        raise RuntimeError("simulated bug")
+
+    monkeypatch.setattr(s, "_hear", boom)
+    out = says(s.hear("haan"))
+    assert out[0]["en"] == "Sorry, I did not catch that. Please say it again."
+    assert any(e["kind"] == "error" for e in s.ledger.entries)

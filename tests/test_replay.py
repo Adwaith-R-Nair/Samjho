@@ -191,6 +191,7 @@ def test_phone_call_carries_the_recording_choice(monkeypatch):
         "TWILIO_FROM_NUMBER": "+15550001111",
         "PUBLIC_BASE_URL": "https://demo.example.com",
         "CALLS_ENABLED": "true",
+        "RECORDING_ENABLED": "true",
     }.items():
         monkeypatch.setenv(k, v)
     monkeypatch.delenv("JUDGE_TOKEN", raising=False)
@@ -200,3 +201,14 @@ def test_phone_call_carries_the_recording_choice(monkeypatch):
     r = TestClient(app).post("/api/call", json={"phone": "+919876543210", "consent": True, "record": True})
     assert r.status_code == 200
     assert [p.record for p in desk._pending.values()] == [True]
+
+
+def test_recording_is_off_unless_the_server_turns_it_on(monkeypatch):
+    # On a public link any visitor could tick the box and publish a recording (code review, 30 Nov).
+    from app.config import load_settings
+
+    monkeypatch.delenv("RECORDING_ENABLED", raising=False)
+    assert load_settings().recording_enabled is False
+    assert TestClient(app).get("/api/status").json()["record"]["ready"] is False
+    monkeypatch.setenv("RECORDING_ENABLED", "true")
+    assert TestClient(app).get("/api/status").json()["record"]["ready"] is True

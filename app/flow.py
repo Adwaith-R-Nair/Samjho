@@ -8,6 +8,7 @@ The same Session runs in text mode, in the browser voice channel and on a phone 
 her speech into text for hear() and speaks the "say" events back.
 """
 
+import logging
 import re
 import uuid
 
@@ -434,6 +435,19 @@ class Session:
         return self._flush()
 
     def hear(self, text: str) -> list[dict]:
+        """One turn of hers. A bug must never end her session: she is asked to say it again, and it is logged."""
+        try:
+            return self._hear(text)
+        except Exception:
+            logging.getLogger(__name__).exception("Samjho turn failed; asking her to say it again")
+            self._out = []
+            if self.done:
+                return []
+            self.ledger.append("error", text=(text or "")[:200], state=self.state)
+            self._say(lines.didnt_catch())
+            return self._flush()
+
+    def _hear(self, text: str) -> list[dict]:
         text = (text or "").strip()
         if self.done:
             return []
@@ -456,7 +470,9 @@ class Session:
             self._say(_joined(lines.sure_again(), self._prompt))
             return self._flush()
         listening = self.state in ("explain", "teachback", "check", "alone")
-        if listening and _STRONG_DEMAND.search(text) and not self.extra_money_reported:
+        # At the final question too: a demand said there was taken as an unclear answer (docs audit, 30 Nov).
+        demand_heard = listening or self.state == "final_consent"
+        if demand_heard and _STRONG_DEMAND.search(text) and not self.extra_money_reported:
             # "officer ne 500 rupaye liye, chai pani ke" said during the explanation was dropped (simulator, 30 Nov).
             self._hold("she reported a demand for money or a threat during the call")
             self._say(lines.report_heard())

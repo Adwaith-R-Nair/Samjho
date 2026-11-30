@@ -233,6 +233,7 @@ class Brain(FrameProcessor):
         self._idle_secs = idle_secs
         self._idle_task: asyncio.Task | None = None
         self._interrupted: list[asyncio.Future] = []  # turns cancelled by her speaking again, replies not yet spoken
+        self._work: asyncio.Future | None = None  # the turn being worked out now, finished before a dropped call seals
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
@@ -292,6 +293,7 @@ class Brain(FrameProcessor):
         # The interrupted turn finishes first: Session is not safe to use from two threads at once.
         earlier = await self._take_interrupted()
         work = asyncio.ensure_future(asyncio.to_thread(self.session.hear, text))
+        self._work = work
         try:
             events = await asyncio.shield(work)
         except asyncio.CancelledError:
@@ -317,6 +319,14 @@ class Brain(FrameProcessor):
     async def abandon(self, reason: str) -> None:
         """Seal an unfinished session when the call drops; the events still reach the watcher and the replay."""
         await self._cancel_idle()
+        # A turn still being worked out in its thread finishes first: Session is not safe to use from two threads,
+        # and a late entry after the seal would make the record disagree with it (code review, 30 Nov).
+        for work in [self._work, *self._interrupted]:
+            if work is not None and not work.done():
+                try:
+                    await asyncio.wait_for(asyncio.shield(work), 4)
+                except Exception as exc:
+                    logger.warning(f"Samjho sealed a dropped call while a turn was still running: {exc}")
         for ev in self.session.abandon(reason):
             try:
                 await self.send_event(ev)

@@ -129,7 +129,8 @@ def where_to_pay() -> dict:
 
 
 def recap(loan: Loan) -> dict:
-    """Every ending leaves her the three numbers and where to complain (Gemini and the field review, 30 Nov)."""
+    """Every ending of the final question leaves her the three numbers and where to complain (Gemini and the field
+    review, 30 Nov). A call she stops, or one that drops, ends without it."""
     return L(
         f"याद रखिए: हाथ में {rupees_hi(loan.cash_in_hand)}, हर हफ्ते {rupees_hi(loan.instalment)}, कुल {rupees_hi(loan.total_repayable)}। "
         "कोई भी शिकायत हो तो लेंडर के शिकायत अधिकारी से बात कीजिए, फील्ड अफ़सर से नहीं।",

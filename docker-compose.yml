@@ -15,4 +15,9 @@ services:
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       JUDGE_TOKEN: ${JUDGE_TOKEN:-}
       CALLS_ENABLED: ${CALLS_ENABLED:-false}
+      # Saving demo replays stays off unless you turn it on (never on a public link)
+      RECORDING_ENABLED: ${RECORDING_ENABLED:-false}
+      # Your own numbers: not held to the per-number call limit (see README)
+      MY_PHONE_NUMBER: ${MY_PHONE_NUMBER:-}
+      SUPERVISOR_PHONE_NUMBER: ${SUPERVISOR_PHONE_NUMBER:-}
     restart: unless-stopped

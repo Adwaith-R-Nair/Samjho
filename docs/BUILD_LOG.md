@@ -512,6 +512,20 @@ praise had no score in it and the ending recapped the three numbers. Two bugs, f
 
 Docs: the Flow log now covers 29 and 30 Nov; 156 spoken instructions (about 9,500 words) in all, none typed.
 
+Pre-submission audit (30 Nov): a fresh clone run as a judge would (public, starts with no keys, main screen, 913
+tests and the eval pass, CI's docker boot green on the last 10 pushes, 14,148 lines of our own code); a code and
+security review (no secrets in the code or its history, no path traversal); a docs-against-code audit; a live-site
+check; and a README review by ChatGPT and Gemini. Fixed: any visitor to the public link could save a recording that
+would show as a real test session (saving replays is now off unless RECORDING_ENABLED=true); replay folders are now
+ignored by git and Docker so a tester's voice cannot be committed or shipped by accident; a 300-digit typed number
+crashed typing mode (no amount has more than 12 digits now, and any failed turn asks her to say it again instead
+of ending the session); voice sockets from other sites are refused; the phone stream is refused when calls are
+off; typing starts are rate limited and a full server says busy instead of evicting someone; a dropped call waits
+for the turn in progress before sealing; a demand for money at the final question is held; Docker passes
+MY_PHONE_NUMBER, SUPERVISOR_PHONE_NUMBER and RECORDING_ENABLED; loguru and google-genai are pinned; the startup
+hook uses lifespan; the README gains a 60-second judge walkthrough, a troubleshooting line and honest limits on
+what the seal proves. Tests 920.
+
 Fixes from a judge-style check of the live site (6bad051): the desktop first screen now says what Samjho is, visitors see plain words instead of config names, typing mode no longer jumps the page, and the record card explains its score and badge.
 
 Docs: README and PRD brought up to date with the real-call results (13 calls, 913 tests); a judge agent found them stale.
