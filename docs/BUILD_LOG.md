@@ -407,7 +407,16 @@ From a Hindi retest on the new build (09:40, 30 Nov; 11 turns, replies 1.01 to 1
     "Is there a better loan?" has a fixed answer: compare other lenders' KFS and totals, and saying no costs nothing.
 15. In "बाकी हज़ार में। 48,410 रुपये आएंगे" the bare "हज़ार" (thousand) took the cash-in-hand slot and the 48,410
     after it was ignored. A scale word said alone now gives way to an amount with a number in it.
-Tests 779, utterance eval 71 of 71 with no false passes.
+From friend 2's call in English (09:54, 30 Nov; 8 turns, replies 1.03 to 1.39 s, informed consent):
+16. "I will be taking a loan of fifty thousand and from that there will be deduction of ... I will be getting
+    48410. In hand." was graded 4 of 5: the 50,000 he named as the loan took the cash-in-hand slot, so a right
+    answer was marked wrong and read back to him. English "from that" now marks the amount things are taken out of
+    (like "में से"), and the loan's own amount right after "loan of" is the loan, not her answer. "50,000 in hand"
+    is still red.
+17. "How did the calculation of 56940 come?" got "56,940 is the total you repay", which he had just been told; he
+    had to ask a third time and used up his questions. How the total is made now gets the sum (52 weekly
+    instalments of Rs 1,095) and the extra as interest, about 32.8 percent a year.
+Tests 785, utterance eval 71 of 71 with no false passes.
 
 ### In progress
 - Hosted live link on Railway.

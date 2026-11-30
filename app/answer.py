@@ -108,9 +108,21 @@ def is_repeat_request(text: str) -> bool:
     return bool(_REPEAT.search(text))
 
 
-def fixed_answer(text: str, loan: Loan) -> dict | None:
-    from app.lines import faq, what_is_amount  # fee, insurance, interest, missed payment; one of the loan's amounts
+_HOW_MADE = re.compile(
+    r"how .{0,60}(?:calculat|come|made)|calculation|why .{0,30}(?:more|extra|additional)|"
+    r"kaise (?:bana|bane|aaya|aaye|hua|nikla|calculate)|kahan se aaya|kaha se aaya|hisab|hisaab|"
+    r"कैसे (?:बना|बने|आया|आए|हुआ|निकला)|कहाँ से आया|कहां से आया|हिसाब",
+    re.IGNORECASE,
+)
 
+
+def fixed_answer(text: str, loan: Loan) -> dict | None:
+    from app.lines import faq, how_total_is_made, what_is_amount  # fee, insurance, interest, missed payment; one of the loan's amounts
+
+    # "How did the calculation of 56940 come?" (friend 2, 30 Nov) got "56,940 is the total you repay", which he had
+    # just been told; he had to ask a third time. How the total is made comes before what an amount is.
+    if _HOW_MADE.search(text):
+        return how_total_is_made(loan)
     # "1590 kya hota hai?": a question about one of the loan's own amounts gets what that amount is (29 Nov call).
     if re.search(r"\?|kya|क्या|matlab|मतलब|what", text, re.IGNORECASE):
         for n in parse_numbers(text):

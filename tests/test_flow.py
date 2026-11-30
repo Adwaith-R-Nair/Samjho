@@ -849,3 +849,25 @@ def test_naming_the_loan_in_english_is_not_her_cash_in_hand():
 def test_fifty_thousand_in_hand_is_still_wrong():
     assert grade("mera loan 50,000 ka hai, haath mein 50,000 aayenge", SAMPLE_LOAN, None)["cash_in_hand"].status == "red"
     assert grade("I will get fifty thousand in hand", SAMPLE_LOAN, None)["cash_in_hand"].status == "red"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "How did the How did the calculation of 56940 come?",
+        "That's what I'm asking you. How did the additional six thousand nine hundred and forty come? Like, is it the "
+        "interest rate or what is it? And what is the percentage? Please tell me about that.",
+        "56,940 kaise bana?",
+    ],
+)
+def test_how_the_total_is_made_gets_the_sum_and_the_interest(text):
+    from app.answer import fixed_answer
+
+    a = fixed_answer(text, SAMPLE_LOAN)
+    assert "52 weekly instalments of Rs 1,095" in a["en"] and "32.8 percent" in a["en"]
+
+
+def test_how_much_do_i_get_is_still_the_cash_in_hand():
+    from app.answer import fixed_answer
+
+    assert "48,410 reaches your hand" in fixed_answer("how much do I get in hand?", SAMPLE_LOAN)["en"]

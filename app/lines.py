@@ -309,6 +309,18 @@ def stopped_for_callback() -> dict:
     )
 
 
+def how_total_is_made(loan: Loan) -> dict:
+    extra = loan.total_repayable - loan.sanctioned
+    return L(
+        f"{hindi_words(loan.instalments)} हफ्ते, हर हफ्ते {rupees_hi(loan.instalment)}: कुल {rupees_hi(loan.total_repayable)}। "
+        f"यह लोन के {rupees_hi(loan.sanctioned)} से {rupees_hi(extra)} ज़्यादा है। यह ज़्यादा पैसा ब्याज है, "
+        f"सालाना लगभग {hindi_words(round(loan.apr_percent))} प्रतिशत।",
+        f"{loan.instalments} weekly instalments of {rupees_en(loan.instalment)} make {rupees_en(loan.total_repayable)}. "
+        f"That is {rupees_en(extra)} more than the {rupees_en(loan.sanctioned)} loan; the extra is the interest, "
+        f"about {loan.apr_percent} percent a year.",
+    )
+
+
 def what_is_amount(loan: Loan, value: int) -> dict | None:
     """'1590 kya hota hai?': what one of the loan's own amounts means. None for a number the loan does not have."""
     meaning = {
