@@ -545,5 +545,12 @@ fails closed, and lists End call; the LLD now has `MAX_QUESTIONS = 5`, every con
 (fail-closed consent, the alone check, nudges, a dropped call sealed) and what is next (an SMS recap, a case queue with
 deadlines). Tests 913, utterance eval 71 of 71 with no false passes.
 
+### The demo video (30 Nov)
+The 2 min 51 s demo is on YouTube (unlisted): https://youtu.be/Qfu7QaUBOe0. It shows the two filmed calls with
+the volunteer as they happened, with her consent to publish: the first answer at 3 of 5, the re-explanation, 5 of 5,
+then her spoken consent and the sealed record verified (VALID, then TAMPERED after one edit). The phone number is
+blurred. The consent-gate cards are labelled as test inputs on today's build, not her words. Edited with ffmpeg;
+the narration was recorded by the builder.
+
 ### In progress
 - Consented real test sessions published as replays (the replay feature is ready; a tester's audio stays private).

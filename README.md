@@ -13,6 +13,9 @@ an AI model (Gemini) only answers her unexpected questions, fenced to the loan's
 Built during the Scaler x Wispr Flow "India Runs on Voice" hackathon, Round 2 (27 to 30 Nov 2026), entirely by voice
 with Wispr Flow ([how](docs/FLOW_LOG.md)). Theme: Livelihoods and small business. The loan and the people are synthetic.
 
+**Demo video (2:51):** https://youtu.be/Qfu7QaUBOe0, two real Hindi phone calls with a consenting volunteer, from
+her first answer to her sealed consent.
+
 ## Try it in 60 seconds
 
 No `.env`, keys, accounts or tunnels needed.
