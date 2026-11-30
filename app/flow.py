@@ -182,8 +182,13 @@ _REFUSE = re.compile(
     re.IGNORECASE,
 )
 # She wants time or to ask someone: never a yes, whatever else she says.
+# Asking SOMEONE ELSE first is wanting time; "मैं पूछना चाहता हूँ" (I want to ask) is a question. On the filmed
+# volunteer call (30 Nov) "बस एक और बात मैं पूछना चाहता हूँ... interest rate कितना है?" was taken as deferral and
+# the call ended without her answer.
 _DEFER = re.compile(
-    r"pooch\s*(?:ke|kar|na|ni)|पूछ\s*(?:के|कर)|पूछना|soch\s*(?:ke|kar|na|ne)|सोच\s*(?:के|कर)|सोचना|सोचने|"
+    r"(?:pati|husband|ghar|family|beta|bete|saas|पति|घर|बेटे|बेटा|सास|घरवाल)\S*\s+(?:\S+\s+){0,3}?(?:se\s+|से\s+)?(?:pooch|पूछ)|"
+    r"pooch\s*(?:ke|kar)\s+bata|पूछ\s*(?:के|कर)\s+बता|soch\s*(?:ke|kar)|सोच\s*(?:के|कर)|सोचना\s+(?:है|पड़ेगा)|"
+    r"soch(?:na|ne)\s+(?:hai|padega|ka)|सोचने\s+(?:का|के\s+लिए)|"
     r"baad mein bata|बाद में बता|kal bata|कल बता|(?:time|samay|टाइम|समय)\s+chahiye|(?:टाइम|समय)\s+चाहिए|"
     r"think about|let me think|need time|ask my|talk to my|discuss",
     re.IGNORECASE,

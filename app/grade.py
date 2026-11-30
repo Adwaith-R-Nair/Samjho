@@ -142,12 +142,25 @@ def _gap(loan: Loan, fact: str, value: float) -> float:
 # Between "1000" and "95" in "1000. 95": speech to text sometimes cuts one spoken amount ("ek hazaar
 # pachaanve") at a pause. Only a full stop or space may sit between the parts; a comma is a list.
 _SPLIT_GAP = re.compile(r"^[\s.।]+$")
+# Inside a three-piece amount ("1. 1000 ₹95") a rupee sign may also sit between the parts (filmed call, 30 Nov).
+# Not for two pieces: "1000. ₹590" is usually the fee and the insurance said as a list.
+_SPLIT_GAP_3 = re.compile(r"^[\s.।₹]+$")
 
 
 def _join_split_amounts(text: str, numbers: list[ParsedNumber]) -> list[ParsedNumber]:
     """Rejoin "1000. 95" into 1095: a round thousand (or hundred) then a smaller number after a pause."""
     out: list[ParsedNumber] = []
     for n in numbers:
+        # "56. 1000. 940": speech to text wrote "chhappan hazaar nau sau chaalees" as three pieces, the middle one the
+        # thousand itself (filmed volunteer call, 30 Nov); likewise "1. 1000 ₹95" for 1,095.
+        if len(out) >= 2:
+            a, mid = out[-2], out[-1]
+            if (mid.value == 1000 and mid.raw.strip() == "1000" and 0 < a.value < 1000 and a.value == int(a.value)
+                    and 0 < n.value < 1000 and n.value == int(n.value)
+                    and _SPLIT_GAP_3.match(text[a.end : mid.start] or "x") and _SPLIT_GAP_3.match(text[mid.end : n.start] or "x")):
+                out[-2:] = [ParsedNumber(a.value * 1000 + n.value, text[a.start : n.end], a.start, n.end,
+                                         a.confident and mid.confident and n.confident, ())]
+                continue
         prev = out[-1] if out else None
         if prev is not None and _SPLIT_GAP.match(text[prev.end : n.start] or "x"):
             # "48. thousand four hundred and ten" (English self-test call, 30 Nov): the pause cut "48" off its

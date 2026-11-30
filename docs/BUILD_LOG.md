@@ -526,6 +526,8 @@ MY_PHONE_NUMBER, SUPERVISOR_PHONE_NUMBER and RECORDING_ENABLED; loguru and googl
 hook uses lifespan; the README gains a 60-second judge walkthrough, a troubleshooting line and honest limits on
 what the seal proves. Tests 920.
 
+The filmed volunteer call (30 Nov, 6 min, 3 of 5 on the first answer, 5 of 5 after Samjho) found two gaps. Speech to text wrote "fifty-six thousand nine hundred forty" as "56. 1000. 940" and "one thousand ninety-five" as "1. 1000 ₹95"; three-piece amounts are now joined. And at consent, "मैं पूछना चाहता हूँ... interest rate कितना है?" (I want to ask) was read as wanting time to think, so the call ended as deferred before her answer. Deferral now needs asking someone else (husband, family, home) or wanting time; asking a question is a question. Tests 923, utterance eval 71 of 71 with no false passes.
+
 The value line added to the first screen overlapped the first beat's text at 1536x808 (the builder's full screen): the hint is one short line again, gives way on short screens, and every static file now carries a version tag so browsers fetch the latest.
 
 CI caught one test that passed on the laptop only because its .env turned calls on; it now sets its own settings, and every test starts from no local settings, as CI does.

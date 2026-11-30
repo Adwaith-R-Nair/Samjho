@@ -1434,3 +1434,27 @@ def test_a_bug_in_one_turn_asks_her_to_say_it_again_instead_of_crashing(monkeypa
     out = says(s.hear("haan"))
     assert out[0]["en"] == "Sorry, I did not catch that. Please say it again."
     assert any(e["kind"] == "error" for e in s.ledger.entries)
+
+
+# From the filmed volunteer call (30 Nov, 13:55): the speech to text split amounts into pieces, and "I want to
+# ask" at consent was taken as wanting time to think, so the call ended before her answer.
+def test_amounts_split_by_speech_to_text_are_joined():
+    total = grade("कुल मिलाकर. 56. 1000. 940 क्या?", SAMPLE_LOAN, "total")["total"]
+    inst = grade("कितने रुपये देने होंगे? हर हफ्ते। 1. 1000 ₹95 देना। होगा ना?", SAMPLE_LOAN, "instalment")["instalment"]
+    assert (total.status, total.said) == ("green", 56940.0)
+    assert (inst.status, inst.said) == ("green", 1095.0)
+
+
+def test_wanting_to_ask_a_question_at_consent_is_not_deferral():
+    s = Session(lang="en")
+    to_final_consent(s)
+    s.hear("बस एक और बात मैं पूछना चाहता हूँ 50,000 से 56,940 रुपये कैसे बन गए interest rate कितना है यहाँ?")
+    assert s.consent is None and s.state == "final_consent"
+
+
+def test_asking_the_husband_first_is_still_deferral():
+    for said in ("हाँ ठीक है लेकिन मेरे पति से पूछना पड़ेगा", "ghar pe pooch ke bataungi", "सोच के बताऊँगी"):
+        s = Session(lang="en")
+        to_final_consent(s)
+        s.hear(said)
+        assert s.consent == "deferred", said
