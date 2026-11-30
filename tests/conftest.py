@@ -1,7 +1,24 @@
 import pytest
 
+# Every setting a developer's .env can hold. Tests start from none of them, as CI does (it has no .env), and a test
+# that needs one sets it with monkeypatch. On 30 Nov a test passed on the laptop only because its .env turned calls on.
+_LOCAL_SETTINGS = (
+    "SARVAM_API_KEY",
+    "GOOGLE_API_KEY",
+    "TWILIO_ACCOUNT_SID",
+    "TWILIO_AUTH_TOKEN",
+    "TWILIO_FROM_NUMBER",
+    "PUBLIC_BASE_URL",
+    "CALLS_ENABLED",
+    "RECORDING_ENABLED",
+    "JUDGE_TOKEN",
+    "MY_PHONE_NUMBER",
+    "SUPERVISOR_PHONE_NUMBER",
+)
+
 
 @pytest.fixture(autouse=True)
-def no_network_llm(monkeypatch):
-    """Tests never call Gemini, even if a developer's .env has a key."""
-    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+def like_ci(monkeypatch):
+    """No keys from a developer's .env, and so never a real call to Gemini, Sarvam or Twilio."""
+    for name in _LOCAL_SETTINGS:
+        monkeypatch.delenv(name, raising=False)

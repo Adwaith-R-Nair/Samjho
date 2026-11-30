@@ -526,6 +526,8 @@ MY_PHONE_NUMBER, SUPERVISOR_PHONE_NUMBER and RECORDING_ENABLED; loguru and googl
 hook uses lifespan; the README gains a 60-second judge walkthrough, a troubleshooting line and honest limits on
 what the seal proves. Tests 920.
 
+CI caught one test that passed on the laptop only because its .env turned calls on; it now sets its own settings, and every test starts from no local settings, as CI does.
+
 Fixes from a judge-style check of the live site (6bad051): the desktop first screen now says what Samjho is, visitors see plain words instead of config names, typing mode no longer jumps the page, and the record card explains its score and badge.
 
 Docs: README and PRD brought up to date with the real-call results (13 calls, 913 tests); a judge agent found them stale.

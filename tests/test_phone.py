@@ -275,7 +275,7 @@ def test_expired_token_rejected():
     assert desk.claim("tok", SID) is None
 
 
-def test_twilio_socket_rejects_a_bad_token(fake):
+def test_twilio_socket_rejects_a_bad_token(env, fake):  # calls on: with calls off the socket is refused at once
     _pending(fake.desk)
     client = TestClient(app)
     with client.websocket_connect("/ws/twilio") as ws:
