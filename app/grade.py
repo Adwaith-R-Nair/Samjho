@@ -12,7 +12,7 @@ An LLM may later suggest assignments (app/extract.py), but it never decides gree
 import re
 from dataclasses import dataclass
 
-from app.hi_numbers import ParsedNumber, parse_frequency, parse_numbers
+from app.hi_numbers import ParsedNumber, leading_multiplier, parse_frequency, parse_numbers
 from app.loan import FACTS, TOLERANCE, Loan, truth
 
 CUES = {
@@ -140,6 +140,19 @@ def _join_split_amounts(text: str, numbers: list[ParsedNumber]) -> list[ParsedNu
     for n in numbers:
         prev = out[-1] if out else None
         if prev is not None and _SPLIT_GAP.match(text[prev.end : n.start] or "x"):
+            # "48. thousand four hundred and ten" (English self-test call, 30 Nov): the pause cut "48" off its
+            # "thousand", which then read as 1,410 and was added to the fee as a second deduction.
+            mult = leading_multiplier(n.raw)
+            if mult and 0 < prev.value < mult and prev.value == int(prev.value) and mult <= n.value < 2 * mult:
+                out[-1] = ParsedNumber(
+                    prev.value * mult + (n.value - mult),
+                    text[prev.start : n.end],
+                    prev.start,
+                    n.end,
+                    prev.confident and n.confident,
+                    (),
+                )
+                continue
             unit = 1000 if prev.value >= 1000 and prev.value % 1000 == 0 else 100 if prev.value % 100 == 0 else 0
             if unit and 0 < n.value < unit and n.value == int(n.value):
                 out[-1] = ParsedNumber(

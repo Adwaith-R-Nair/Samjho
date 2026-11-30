@@ -724,3 +724,25 @@ def test_hang_up_and_stop_bothering_me_end_the_call(text):
     to_teachback(s)
     s.hear(text)
     assert s.state == "done"
+
+
+# ---- English self-test call on the builder's own phone (30 Nov) ---------------------------------
+# Speech to text wrote these exact strings.
+_EN_TEACHBACK = (
+    "From the 50000 loan after deductions. Of 1590. I will be getting. 48. thousand four hundred and ten and after "
+    "that for fifty two weeks per week I have to pay one thousand ninety five rupees. Am I right?"
+)
+
+
+def test_a_digit_cut_off_its_thousand_is_one_amount_not_a_second_deduction():
+    v = grade(_EN_TEACHBACK, SAMPLE_LOAN, None)
+    assert v["cash_in_hand"].status == "green" and v["cash_in_hand"].said == 48410
+    assert v["deductions"].status == "green" and v["deductions"].said == 1590  # was red: "1590 + 1,410"
+    assert v["instalment"].status == "green" and v["frequency"].status == "green"
+
+
+def test_a_digit_is_joined_to_a_thousand_only_across_a_pause():
+    v = grade("48, thousand four hundred and ten", SAMPLE_LOAN, None)  # a comma is a list
+    assert all(x.said != 48410 for x in v.values())
+    v = grade("1500. thousand four hundred", SAMPLE_LOAN, None)  # 1500 cannot be the head of a thousand
+    assert all(x.said != 1501400 for x in v.values())

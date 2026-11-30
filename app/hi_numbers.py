@@ -483,6 +483,15 @@ def _analyse(text: str) -> tuple[list[_Tok], list[tuple[ParsedNumber, list[int]]
 # ---------------------------------------------------------------- public API
 
 
+def leading_multiplier(raw: str) -> float | None:
+    """The value of the scale word a number starts with ("thousand four hundred and ten" -> 1000), else None."""
+    words = raw.split()
+    if not words:
+        return None
+    kind, value, _ = _LEX.get(_key(words[0]), ("", 0.0, ""))
+    return value if kind == "mult" else None
+
+
 def parse_numbers(text: str) -> list[ParsedNumber]:
     """All numbers in reading order. Fails closed: unclear words are skipped, never guessed."""
     return [pn for pn, _ in _analyse(text)[1]]
