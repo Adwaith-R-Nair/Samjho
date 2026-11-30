@@ -985,3 +985,120 @@ def test_go_on_is_not_a_request_for_a_longer_plan():
 
     a = fixed_answer("चलो आगे बढ़िए", SAMPLE_LOAN)
     assert a is None or "more weeks" not in a["en"]
+
+
+# ---- consent fails closed (borrower simulator and code audit, 30 Nov) ----------------------------------
+# Every string below is one the simulator or the audit fed through the real Session.
+def _cases(s):
+    return [c for c in s.ledger.entries if c["kind"] == "case"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["हाँ ठीक है लेकिन मेरे पति से पूछना पड़ेगा", "Okay, let me think about it and talk to my husband first",
+     "theek hai, main apne pati se pooch ke bataungi", "मुझे सोचने का टाइम चाहिए"],
+)
+def test_wanting_time_or_family_is_recorded_as_deferred_never_as_consent(text):
+    s = Session(lang="en")
+    to_final_consent(s)
+    s.hear(text)
+    assert s.consent == "deferred" and s.state == "done"
+    assert any(c["case"] == "CALLBACK" for c in _cases(s))
+
+
+def test_agreeing_while_saying_she_cannot_pay_is_held_for_an_affordability_review():
+    s = Session(lang="en")
+    to_final_consent(s)
+    s.hear("सहमत हूँ लेकिन ये किस्त बहुत ज़्यादा है, मैं भर नहीं पाऊँगी")
+    assert s.consent == "deferred"
+    assert any(c["case"] == "AFFORDABILITY_REVIEW" for c in _cases(s))
+
+
+def test_a_coached_yes_asks_for_her_own_words_then_is_not_sealed():
+    s = Session(lang="en")
+    to_final_consent(s)
+    out = says(s.hear("हाँ बोल दो madam, जल्दी करो"))
+    assert "This decision is yours alone" in out[0]["en"] and s.consent is None
+    s.hear("मेरे पति कह रहे हैं हाँ बोल दो, तो हाँ")
+    assert s.consent == "not_given" and any(c["case"] == "CALLBACK" for c in _cases(s))
+
+
+@pytest.mark.parametrize("text", ["चलो छोड़ो जाने दो। सहमत हूँ मैं इससे।", "आप लोग लूटते हो, पर मजबूरी है, हाँ",
+                                  "Yeah sure whatever, just finish it, I'm tired"])
+def test_a_tired_or_forced_yes_hears_that_no_is_fine_and_is_asked_once_more(text):
+    s = Session(lang="en")
+    to_final_consent(s)
+    out = says(s.hear(text))
+    assert "Saying no is completely fine" in out[0]["en"] and s.consent is None
+    s.hear("हाँ, मैं समझ गई और सहमत हूँ")
+    assert s.consent == "given"  # a clear, free yes the second time is sealed
+
+
+def test_the_same_reluctant_yes_twice_is_not_sealed():
+    s = Session(lang="en")
+    to_final_consent(s)
+    s.hear("चलो छोड़ो, सहमत हूँ")
+    s.hear("हाँ सहमत हूँ, पर मजबूरी है")
+    assert s.consent == "not_given"
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["ji nahi, mujhe yeh loan nahi chahiye", "जी नहीं, अभी नहीं", "Yes I understood everything, but I don't want this loan",
+     "haan maine sab samajh liya, par mujhe ye loan nahi lena"],
+)
+def test_a_refusal_wins_over_any_yes_before_it(text):
+    s = Session(lang="en")
+    to_final_consent(s)
+    s.hear(text)
+    assert s.consent == "declined"
+
+
+@pytest.mark.parametrize("text", ["हाँ, कोई बात नहीं, सहमत हूँ", "haan, koi dikkat nahi, main sahmat hoon", "I agree",
+                                  "Yes, I understand and I agree."])
+def test_no_problem_idioms_and_plain_english_agreement_are_consent(text):
+    s = Session(lang="en")
+    to_final_consent(s)
+    s.hear(text)
+    assert s.consent == "given"
+
+
+@pytest.mark.parametrize("text", ["No no, I agree, go ahead and record it", "हाँ... नहीं... मतलब हाँ, सहमत हूँ"])
+def test_a_yes_and_a_no_together_decide_nothing(text):
+    s = Session(lang="en")
+    to_final_consent(s)
+    s.hear(text)
+    assert s.consent is None and s.state == "final_consent"  # asked again, never declined or sealed on a guess
+
+
+@pytest.mark.parametrize("text", ["बोलिए ना हाँ", "haan, koi problem nahi, shuru kijiye", "haan bolo, kya hai?", "Let's start"])
+def test_these_start_the_explanation(text):
+    s = Session(lang="en")
+    s.start()
+    s.hear(text)
+    assert s.state == "explain"
+
+
+@pytest.mark.parametrize("text", ["नहीं अभी नहीं, बाद में बात करते हैं", "अभी टाइम नहीं है, बाद में फ़ोन करना", "I'm busy, call me later"])
+def test_not_now_at_the_start_books_a_later_call(text):
+    s = Session(lang="en")
+    s.start()
+    s.hear(text)
+    assert s.consent == "later" and s.state == "done" and any(c["case"] == "CALLBACK" for c in _cases(s))
+
+
+def test_three_unusable_answers_at_the_consent_end_kindly_instead_of_looping():
+    s = Session(lang="en")
+    to_final_consent(s)
+    for _ in range(3):
+        s.hear("hmm")
+    assert s.state == "done" and s.consent == "not_given"
+    assert any(c["case"] == "CALLBACK" for c in _cases(s))
+
+
+def test_three_unusable_answers_at_the_start_end_kindly():
+    s = Session(lang="en")
+    s.start()
+    for _ in range(3):
+        s.hear("hmm")
+    assert s.state == "done" and s.consent == "not_started"

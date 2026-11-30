@@ -436,6 +436,20 @@ From friend 1's whole call read again, line by line (29 Nov; the audio stays pri
     what a longer plan means: smaller instalments, more interest in total.
 Tests 799, utterance eval 71 of 71 with no false passes.
 
+### Hardening against how people really talk (30 Nov)
+Four reviews ran in parallel: a borrower simulator (171 realistic long, rambling, code-mixed answers fed through the
+real Session, 76 judged failures, 21 critical), a code audit of every pattern and branch (19 confirmed bugs, 10
+critical), a field review against RBI microfinance rules, DPDP and deployment realities, and a critique from ChatGPT
+and Gemini of the anonymised transcripts. The rule taken from all four: when in doubt, never seal.
+1. Consent fails closed. "हाँ ठीक है लेकिन पति से पूछना पड़ेगा" and "let me think" are recorded as deferred with a
+   callback; "सहमत हूँ लेकिन भर नहीं पाऊँगी" opens an AFFORDABILITY_REVIEW and is not sealed; "हाँ बोल दो madam"
+   (someone answering for her) asks for her own words once, then is not sealed; a tired, forced or conditional yes
+   ("चलो छोड़ो, सहमत हूँ", "मजबूरी है, हाँ") hears "saying no is completely fine" once and is not sealed if it comes
+   back the same. "ji nahi" and "haan samajh liya, par nahi lena" are refusals; "koi baat nahi", "no problem" and
+   "I agree" are no longer misread; a yes and a no in one answer decide nothing. "Not now, call later" at the start
+   books a later call. Three unusable answers in a row end kindly with a callback instead of looping.
+   Simulator: 13 of the failures fixed, none newly failing.
+
 ### In progress
 - Hosted live link on Railway.
 - Consented real test sessions (the replay feature is ready for them).

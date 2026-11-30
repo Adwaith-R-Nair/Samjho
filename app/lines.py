@@ -333,6 +333,88 @@ def not_started() -> dict:
     return L("ठीक है, जब आप तैयार हों तब बात करेंगे। नमस्ते।", "All right, we can talk when you are ready. Goodbye.")
 
 
+# ---- consent that fails closed: anything short of a free, clear yes is never sealed -----------------------
+def deferred() -> dict:
+    """'Haan theek hai, lekin pati se poochna padega' or 'let me think': the right answer, recorded as such."""
+    return L(
+        "बिल्कुल, सोचने का समय लेना ठीक है। अभी कोई सहमति दर्ज नहीं हुई। आप घर पर बात कर लीजिए; लेंडर का एक व्यक्ति आपको फिर फ़ोन करेगा। नमस्ते।",
+        "Of course, taking time to think is right. No consent has been recorded. Talk it over at home; a person from the lender will call you again. Goodbye.",
+    )
+
+
+def free_to_say_no() -> dict:
+    """Said once when a yes sounds tired, forced or conditional ('chalo chhodo, sahmat hoon', 'majboori hai, haan')."""
+    return L(
+        "एक बात साफ़ कर लूँ। ना कहना भी बिल्कुल ठीक है, इससे आपका कोई नुकसान नहीं होगा। अगर आप सच में यह लोन चाहती हैं, "
+        "तो बोलिए: हाँ, मैं समझ गई और सहमत हूँ। नहीं तो ना बोलिए, या बोलिए कि अभी सोचना है।",
+        "Let me be clear about one thing. Saying no is completely fine, and it costs you nothing. If you really want this loan, "
+        "say: yes, I understand and I agree. If not, say no, or say you want to think first.",
+    )
+
+
+def not_sure_yet() -> dict:
+    return L(
+        "ठीक है। लगता है अभी आप पूरी तरह राज़ी नहीं हैं, इसलिए मैं सहमति दर्ज नहीं कर रही। लेंडर का एक व्यक्ति आपसे बात करेगा। नमस्ते।",
+        "All right. It sounds like you are not fully sure yet, so I am not recording consent. A person from the lender will talk to you. Goodbye.",
+    )
+
+
+def own_words_consent() -> dict:
+    """'Haan bol do madam', 'mere pati keh rahe hain haan bol do': someone else is answering for her."""
+    return L(
+        "यह फ़ैसला सिर्फ़ आपका है, किसी और के कहने से नहीं। अगर आप ख़ुद यह लोन चाहती हैं, तो अपने शब्दों में बोलिए: "
+        "हाँ, मैं समझ गई और सहमत हूँ। नहीं तो ना बोलिए।",
+        "This decision is yours alone, not anyone else's. If you yourself want this loan, say it in your own words: "
+        "yes, I understand and I agree. If not, say no.",
+    )
+
+
+def coached_exit() -> dict:
+    return L(
+        "ठीक है। लगता है कोई और आपको जवाब बता रहा है, इसलिए मैं अभी सहमति दर्ज नहीं कर रही। लेंडर का एक व्यक्ति आपसे अकेले में बात करेगा। नमस्ते।",
+        "All right. It sounds like someone else is telling you what to say, so I am not recording consent now. "
+        "A person from the lender will talk to you on your own. Goodbye.",
+    )
+
+
+def unclear_exit() -> dict:
+    """After the same question three times with no usable answer: stop kindly instead of asking forever."""
+    return L(
+        "माफ़ कीजिए, आज हमारी बात ठीक से नहीं हो पा रही। मैं यहीं रोकती हूँ; लेंडर का एक व्यक्ति आपको फिर फ़ोन करेगा। अभी कोई सहमति दर्ज नहीं हुई है। नमस्ते।",
+        "Sorry, we cannot hear each other well today. I will stop here; a person from the lender will call you again. "
+        "No consent has been recorded. Goodbye.",
+    )
+
+
+def call_later() -> dict:
+    return L("ठीक है, कोई बात नहीं। हम आपको किसी और समय फ़ोन करेंगे। नमस्ते।", "All right, no problem. We will call you at another time. Goodbye.")
+
+
+_HALF_RULE = (
+    "नियम यह है कि घर की सारी किस्तें मिलाकर घर की कमाई के आधे से ज़्यादा नहीं होनी चाहिए।",
+    "The rule is that all your household's instalments together should not be more than half of its income.",
+)
+
+
+def affordability_heard() -> dict:
+    """'Itna har hafte nahi bhar paungi', '1095 mushkil se bhar paungi': a worry about paying, never a wrong answer."""
+    return L(
+        "यह बहुत ज़रूरी बात है, बताने के लिए शुक्रिया। मैंने लेंडर के लिए लिख लिया है: वे आपकी कमाई और बाकी किस्तें देखकर आपसे बात करेंगे। "
+        + _HALF_RULE[0],
+        "That is very important, thank you for telling me. I have noted it for the lender: they will look at your income "
+        "and other instalments and talk to you. " + _HALF_RULE[1],
+    )
+
+
+def affordability_hold() -> dict:
+    return L(
+        "आपने कहा कि किस्त भरना मुश्किल होगा। यह बहुत ज़रूरी है, इसलिए मैं अभी सहमति दर्ज नहीं कर रही। "
+        "लेंडर का एक व्यक्ति आपकी कमाई देखकर आपसे बात करेगा। " + _HALF_RULE[0] + " नमस्ते।",
+        "You said paying the instalment would be hard. That matters, so I am not recording consent now. "
+        "A person from the lender will look at your income and talk to you. " + _HALF_RULE[1] + " Goodbye.",
+    )
+
+
 def didnt_catch() -> dict:
     return L("माफ़ कीजिए, मैं समझ नहीं पाई। एक बार फिर बोलिए।", "Sorry, I did not catch that. Please say it again.")
 

@@ -166,7 +166,13 @@ the lender), `questions_asked`, `extra_money_reported`, `consent`, `ledger`. `MA
 | `private` | no | to `final_consent` | `say` thanks, `state`, `say` consent question |
 | `private`, `final_consent` | unclear | stay | `say` "did not catch" |
 | `final_consent` | a question or "say it again" | stay | `say` the answer (or noted for the lender), with "I hear you" first if she is upset (`_UPSET`), then `say` the consent question again. Never sealed while she is still asking |
-| `final_consent` | yes / no | to `done` | ledger `consent` (`given` or `declined`, her words), `say` sealed or declined, `record` |
+| `final_consent` | wants time or family ("pooch ke", "let me think"; `_DEFER`) | to `done` | `case` CALLBACK, consent `deferred` |
+| `final_consent` | says she cannot pay (`_AFFORD`, not an "agar/if" question) | to `done` | `case` AFFORDABILITY_REVIEW, consent `deferred` |
+| `final_consent` | a yes someone else is giving (`_COACHED`) | stay once, then `done` | `say` "this decision is yours alone"; the second time `case` CALLBACK, consent `not_given` |
+| `final_consent` | a tired, forced or conditional yes (`_RESIGNED`, `_CONDITION`, `_UPSET`) | stay once, then `done` | `say` "saying no is completely fine"; the same again gives `case` CALLBACK, consent `not_given` |
+| `final_consent` | a free, clear yes / a no ("ji nahi", "nahi chahiye" win over any yes) | to `done` | ledger `consent` (`given` or `declined`, her words), `say` sealed or declined, `record` |
+| `consent`, `private`, `final_consent` | `MAX_UNCLEAR = 3` unusable answers in a row | a kind exit | consent: `not_started` + CALLBACK; private: CALLBACK, on to consent; final: `not_given` + CALLBACK |
+| `consent` | "not now", "busy", "call later" (`_LATER`) | to `done` | consent `later`, `case` CALLBACK |
 | `done` | anything | stay | nothing |
 
 `_next()` walks `FACTS` and acts on the first fact not `green` or `unclear`:

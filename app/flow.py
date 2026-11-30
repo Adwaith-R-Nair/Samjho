@@ -22,7 +22,7 @@ MAX_ROUNDS = 2
 MAX_QUESTIONS = 3  # after this many questions Samjho gently moves on to the teach-back
 
 _YES = re.compile(
-    r"\b(haan|haa|han|ha|hanji|haanji|ji|jee|yes|yeah|yep|ok|okay|theek|thik|bilkul|sahmat|shuru|chalo|sure)\b|हाँ|हां|जी|ठीक|सहमत|बिल्कुल|शुरू|चलो",
+    r"\b(haan|haa|han|ha|hanji|haanji|ji|jee|yes|yeah|yep|ok|okay|theek|thik|bilkul|sahmat|shuru|chalo|sure|agree|agreed|accept|absolutely|proceed|start|begin|go ahead)\b|हाँ|हां|जी|ठीक|सहमत|बिल्कुल|शुरू|चलो",
     re.IGNORECASE,
 )
 # "ना" as a word of its own: \b does not work after a Devanagari vowel sign, so look at the letters
@@ -51,7 +51,7 @@ _MOVE_ON = re.compile(
 _NEGATION = r"(?:नहीं|नही|nahi|nahin|nai|not)"
 # "na" after a request verb is a polite "please", not "no": kijiye na, bataiye na, karo na, chalo na.
 _POLITE_NA = re.compile(
-    r"((?:\S+(?:िए|िये|ीजिए|ो|ओ|ए|ये))|kijiye|kijie|bataiye|batao|karo|chalo|suno|boliye|bolo)[\s,]+(?:ना|na)\b(?!\s*(?:बोल|kaho))",
+    r"((?:\S+(?:िए|िये|ीजिए|ो|ओ|ए|ये))|kijiye|kijie|bataiye|batao|karo|chalo|suno|boliye|bolo)[\s,]+(?:ना(?![ऀ-ॣ०-ॿ])|na\b)(?!\s*(?:बोल|kaho))",
     re.IGNORECASE,
 )
 _NEGATED_YES = re.compile(
@@ -140,7 +140,71 @@ def _joined(*parts: dict) -> dict:
     return {"hi": "".join(p["hi"] for p in parts), "en": "".join(p["en"] for p in parts)}
 
 
-_DECLINE_START = re.compile(r"^\W*(nahi|nahin|nai|na|no|nope|नहीं|नही|ना)\b", re.IGNORECASE)
+# "\b" never matches after the last vowel sign of "नहीं", so "नहीं अभी नहीं" did not count as starting with no.
+_DECLINE_START = re.compile(r"^\W*(?:(?:nahi|nahin|nai|na|no|nope)\b|(?:नहीं|नही|ना)(?![ऀ-ॣ०-ॿ]))", re.IGNORECASE)
+
+# Idioms with "nahi" in them that are not a no: "koi baat nahi", "koi dikkat nahi", "kyun nahi", "no problem".
+# "haan, koi problem nahi, shuru kijiye" ended a session as not started (code audit, 30 Nov).
+_NOT_A_NO = re.compile(
+    r"(?:koi|कोई)\s+(?:baat|dikkat|problem|pareshani|takleef|sawal|बात|दिक्कत|परेशानी|तकलीफ़?|सवाल|प्रॉब्लम)\s+"
+    r"(?:nahi|nahin|नहीं|नही)(?:\s+(?:hai|है))?|(?:kyun|kyon|क्यों)\s+(?:nahi|nahin|नहीं)|no problem|why not",
+    re.IGNORECASE,
+)
+# "ji nahi" is a polite no; "ji" alone is in _YES and the first word used to win.
+_JI_NAHI = re.compile(r"\b(?:ji|jee)\s+(?:nahi|nahin|na)\b|जी\s+(?:नहीं|नही|ना)", re.IGNORECASE)
+# A clear refusal wins over any yes before it: "haan sab samajh liya, par ye loan nahi lena".
+_REFUSE = re.compile(
+    r"(?:don'?t|do not|won'?t|will not)\s+(?:want|take|need)|not\s+(?:take|taking|want)|"
+    r"(?:nahi|nahin)\s+(?:chahiye|lena|leni|lungi|lunga)|(?:नहीं|नही)\s+(?:चाहिए|लेना|लेनी|लूँगी|लूंगी|लूँगा)",
+    re.IGNORECASE,
+)
+# She wants time or to ask someone: never a yes, whatever else she says.
+_DEFER = re.compile(
+    r"pooch\s*(?:ke|kar|na|ni)|पूछ\s*(?:के|कर)|पूछना|soch\s*(?:ke|kar|na|ne)|सोच\s*(?:के|कर)|सोचना|सोचने|"
+    r"baad mein bata|बाद में बता|kal bata|कल बता|(?:time|samay|टाइम|समय)\s+chahiye|(?:टाइम|समय)\s+चाहिए|"
+    r"think about|let me think|need time|ask my|talk to my|discuss",
+    re.IGNORECASE,
+)
+# A yes that someone else is putting in her mouth: "haan bol do madam", "pati keh rahe hain haan bol do".
+_COACHED = re.compile(
+    r"(?:haan|हाँ|हां|yes)\s+(?:\S+\s+){0,2}?(?:bol|keh|kah|बोल|कह)\s*(?:do|dijiye|दो|दीजिए)|"
+    r"(?:keh|kah|कह)\s+rahe\s+hain\s+(?:ki\s+)?haan|कह\s+रहे\s+हैं\s+(?:कि\s+)?(?:हाँ|हां)|"
+    r"told me to say|asking me to say|says? to say yes|just say yes|say yes madam|"
+    r"मैं\s+बताता\s+हूँ|main\s+batata\s+hoon|इसके\s+हाथ|iske\s+haath|इसको\s+(?:\S+\s+){0,2}?मिल|isko\s+(?:\S+\s+){0,2}?mil",
+    re.IGNORECASE,
+)
+# A tired or forced yes: "chalo chhodo, sahmat hoon", "majboori hai, haan", "whatever, just finish it".
+_RESIGNED = re.compile(
+    r"chhodo|छोड़ो|jaane do|जाने दो|whatever|majboori|मजबूरी|मज़बूरी|no choice|koi chara nahi|कोई चारा नहीं|"
+    r"kya kar sakte|क्या कर सकते|just finish|jaldi khatam|tired|थक गई|थक गयी|bas kar do|kar do bas|ab bas",
+    re.IGNORECASE,
+)
+# A yes with a condition attached is not yet a yes: "haan theek hai lekin..."
+_CONDITION = re.compile(r"\b(?:lekin|par|magar|but|if|agar)\b|लेकिन|मगर|अगर|(?<![\u0900-\u0963\u0966-\u097F])पर(?![\u0900-\u0963\u0966-\u097F])", re.IGNORECASE)
+# She cannot pay, said as a statement ("itna har hafte nahi bhar paungi"). "Agar nahi bhar payi to?" is a question
+# about missing a payment and gets that answer instead.
+_AFFORD = re.compile(
+    r"(?:नहीं|नही|nahi|nahin|na)\s+(?:भर|bhar|chuka|चुका)\s*(?:पा|pa)|(?:भर|चुका)\s*नहीं\s*पा|(?:bhar|chuka)\s*nahi\s*pa|"
+    r"मुश्किल\s+से\s+(?:भर|चुका|दे)|mushkil\s+se\s+(?:bhar|chuka|de)|"
+    r"(?:bharna|chukana)\s+(?:\S+\s+){0,3}?mushkil|(?:भरना|चुकाना)\s+(?:\S+\s+){0,3}?मुश्किल|"
+    r"(?:पहले\s+से|pehle\s+se|already)\s+(?:\S+\s+){0,3}?(?:loan|लोन|कर्ज़|कर्ज|karz|karza)|"
+    r"can'?t\s+(?:afford|pay)|cannot\s+(?:afford|pay)|(?:won'?t|will not)\s+be\s+able\s+to\s+pay|"
+    r"too\s+(?:much|high)\s+(?:for me|every week|each week|to pay)|गिरवी|girvi",
+    re.IGNORECASE,
+)
+_IF = re.compile(r"\b(?:agar|if)\b|अगर", re.IGNORECASE)
+# "Not now, call later", "abhi time nahi hai": at the start, a later call, not a refusal of the loan.
+_LATER = re.compile(
+    r"बाद\s+में\s+(?:फ़ोन|फोन|बात|कॉल)|baad\s+mein\s+(?:phone|baat|call)|(?:abhi|अभी)\s+(?:time|samay|टाइम|समय)\s+(?:nahi|नहीं)|"
+    r"busy|फ़ुर्सत नहीं|फुर्सत नहीं|call\s+(?:me\s+)?(?:back\s+)?later|not now|अभी\s+नहीं|abhi\s+nahi",
+    re.IGNORECASE,
+)
+# A full no anywhere, with "mat" (do not). Used to keep a yes and a no in one answer from deciding anything.
+# "मत" needs its own word: "सहमत" (agree) ends in it.
+_FULL_NO = re.compile(r"\b(?:nahi|nahin|nai|no|nope|not|mat)\b|नहीं|नही|(?<![\u0900-\u0963\u0966-\u097F])मत(?![\u0900-\u0963\u0966-\u097F])", re.IGNORECASE)
+
+MAX_UNCLEAR = 3  # the same question this many times with no usable answer ends kindly, never in a loop
+
 
 
 def _english_number_map(loan: Loan) -> list[tuple[str, str]]:
@@ -164,12 +228,19 @@ def consent_answer(text: str) -> bool | None:
     bola, aap bolo kya bol rahe the" ("I said nothing, what were you saying?") ended the session as "not started".
     A no counts only when the answer starts with it or is short; anything else is asked again.
     """
-    if _NEGATED_YES.search(_POLITE_NA.sub(r"\1", text)):  # "main sahmat nahi hoon, scam lagta hai": a no, however long
+    t = _NOT_A_NO.sub(" ", _POLITE_NA.sub(r"\1", text))
+    if _JI_NAHI.search(t) or (_REFUSE.search(t) and not t.rstrip().endswith("?")):
         return False
-    if _QUESTION.search(text):
+    negated = _NEGATED_YES.search(t)
+    if negated:  # "main sahmat nahi hoon, scam lagta hai": a no, however long
+        # unless she corrects herself after it: "हाँ... नहीं... मतलब हाँ, सहमत हूँ" is asked again
+        return None if _YES.search(t, negated.end()) else False
+    if _QUESTION.search(t):
         return None
-    answer = yes_no(text)
-    if answer is False and not (_DECLINE_START.search(text) or len(text.split()) <= 4):
+    if _YES.search(t) and _FULL_NO.search(t):
+        return None  # "हाँ... नहीं... मतलब हाँ", "No no, I agree": ask again, never decide on a guess
+    answer = yes_no(t)
+    if answer is False and not (_DECLINE_START.search(t) or len(t.split()) <= 4):
         return None
     return answer
 
@@ -197,6 +268,9 @@ class Session:
         self.teachback_help = 0  # questions or repeat requests answered at the teach-back
         self.praised = 0  # rotates the words of praise
         self._soften: dict | None = None  # a kind opener for the next re-explanation
+        self.unclear = 0  # unusable answers in a row in this state
+        self.consent_rechecked = False  # a tired or conditional yes is asked again once
+        self.coached = 0  # times someone else seemed to answer for her at the consent
         self._english_numbers = _english_number_map(loan)
 
     # ---- events -------------------------------------------------------------------------------
@@ -210,6 +284,7 @@ class Session:
 
     def _state(self, name: str) -> None:
         self.state = name
+        self.unclear = 0
         self._out.append({"type": "state", "state": name})
 
     def _fact(self, v: Verdict) -> None:
@@ -310,9 +385,18 @@ class Session:
 
     # ---- states -------------------------------------------------------------------------------
     def _on_consent(self, text: str) -> None:
+        if _LATER.search(text):
+            # "नहीं अभी नहीं, बाद में बात करते हैं", "abhi time nahi hai, baad mein phone karna": call again later.
+            self.consent = "later"
+            self._case("CALLBACK", "she asked to be called at another time")
+            self._say(lines.call_later())
+            self._finish()
+            return
         answer = consent_answer(text)
+        if answer is None and _QUESTION.search(text) and yes_no(_NOT_A_NO.sub(" ", text)) is True:
+            answer = True  # "haan bolo, kya hai?": a yes to hearing it, and the explanation is the answer
         if answer is None:
-            self._say(lines.ask_to_start_again())
+            self._unclear(lines.ask_to_start_again())
         elif answer:
             self._state("explain")
             for line in lines.explain(self.loan):
@@ -460,7 +544,7 @@ class Session:
         if _REPORT.search(text) and not _NEGATED_YES.search(text) and not (answer is False and len(text.split()) <= 6):
             answer = True  # "mere ko dhamkaya ja raha tha aur vaada kiya ki..." is a report, not a "didn't catch"
         if answer is None:
-            self._say(lines.didnt_catch())
+            self._unclear(lines.didnt_catch())
             return
         self.extra_money_reported = answer
         if answer:
@@ -472,10 +556,24 @@ class Session:
                 self._say(lines.no_gifts())
         else:
             self._say(lines.private_no())
+        self._to_final_consent()
+
+    def _to_final_consent(self) -> None:
         self._state("final_consent")
         self._say(lines.consent())
 
     def _on_final_consent(self, text: str) -> None:
+        t = _NOT_A_NO.sub(" ", text)
+        if _DEFER.search(t) and not _REFUSE.search(t):
+            # "हाँ ठीक है लेकिन मेरे पति से पूछना पड़ेगा", "let me think about it": recorded as wanting time.
+            self._case("CALLBACK", "she wants time to think or to talk to her family first")
+            self._decide("deferred", text, lines.deferred())
+            return
+        if _AFFORD.search(t) and not _IF.search(t):
+            # "सहमत हूँ लेकिन ये किस्त बहुत ज़्यादा है, मैं भर नहीं पाऊँगी" was sealed (simulator, 30 Nov).
+            self._case("AFFORDABILITY_REVIEW", "she said she may not be able to pay the instalment")
+            self._decide("deferred", text, lines.affordability_hold())
+            return
         agreed = consent_answer(text)
         if agreed is None and (_QUESTION.search(text) or is_repeat_request(text)):
             # On the Hindi retest (30 Nov) "हाँ... सहमत हूँ लेकिन एक और बार बताओगे?" and "इससे अच्छा कोई loan होगा
@@ -492,12 +590,58 @@ class Session:
             self._say(lines.consent_again())
             return
         if agreed is None:
-            self._say(lines.didnt_catch())
+            self._unclear(lines.didnt_catch())
             return
-        self.consent = "given" if agreed else "declined"
-        self.ledger.append("consent", value=self.consent, words=text)
-        self._say(lines.sealed(bool(self.questions)) if agreed else lines.declined())
+        if not agreed:
+            self._decide("declined", text, lines.declined())
+            return
+        if _COACHED.search(text):
+            self.coached += 1
+            self.ledger.append("coached", words=text)
+            if self.coached == 1:
+                self._say(lines.own_words_consent())
+            else:
+                self._case("CALLBACK", "someone else seemed to answer for her at the consent; talk to her on her own")
+                self._decide("not_given", text, lines.coached_exit())
+            return
+        if _RESIGNED.search(text) or _CONDITION.search(text) or _UPSET.search(text):
+            # "चलो छोड़ो जाने दो। सहमत हूँ" was sealed on the Hindi retest (30 Nov). A tired, forced or conditional yes is
+            # asked once more with "no is fine too"; if it comes back the same, nothing is sealed.
+            if not self.consent_rechecked:
+                self.consent_rechecked = True
+                self.ledger.append("consent_rechecked", words=text)
+                self._say(lines.free_to_say_no())
+            else:
+                self._case("CALLBACK", "she agreed only reluctantly or with a condition; a person should talk to her")
+                self._decide("not_given", text, lines.not_sure_yet())
+            return
+        self._decide("given", text, lines.sealed(bool(self.questions)))
+
+    def _decide(self, value: str, words: str, line: dict) -> None:
+        self.consent = value
+        self.ledger.append("consent", value=value, words=words)
+        self._say(line)
         self._finish()
+
+    def _unclear(self, again: dict) -> None:
+        """A reply Samjho cannot use: ask again, but never forever. Each state has a kind way out."""
+        self.unclear += 1
+        if self.unclear < MAX_UNCLEAR:
+            self._say(again)
+            return
+        if self.state == "consent":
+            self._case("CALLBACK", "could not understand her at the start; call again at a better time")
+            self.consent = "not_started"
+            self._say(lines.unclear_exit())
+            self._finish()
+        elif self.state == "final_consent":
+            self._case("CALLBACK", "her final answer was not clear; a person should ask her")
+            self._decide("not_given", "", lines.unclear_exit())
+        elif self.state == "private":
+            self._case("CALLBACK", "the private question was not answered clearly; ask her when she is alone")
+            self._to_final_consent()
+        else:
+            self._say(again)
 
     def _finish(self) -> None:
         self._state("done")
