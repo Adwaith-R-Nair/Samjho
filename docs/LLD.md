@@ -44,9 +44,9 @@ Gap is relative: `gap = |said - truth| / truth`. `TOLERANCE[fact] = (green_max, 
 | Fact | True value | Green if gap <= | Amber if gap <= | Otherwise | Worked examples |
 |---|---|---|---|---|---|
 | cash_in_hand | 48,410 | 1% | 3% | red | 48,000 green; 47,000 (2.9% short) amber "almost"; 50,000 is 3.3% off: red. "pachaas hazaar" is flagged (pachaas/pachpan), but 55,000 is also red, so it stays red |
-| deductions | 1,590 | 10% | 40% | red | 1,590 green; 1,000 or 590 said alone: amber "named only one deduction" |
-| instalment | 1,095 | 5% | 12% | red | 1,100 ("gyarah sau") green; 1,000 amber |
-| total | 56,940 | 3% | 8% | red | "pachaas hazaar" for the total: 50,000 is red but 55,000 is amber, so it is asked again (amber "unclear word, confirm") |
+| deductions | 1,590 | 2% | 40% | red | 1,590 and 1,600 green; 1,500 amber; 1,000 or 590 said alone: amber "named only one deduction" |
+| instalment | 1,095 | 1% | 12% | red | 1,100 ("gyarah sau") green; 1,052 (misheard on a real call, once green) and 1,000 amber |
+| total | 56,940 | 1% | 8% | red | "pachaas hazaar" for the total: 50,000 is red but 55,000 is amber, so it is asked again (amber "unclear word, confirm") |
 | frequency | weekly | exact match | n/a | red | "har mahine" (monthly) red |
 
 Before the bands: a self-correction ("नहीं नहीं", "no wait", "matlab", "galat") makes the later value her answer; a number she negates ("48,410 nahi") or echoes from Samjho ("aapne bola ...") is dropped; two amounts for one fact that would grade differently, with no correction between them, are amber "said two different amounts" (`_grades_apart`). The schedule is read from what she says after her last correction.

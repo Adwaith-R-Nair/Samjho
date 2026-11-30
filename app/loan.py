@@ -58,9 +58,11 @@ FACTS = ("cash_in_hand", "deductions", "instalment", "frequency", "total")
 TOLERANCE = {
     # 50,000 for 48,410 is 3.3% off: the classic miss, red. 47,000 (2.9% short) was green; now it is "almost".
     "cash_in_hand": (0.01, 0.03),
-    "deductions": (0.10, 0.40),
-    "instalment": (0.05, 0.12),  # "gyarah sau" (1,100) is green; "hazaar" (1,000) is amber
-    "total": (0.03, 0.08),
+    # Tightened after the 30 Nov retest graded "1052" green for 1,095. Green now means the figure, give or take a
+    # rounding: "gyarah sau" (1,100), "1,600", "57 hazaar" pass; 1,052, 1,500 and 56,000 are "almost" and asked again.
+    "deductions": (0.02, 0.40),
+    "instalment": (0.01, 0.12),  # "hazaar" (1,000) is amber
+    "total": (0.01, 0.08),
 }
 
 

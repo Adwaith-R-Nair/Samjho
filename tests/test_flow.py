@@ -298,7 +298,7 @@ def test_a_small_number_before_a_round_one_is_not_joined():
 def test_one_number_answers_the_question_even_with_a_loose_word():
     # Asked for the total, he said "56,000 kisht": closer to the total than to an instalment.
     v = grade("56,000 किस्त।", SAMPLE_LOAN, "total")
-    assert v["total"].status == "green" and v["total"].said == 56000
+    assert v["total"].said == 56000 and v["total"].status == "amber"  # 1.7% short: "almost" since 30 Nov tightening
     # But a number that fits the cued fact still goes there.
     assert grade("हर किस्त 1095", SAMPLE_LOAN, "total")["instalment"].status == "green"
 
@@ -1393,3 +1393,23 @@ def test_a_count_of_weeks_after_a_full_stop_is_not_an_amount():
     t = "साल भर यानी कि 52. हफ्तों तक मुझे लगभग. 1095 रुपये देखना देना वापस देना होगा। सही है ना?"
     v = grade(t, SAMPLE_LOAN, "instalment")
     assert v["instalment"].status == "green" and v["instalment"].said == 1095  # was amber "52" (30 Nov retest)
+
+
+@pytest.mark.parametrize(
+    "text, fact, status",
+    [("1052", "instalment", "amber"), ("gyarah sau", "instalment", "green"), ("1100", "instalment", "green"),
+     ("1500", "deductions", "amber"), ("1600", "deductions", "green"), ("56,000", "total", "amber"),
+     ("57 hazaar", "total", "green")],
+)
+def test_green_means_the_figure_give_or_take_a_rounding(text, fact, status):
+    assert grade(text, SAMPLE_LOAN, fact)[fact].status == status  # "1052" was green for 1,095 on the 30 Nov retest
+
+
+@pytest.mark.parametrize(
+    "text, fact, said",
+    [("hand में forty eight four ten", "cash_in_hand", 48410), ("total fifty-six thousand nine forty", "total", 56940),
+     ("total fifty six nine forty", "total", 56940)],
+)
+def test_indian_english_ways_of_saying_the_big_amounts(text, fact, said):
+    v = grade(text, SAMPLE_LOAN, None)
+    assert v[fact].status == "green" and v[fact].said == said  # "nine forty" after "thousand" was read as 56,009

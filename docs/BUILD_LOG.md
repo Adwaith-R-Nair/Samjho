@@ -502,6 +502,13 @@ praise had no score in it and the ending recapped the three numbers. Two bugs, f
 7. "52. हफ्तों तक... 1095" graded the instalment amber as "52": the full stop and the plural "हफ्तों" hid that 52
    counts weeks. Tests 903.
 
+8. Green now means the figure, give or take a rounding: the instalment and total bands went from 5% and 3% to 1%,
+   and deductions from 10% to 2%, after "1052" passed as 1,095 on the retest. "gyarah sau", "1,600" and "57 hazaar"
+   still pass; 1,052, 1,500 and 56,000 are "almost" and asked again. Tightening exposed a lucky pass ("fifty-six
+   thousand nine forty" read as 56,009), so Indian-English amounts are read: "forty eight four ten" (48,410),
+   "fifty six nine forty" and "...thousand nine forty" (56,940). Simulator: 69 automatic failures at the start of the
+   day, 13 now, each read and explained. Tests 913, utterance eval 71 of 71 with no false passes.
+
 ### In progress
 - Hosted live link on Railway.
 - Consented real test sessions (the replay feature is ready for them).

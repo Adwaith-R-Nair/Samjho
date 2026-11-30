@@ -214,7 +214,36 @@ _EN_PAIR = re.compile(
 )
 
 
+# "forty eight four ten" (48,410), "fifty six nine forty" (56,940): thousands, then a hundreds digit, then the rest.
+_EN_THOUSANDS_RUN = re.compile(
+    rf"\b({_TT})(?:[\s-]({_ONES_ALT}))?\s+({_ONES_ALT})\s+({_TT})(?:[\s-]({_ONES_ALT}))?\b(?!\s+(?:hundred|thousand|lakh|crore))",
+    re.IGNORECASE,
+)
+# "fifty-six thousand nine forty": the hundreds said as "nine forty" after "thousand" (parsed as 56,009 before).
+_EN_AFTER_THOUSAND = re.compile(
+    rf"\b(thousand|hazaar|hazar|हज़ार|हजार)\s+({_ONES_ALT})\s+({_TT})(?:[\s-]({_ONES_ALT}))?\b", re.IGNORECASE
+)
+
+
 def _pairs_to_digits(text: str) -> str:
+    def run(m: re.Match) -> str:
+        head = _EN_TEENS_TENS[m.group(1).lower()] + (_EN_ONES[m.group(2).lower()] if m.group(2) else 0)
+        tail = _EN_TEENS_TENS[m.group(4).lower()] + (_EN_ONES[m.group(5).lower()] if m.group(5) else 0)
+        if m.group(2) and head < 20 or m.group(5) and tail < 20:
+            return m.group(0)
+        return str(head * 1000 + _EN_ONES[m.group(3).lower()] * 100 + tail)
+
+    def after_thousand(m: re.Match) -> str:
+        tail = _EN_TEENS_TENS[m.group(3).lower()] + (_EN_ONES[m.group(4).lower()] if m.group(4) else 0)
+        if m.group(4) and tail < 20:
+            return m.group(0)
+        return f"{m.group(1)} {_EN_ONES[m.group(2).lower()] * 100 + tail}"
+
+    text = _EN_AFTER_THOUSAND.sub(after_thousand, _EN_THOUSANDS_RUN.sub(run, text))
+    return _pairs_only(text)
+
+
+def _pairs_only(text: str) -> str:
     def value(tens: str, ones: str | None) -> int | None:
         v = _EN_TEENS_TENS[tens.lower()]
         if ones:
