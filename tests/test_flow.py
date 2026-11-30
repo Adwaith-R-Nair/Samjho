@@ -775,3 +775,22 @@ def test_a_nudge_asks_for_what_the_step_needs_and_is_in_the_record():
     sealed = Session()
     sealed.state = "done"
     assert sealed.nudge() == []
+
+
+# ---- Hindi retest on the new build (30 Nov) ------------------------------------------------------
+_HI_RETEST = (
+    "ठीक है, मैं बताता हूँ। 50,000 के loan में से 1,590 रुपये 20 और बाकी इसके कटने के बाद। बाकी हज़ार में। "
+    "48,410 रुपये आएंगे। और हर हर हफ्ते. 1 साल यानी कि. 52. हफ्तों के लिए। मुझे. कितना देना है? "
+    "मुझे लगता है कि 1095 रुपये। हर हफ्ते देना है। सही है ना?"
+)
+
+
+def test_a_bare_thousand_gives_way_to_the_amount_she_says_next():
+    v = grade(_HI_RETEST, SAMPLE_LOAN, None)
+    assert v["cash_in_hand"].status == "green" and v["cash_in_hand"].said == 48410  # was "हज़ार", 1,000
+    assert v["deductions"].status == "green" and v["instalment"].status == "green"
+
+
+def test_a_bare_thousand_alone_is_still_heard():
+    v = grade("हाथ में हज़ार आएंगे", SAMPLE_LOAN, None)
+    assert v["cash_in_hand"].said == 1000 and v["cash_in_hand"].status == "red"

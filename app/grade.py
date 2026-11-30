@@ -163,6 +163,11 @@ def _join_split_amounts(text: str, numbers: list[ParsedNumber]) -> list[ParsedNu
     return out
 
 
+def _bare_scale(raw: str) -> bool:
+    """'हज़ार' or 'thousand' said alone, with no number in front of it."""
+    return len(raw.split()) == 1 and leading_multiplier(raw) is not None
+
+
 def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Evidence]:
     """Map her words to facts. `target` is the fact Samjho just asked about, if any."""
     found: dict[str, Evidence] = {}
@@ -192,8 +197,13 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
         # Keep the first thing she said about a fact, unless that was only a guess by size and this one has
         # her own cue word: in "50,000 mein se 1590 kam, baaki 48410 haath mein" the 50,000 is the loan, and
         # 48,410 "haath mein" is her answer (second real call, 28 Nov).
-        if cue in found and not (found[cue].guessed and not guessed):
-            continue
+        # A scale word on its own is weak too: in "बाकी हज़ार में। 48,410 रुपये आएंगे" (Hindi retest, 30 Nov) the
+        # bare "हज़ार" took the cash-in-hand slot and her 48,410 right after it was ignored.
+        if cue in found:
+            old = found[cue]
+            weaker = (old.guessed and not guessed) or (_bare_scale(old.quote) and not _bare_scale(n.raw))
+            if not weaker:
+                continue
         found[cue] = Evidence(cue, n.value, n.raw, n.confident, n.alternatives, guessed)
 
     if deduction_parts:
