@@ -287,6 +287,15 @@ class Brain(FrameProcessor):
         # Off the event loop: a question can take up to 3 s (Gemini), audio and the serializer keep flowing.
         await self._emit(await asyncio.to_thread(self.session.hear, text))
 
+    async def abandon(self, reason: str) -> None:
+        """Seal an unfinished session when the call drops; the events still reach the watcher and the replay."""
+        await self._cancel_idle()
+        for ev in self.session.abandon(reason):
+            try:
+                await self.send_event(ev)
+            except Exception as exc:  # the socket may already be gone; the record must not crash the hang-up
+                logger.warning(f"Samjho could not send the abandoned record: {exc}")
+
     async def send_event(self, ev: dict) -> None:
         if self.recorder is not None:
             self.recorder.event(ev)
@@ -419,10 +428,12 @@ def build_worker(
 
     @transport.event_handler("on_client_disconnected")
     async def on_disconnected(_transport, _ws) -> None:
+        await brain.abandon("the line dropped")
         await worker.cancel(reason="client disconnected")
 
     @transport.event_handler("on_session_timeout")
     async def on_timeout(_transport, _ws) -> None:
+        await brain.abandon("the time limit was reached")
         await worker.cancel(reason="session timeout")
 
     return worker, brain

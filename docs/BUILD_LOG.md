@@ -450,6 +450,13 @@ and Gemini of the anonymised transcripts. The rule taken from all four: when in 
    books a later call. Three unusable answers in a row end kindly with a callback instead of looping.
    Simulator: 13 of the failures fixed, none newly failing.
 
+2. Only a request aimed at Samjho ends the call. Asides to family ("बेटा परेशान मत करो, मम्मी फ़ोन पर है"), negations
+   ("Don't hang up", "समय बर्बाद नहीं करना चाहती, जल्दी बताइए"), "मुझे किसी और से बात नहीं करनी, आप ही बताइए" and
+   her own goodbye after a clear yes no longer end it; "I want to talk to someone from the bank", "किसी इंसान से बात
+   करनी है", "बस करो" and "call me later" now do. A dropped or timed-out call is sealed as incomplete with a
+   callback, so a report made before the drop is kept. The record card names every fail-closed outcome
+   (deferred, not sealed, call later, call dropped) and the affordability review. Simulator: 22 fixed in total.
+
 ### In progress
 - Hosted live link on Railway.
 - Consented real test sessions (the replay feature is ready for them).

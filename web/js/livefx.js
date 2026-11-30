@@ -380,7 +380,7 @@
     const run = ++sealRun;
     $("scBefore").textContent = record.right_first_answer ?? 0;
     $("scAfter").textContent = record.right_after_samjho ?? 0;
-    $("scLabel").textContent = sealed ? "Sealed" : record.consent === "not_started" ? "Not started" : "Not agreed";
+    $("scLabel").textContent = sealed ? "Sealed" : record.consent === "not_started" || record.consent === "later" ? "Not started" : record.consent === "incomplete" ? "Call dropped" : "Not agreed";
     $("sealCenter").classList.toggle("is-open", !sealed);
     // The two scores sit inside the sealed ring; without a seal the centre is only a plain label (the card has them).
     $("sealCenter").querySelectorAll(".sc-row").forEach((r) => (r.hidden = !sealed));

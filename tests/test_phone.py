@@ -478,3 +478,20 @@ def test_only_the_phone_nudges():
     _, phone = build_worker(ws, Session(), PHONE, ser, "sk_test", publish=lambda ev: None)
     _, browser = build_worker(ws, Session(), BROWSER, BrowserSerializer(), "sk_test")
     assert phone._idle_secs == IDLE_NUDGE_SECS and browser._idle_secs is None  # push-to-talk silence is normal
+
+
+def test_brain_publishes_a_sealed_incomplete_record_when_the_line_drops():
+    from app.flow import Session
+    from app.voice import Brain
+
+    published = []
+    brain = Brain(Session(lang="en"), publish=published.append)
+
+    async def capture(frame, direction=None):
+        pass
+
+    brain.push_frame = capture
+    asyncio.run(brain._emit(brain.session.start()))
+    asyncio.run(brain.abandon("the line dropped"))
+    records = [e for e in published if e["type"] == "record"]
+    assert records and records[0]["record"]["consent"] == "incomplete"

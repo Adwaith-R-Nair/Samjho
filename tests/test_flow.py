@@ -1102,3 +1102,47 @@ def test_three_unusable_answers_at_the_start_end_kindly():
     for _ in range(3):
         s.hear("hmm")
     assert s.state == "done" and s.consent == "not_started"
+
+
+# ---- only a request aimed at Samjho ends the call (simulator and code audit, 30 Nov) ------------------
+@pytest.mark.parametrize(
+    "text",
+    ["बेटा परेशान मत करो, मम्मी फ़ोन पर बात कर रही है", "Don't hang up, I'm just getting my glasses",
+     "मैं समय बर्बाद नहीं करना चाहती, जल्दी बताइए", "टीवी बंद करो बेटा", "पति कह रहे हैं फोन रख दो, पर मुझे सुनना है",
+     "मुझे किसी और से बात नहीं करनी, आप ही बताइए", "aap toh asli insaan lagti ho", "Am I talking to a real person?"],
+)
+def test_asides_negations_and_questions_do_not_end_the_call(text):
+    s = Session(lang="en")
+    to_teachback(s)
+    s.hear(text)
+    assert s.state != "done" and s.consent is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["I want to talk to someone from the bank", "मुझे किसी इंसान से बात करनी है", "बस करो, मुझे कुछ नहीं समझना",
+     "Stop, I am busy, call me later"],
+)
+def test_real_requests_to_stop_or_for_a_person_end_politely(text):
+    s = Session(lang="en")
+    to_teachback(s)
+    s.hear(text)
+    assert s.state == "done" and s.consent == "stopped"
+
+
+def test_a_clear_yes_with_her_own_goodbye_is_consent_not_a_stop():
+    s = Session(lang="en")
+    to_final_consent(s)
+    s.hear("haan main samajh gayi aur sahmat hoon, ab phone rakhti hoon")
+    assert s.consent == "given"
+
+
+def test_a_dropped_call_is_sealed_as_incomplete_with_a_callback():
+    s = Session(lang="en")
+    to_teachback(s)
+    events = s.abandon("the line dropped")
+    record = [e for e in events if e["type"] == "record"][0]["record"]
+    assert s.consent == "incomplete" and record["consent"] == "incomplete"
+    assert any(e["type"] == "case" and e["case"] == "CALLBACK" for e in events)
+    assert verify(record["entries"], record["seal_sha256"])
+    assert s.abandon("again") == []  # once sealed, nothing more

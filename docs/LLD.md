@@ -173,6 +173,8 @@ the lender), `questions_asked`, `extra_money_reported`, `consent`, `ledger`. `MA
 | `final_consent` | a free, clear yes / a no ("ji nahi", "nahi chahiye" win over any yes) | to `done` | ledger `consent` (`given` or `declined`, her words), `say` sealed or declined, `record` |
 | `consent`, `private`, `final_consent` | `MAX_UNCLEAR = 3` unusable answers in a row | a kind exit | consent: `not_started` + CALLBACK; private: CALLBACK, on to consent; final: `not_given` + CALLBACK |
 | `consent` | "not now", "busy", "call later" (`_LATER`) | to `done` | consent `later`, `case` CALLBACK |
+| any but `consent` | a stop aimed at Samjho (`_STOP_ASK`), unless she also asks to go on (`_KEEP_GOING`) or, at `final_consent`, gives a clear answer | to `done` | consent `stopped`, `case` CALLBACK |
+| any | `Session.abandon(reason)` when the line drops or times out (`Brain.abandon`) | to `done` | ledger `abandoned`, `case` CALLBACK, consent `incomplete`, `record` |
 | `done` | anything | stay | nothing |
 
 `_next()` walks `FACTS` and acts on the first fact not `green` or `unclear`:

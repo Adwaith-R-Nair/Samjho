@@ -94,15 +94,35 @@ _ENGLISH_ASK = re.compile(
 
 # She wants to stop: "aap yahan kyon aaya hai? mere samay barbaad karne ke liye? ab jaiye... main ab lender aadmi ke
 # saath baat karunga" (friend's call, 29 Nov). Samjho went on quizzing her; now it apologises, stops and books a person.
+# Only a request aimed at Samjho stops the call. The first version ended calls on "बेटा परेशान मत करो, मम्मी फ़ोन पर
+# बात कर रही है" (said to her son), "Don't hang up, I'm getting my glasses", "मुझे किसी और से बात नहीं करनी, आप ही
+# बताइए" and "...ab phone rakhti hoon" after a clear yes (simulator and code audit, 30 Nov).
 _STOP_ASK = re.compile(
-    r"(?:अब|आप)\s+(?:ना\s+)?जाइए|ab (?:na )?jaiye|aap (?:na )?jaiye|समय\s+बर्बाद|time\s+(?:waste|barbaad)|samay\s+barbaad|"
-    r"बात\s+नहीं\s+कर(?:नी|ना)|baat\s+nahi\s+kar(?:ni|na)|फ़ोन\s+रख|फोन\s+रख|phone\s+rakh|बंद\s+करो|band\s+karo|"
-    r"(?:लेंडर|lender)\S*\s+(?:\S+\s+){0,3}?(?:बात\s+करूँग|baat\s+karung)|"
-    # "ek asli insaan ko bhejiye mere paas... na ki ek robot" (second round, 30 Nov): asking for a person
-    r"इंसान\s+(?:को\s+)?(?:भेज|ला)|असली\s+इंसान|insaan\s+(?:ko\s+)?(?:bhej|la)|asli\s+insaan|real\s+(?:person|human)|"
-    r"(?:talk|speak)\s+to\s+(?:a\s+)?(?:person|human)|"
+    r"(?:अब|आप)\s+(?:ना\s+)?जाइए|ab (?:na )?jaiye|aap (?:na )?jaiye|"
+    r"(?:समय\s+बर्बाद|time\s+(?:waste|barbaad)|samay\s+barbaad)(?!\s+(?:\S+\s+)?(?:nahi|nahin|mat|नहीं|मत))|"
+    # "baat nahi karni" only when it is about Samjho
+    r"(?:आपसे|आप\s+से|aapse|aap\s+se|अब|ab|robot|machine|मशीन)\s+(?:\S+\s+){0,2}?(?:बात\s+नहीं\s+कर(?:नी|ना)|baat\s+nahi\s+kar(?:ni|na))|"
+    # imperative only: "phone rakhiye", not her own "phone rakhti hoon" or "phone mat rakhiye"
+    r"(?:फ़ोन|फोन|phone)\s+(?:रखिए|रखो|रख\s+दीजिए|रख\s+दो|rakhiye|rakho|rakh\s+do|rakh\s+dijiye)|"
+    r"(?:ये|यह|सब|बस|call|phone|फ़ोन|फोन|ye|yeh|sab|bas)\s+(?:बंद\s+करो|band\s+karo|बंद\s+कीजिए|band\s+kijiye)|"
+    r"^\W*(?:बस\s+करो|bas\s+karo|बंद\s+कीजिए|band\s+kijiye)|"
+    r"(?:लेंडर|lender)\S*\s+(?:\S+\s+){0,3}?(?:बात\s+करूँग|baat\s+karung)(?!\S*\s+(?:\S+\s+)?(?:baad|बाद))|"
+    # asking for a person: "ek asli insaan ko bhejiye... na ki ek robot" (second round, 30 Nov)
+    r"इंसान\s+(?:को\s+)?(?:भेज|ला(?:इए|ओ|ना))|insaan\s+(?:ko\s+)?(?:bhej|la(?:o|iye|ao|aiye|ana)\b)|"
+    r"(?:किसी\s+)?इंसान\s+से\s+बात|insaan\s+se\s+baat|"
+    r"(?:talk|speak)\s+(?:to|with)\s+(?:a\s+)?(?:real\s+)?(?:person|human)|(?:want|need|send)\s+(?:me\s+)?(?:a\s+)?real\s+(?:person|human)|"
+    r"(?:talk|speak)\s+(?:to|with)\s+(?:someone|somebody)\s+(?:from|at)\s+(?:the\s+)?(?:bank|lender|office|company)|"
     # "aap yahan se nikaliye aur mere ko pareshan na kijiye... phone kaatiye bhai" (same call)
-    r"फ़ोन\s+काट|फोन\s+काट|phone\s+(?:kaat|cut)|hang\s+up|निकलिए|nikaliye|परेशान\s+(?:ना|मत)\s+क|pareshan\s+(?:na|mat)\s+k",
+    r"फ़ोन\s+काट|फोन\s+काट|phone\s+(?:kaat|cut)|(?<!n't )(?<!not )(?<!never )hang\s+up|निकलिए|nikaliye|"
+    r"(?:मुझे|मेरे\s+को|mujhe|mere\s+ko)\s+परेशान\s+(?:ना|मत)\s+क|(?:mujhe|mere\s+ko)\s+pareshan\s+(?:na|mat)\s+k|"
+    r"^\W*stop\b|please stop|call\s+(?:me\s+)?(?:back\s+)?later|baad\s+mein\s+(?:phone|call)\s+kar|बाद\s+में\s+(?:फ़ोन|फोन|कॉल)\s+कर|"
+    r"don'?t\s+want\s+to\s+talk",
+    re.IGNORECASE,
+)
+# "...aap hi bataiye", "par mujhe sunna hai", "jaldi bataiye": she wants Samjho to go on, whatever else she says.
+_KEEP_GOING = re.compile(
+    r"आप\s+(?:ही\s+)?(?:बताइए|बताओ|समझाइए)|aap\s+(?:hi\s+)?(?:bataiye|batao|samjhaiye|samjhao)|जल्दी\s+बताइए|jaldi\s+bataiye|"
+    r"सुनना\s+है|sunna\s+hai|(?:go|keep)\s+(?:on|going)|please continue|don'?t hang up|do not hang up",
     re.IGNORECASE,
 )
 
@@ -345,7 +365,7 @@ class Session:
         if not text:
             self._say(lines.didnt_catch())
             return self._flush()
-        if self.state != "consent" and _STOP_ASK.search(text):
+        if self._wants_to_stop(text):
             self.consent = "stopped"
             self._case("CALLBACK", "she asked to stop; a person from the lender should call her and answer her questions")
             self._say(lines.stopped_for_callback())
@@ -356,6 +376,25 @@ class Session:
             return self._flush()
         handler = getattr(self, f"_on_{self.state}")
         handler(text)
+        return self._flush()
+
+    def _wants_to_stop(self, text: str) -> bool:
+        if self.state == "consent" or not _STOP_ASK.search(text) or _KEEP_GOING.search(text):
+            return False
+        # A clear answer to the final question beats the goodbye around it: "haan main sahmat hoon, ab phone rakhti hoon".
+        return not (self.state == "final_consent" and consent_answer(text) is not None)
+
+    def abandon(self, reason: str) -> list[dict]:
+        """The line dropped or timed out before the end: seal what there is, and hand her to a person.
+
+        Without this a report of a bribe made before the drop was lost with the call (field review, 30 Nov).
+        """
+        if self.done:
+            return []
+        self.ledger.append("abandoned", reason=reason, state=self.state)
+        self._case("CALLBACK", f"the call ended before the end ({reason}); a person should call her back")
+        self.consent = "incomplete"
+        self._finish()
         return self._flush()
 
     def _switch_numbers_to_english(self) -> None:
