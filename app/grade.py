@@ -18,14 +18,14 @@ from app.loan import FACTS, TOLERANCE, Loan, truth
 CUES = {
     # "ke baad" / "baaki" ("after that" / "the rest"): "50,000 mein se 1590 kam karne ke baad 48,410" (29 Nov call)
     "cash_in_hand": r"haath|hath|haat|hand|mil(?:e|eg|eng|ta|te|ega|enge|egi)|aay?(?:e|eg|enge|ega|egi)|aaeg|cash|nakad|disburs|ke baad|baaki|bachenge|हाथ|मिल|आए|आये|आएंगे|आयेंगे|नकद|के बाद|बाकी|बचेंगे",
-    "deductions": r"\bkat|kaat|cut|fees?\b|bee?ma|insurance|charge|processing|deduct|kam kar|kam ho|कट|काट|फीस|बीमा|चार्ज|कम कर|कम हो",
+    "deductions": r"\bkat|kaat|cut|fees?\b|bi+ma\b|bee?ma|insurance|charge|processing|deduct|kam kar|kam ho|कट|काट|फीस|बीमा|चार्ज|कम कर|कम हो",
     "instalment": r"kisht|kist|qist|emi\b|instal+ment|bhar(?:na|ni|ne|ungi|enge)|jama|\bden?[ae]\b|har haft|har mahin|har week|weekly|monthly|every (?:week|month)|हर हफ्ते|हर हफ़्ते|हर महीने|किस्त|किश्त|भर|जमा|देना|देने",
     "total": r"\bkul\b|total|milakar|mila ke|wapas|waapas|vapas|lauta|return|repay|कुल|वापस|लौटा|मिलाकर",
 }
 _CUE_RE = {fact: re.compile(pattern, re.IGNORECASE) for fact, pattern in CUES.items()}
 # A number directly followed by these is a count of weeks/months/instalments, not rupees.
 _COUNT_AFTER = re.compile(
-    r"^\s*(?:hafte|hafton|haftey|week|weeks|mahine|mahino|month|months|kisht|kishte|kishton|installments?|instalments?|baar|हफ्ते|हफ़्ते|महीने|किस्त|किस्तें|बार)",
+    r"^\s*(?:hafte|hafton|haftey|week|weeks|mahine|mahino|month|months|kisht|kishte|kishton|installments?|instalments?|baar|din|days?|हफ्ते|हफ़्ते|महीने|किस्त|किस्तें|बार|दिन)",
     re.IGNORECASE,
 )
 # A number directly followed by these is the amount things are taken out of ("50,000 mein se ..."): the loan
@@ -74,6 +74,7 @@ class Evidence:
     alternatives: tuple = ()
     guessed: bool = False  # assigned by size alone, with no cue word nearby
     parts: int = 1  # deductions said as fee plus insurance
+    conflict: bool = False  # two different amounts for this fact and no correction between them
 
 
 @dataclass(frozen=True)
@@ -170,6 +171,40 @@ def _join_split_amounts(text: str, numbers: list[ParsedNumber]) -> list[ParsedNu
     return out
 
 
+# She corrects herself: "हाथ में 48,410... नहीं, पूरे 50,000 आएंगे", "48 hazaar... nahi nahi 48,410", "weekly, wait no,
+# monthly". The first value used to win, so a self-correction to the wrong answer was graded green (simulator, 30 Nov).
+_CORRECTION = re.compile(
+    r"(?:नहीं|नही|nahi|no)[\s,.।!]+(?:नहीं|नही|nahi|no)(?![\u0900-\u0963\u0966-\u097F])|\bno\s*,?\s*wait\b|\bwait\s*,?\s*no\b|\bsorry\b|"
+    r"\bi mean\b|\bactually\b|मतलब|\bmatlab\b|गलत|\bgalat\b|(?:नहीं|नही)(?![\u0900-\u0963\u0966-\u097F])\s*,|\b(?:nahi|no)\s*,",
+    re.IGNORECASE,
+)
+# A number she says is not it: "48,410 nahi, pura 50,000". Not "1095 nahi bhar paungi" (a worry about paying).
+_NEGATED_AFTER = re.compile(
+    r"^\s*(?:rupaye|rupay|rupees|rs\.?|रुपये|रुपए)?\s*(?:nahi|nahin|not|नहीं|नही)(?![\u0900-\u0963\u0966-\u097F])"
+    r"(?!\s+(?:bhar|भर|de\b|दे|chuka|चुका|pa\b|पा|milenge\s+kya|मिलेंगे\s+क्या))",
+    re.IGNORECASE,
+)
+# Repeating what Samjho said before saying what she thinks: "aapne bola 48,410 milenge, lekin mere hisaab se pura 50,000".
+_ECHO_BEFORE = re.compile(r"(?:aapne|आपने|aap ne)\s+(?:bola|kaha|बोला|कहा)|you said|you told me|aap bol rahe|आप बोल रहे", re.IGNORECASE)
+# Two different amounts for one fact with no correction ("56940... ya shayad 59640, yaad nahi") are not an answer.
+_WEEKDAY = re.compile(
+    r"every\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|"
+    r"har\s+(?:somvar|mangalvar|budhvar|guruvar|shukravar|shanivar|ravivar)|"
+    r"हर\s+(?:सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार)|/\s*week\b|\bper\s+week\b|\ba\s+week\b",
+    re.IGNORECASE,
+)
+_HEDGE = re.compile(r"\bya\b|या|\bor\b|shayad|शायद|maybe|ya phir|या फिर", re.IGNORECASE)
+_PER_MONTH = re.compile(r"/\s*month\b|\bper\s+month\b|\ba\s+month\b", re.IGNORECASE)
+
+
+def _grades_apart(loan: Loan, fact: str, a: float, b: float) -> bool:
+    """Two amounts conflict only when both could be her answer and they would not grade the same:
+    "56940 ya 57 hazaar kuch" is one answer; "56940 ya shayad 59640" is a guess."""
+    if fact == "deductions" or a == b or _gap(loan, fact, b) >= 0.45:
+        return False
+    return _status(loan, fact, float(a), 1)[0] != _status(loan, fact, float(b), 1)[0]
+
+
 def _bare_scale(raw: str) -> bool:
     """'हज़ार' or 'thousand' said alone, with no number in front of it."""
     return len(raw.split()) == 1 and leading_multiplier(raw) is not None
@@ -181,6 +216,10 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
     numbers = _join_split_amounts(text, [n for n in parse_numbers(text) if not _is_count(text, n)])
     numbers = [n for n in numbers if not _OUT_OF_AFTER.match(text[n.end :])]
     numbers = [n for n in numbers if not (n.value == loan.sanctioned and _LOAN_BEFORE.search(text[: n.start]))]
+    numbers = [n for n in numbers if not _NEGATED_AFTER.match(text[n.end :])]
+    numbers = [n for n in numbers if not _ECHO_BEFORE.search(text[max(0, n.start - 40) : n.start])]
+    ends: dict[str, int] = {}
+    conflicts: set[str] = set()
 
     deduction_parts: list[ParsedNumber] = []
     for n in numbers:
@@ -210,9 +249,27 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
         if cue in found:
             old = found[cue]
             weaker = (old.guessed and not guessed) or (_bare_scale(old.quote) and not _bare_scale(n.raw))
-            if not weaker:
+            corrected = bool(_CORRECTION.search(text, ends[cue], n.start))
+            if corrected:
+                conflicts.discard(cue)  # the later value is her answer
+            elif not weaker:
+                # Only two plausible answers conflict ("56940 ya shayad 59640"); a stray "1000" after "uske baad"
+                # (after that) is noise and is ignored, as before.
+                if not guessed and not old.guessed and _grades_apart(loan, cue, old.value, n.value):
+                    conflicts.add(cue)
                 continue
         found[cue] = Evidence(cue, n.value, n.raw, n.confident, n.alternatives, guessed)
+        ends[cue] = n.end
+
+    # "56940... ya shayad 59640": two close amounts with "or maybe" between them are a guess, even with no cue word.
+    for a, b in zip(numbers, numbers[1:]):
+        if a.value != b.value and _HEDGE.search(text, a.end, b.start) and not _CORRECTION.search(text, a.end, b.start):
+            fact = _closest_by_size(loan, a.value)
+            if fact and fact in found and _closest_by_size(loan, b.value) == fact and _grades_apart(loan, fact, a.value, b.value):
+                conflicts.add(fact)
+    for cue in conflicts:
+        old = found[cue]
+        found[cue] = Evidence(cue, old.value, old.quote, old.confident, old.alternatives, old.guessed, old.parts, True)
 
     if deduction_parts:
         total = sum(p.value for p in deduction_parts)
@@ -221,6 +278,17 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
         found["deductions"] = Evidence("deductions", total, quote, confident, (), False, len(deduction_parts))
 
     freq = parse_frequency(text)
+    last = None
+    for last in _CORRECTION.finditer(text):
+        pass
+    if last is not None:
+        # "हर हफ्ते... नहीं नहीं, हर महीने": what she says after correcting herself is her answer
+        freq = parse_frequency(text[last.end() :]) or freq
+    if freq is None:
+        if _WEEKDAY.search(text):
+            freq = "weekly"  # "every Monday", "1095/week"
+        elif _PER_MONTH.search(text):
+            freq = "monthly"
     if freq is None and target == "frequency":
         # Asked "if you pay this Monday, when is the next one due?", the natural answer is a day, not a schedule.
         if _NEXT_WEEK.search(text):
@@ -252,6 +320,8 @@ def judge(loan: Loan, fact: str, ev: Evidence | None) -> Verdict:
         ok = ev.value == loan.frequency
         return Verdict(fact, "green" if ok else "red", ev.value, ev.quote, "" if ok else f"said {ev.value}")
 
+    if ev.conflict:
+        return Verdict(fact, "amber", ev.value, ev.quote, "said two different amounts")
     status, reason = _status(loan, fact, float(ev.value), ev.parts)
     # A word that phone audio often mishears ("pachaas" or "pachpan") only matters if the other reading would
     # change the verdict. Then we ask her to say it again instead of guessing (fail closed).

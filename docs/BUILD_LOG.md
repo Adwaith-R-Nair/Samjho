@@ -466,6 +466,15 @@ and Gemini of the anonymised transcripts. The rule taken from all four: when in 
    paungi") opens an AFFORDABILITY_REVIEW with the 50%-of-income rule wherever it is said, then the same question
    is asked again. Samjho remembers the last question it asked for this. Simulator: 28 fixed in total.
 
+4. The grader fails closed on how people answer. A self-correction takes the value she ends on ("हाथ में
+   48,410... नहीं, पूरे 50,000" was a false green, now red; "hafte... nahi nahi, har mahine" is monthly); a number she
+   negates ("48,410 nahi, pura 50,000") or only repeats from Samjho ("aapne bola 48,410, lekin...") is not her
+   answer; two amounts for one fact that would grade differently ("56940 ya shayad 59640") are amber, while "56940
+   ya 57 hazaar kuch" is still green; cash in hand must be within 1% to be green (47,000 is now "almost", the
+   classic 50,000 stays red). Someone else answering for her ("भैया मैं बताता हूँ, इसके हाथ में...", "bol do madam")
+   is not graded; she is asked in her own words, and a second time books a callback. "bima", "har saat din" and
+   "every Monday" are read. Utterance eval still 71 of 71 with no false passes. Simulator: 39 fixed in total.
+
 ### In progress
 - Hosted live link on Railway.
 - Consented real test sessions (the replay feature is ready for them).

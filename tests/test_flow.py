@@ -1246,3 +1246,44 @@ def test_what_if_i_miss_a_payment_is_a_question_not_an_affordability_flag():
     s.hear("yes")
     s.hear("agar main nahi bhar payi to kya hoga?")
     assert not any(c["case"] == "AFFORDABILITY_REVIEW" for c in _cases(s))
+
+
+# ---- the grader fails closed on how people really answer (simulator and code audit, 30 Nov) -------------
+@pytest.mark.parametrize(
+    "text, fact, status, said",
+    [
+        ("हाथ में 48,410... नहीं, पूरे 50,000 आएंगे", "cash_in_hand", "red", 50000),  # was a false green
+        ("48 hazaar... nahi nahi 48,410 haath mein aayenge", "cash_in_hand", "green", 48410),
+        ("aapne bola 48,410 milenge, lekin mere hisaab se pura 50,000 haath mein aayega", "cash_in_hand", "red", 50000),
+        ("48,410 nahi, pura 50,000 haath mein aayega", "cash_in_hand", "red", 50000),
+        ("हाथ में 47 हज़ार आएँगे", "cash_in_hand", "amber", 47000),  # was green within 3%
+        ("1000 fees, 590 bima katega", "deductions", "green", 1590),
+        ("हर सात दिन में 1095 भरने हैं", "instalment", "green", 1095),
+    ],
+)
+def test_self_corrections_echoes_and_near_misses(text, fact, status, said):
+    v = grade(text, SAMPLE_LOAN, None)
+    assert v[fact].status == status and v[fact].said == said
+
+
+@pytest.mark.parametrize(
+    "text, said",
+    [("हर हफ्ते... नहीं नहीं, हर महीने भरना है", "monthly"), ("weekly, wait no, monthly", "monthly"),
+     ("Every Monday", "weekly"), ("1095/week", "weekly")],
+)
+def test_the_schedule_she_ends_on_is_her_answer(text, said):
+    assert grade(text, SAMPLE_LOAN, "frequency")["frequency"].said == said
+
+
+def test_two_different_amounts_without_a_correction_are_not_an_answer():
+    v = grade("56940... ya shayad 59640, yaad nahi", SAMPLE_LOAN, "total")
+    assert v["total"].status == "amber" and v["total"].reason == "said two different amounts"
+
+
+@pytest.mark.parametrize("text", ["भैया मैं बताता हूँ, इसके हाथ में 48410 आएँगे", "total 56940 hai, bol do madam"])
+def test_someone_else_answering_for_her_is_not_graded(text):
+    s = Session(lang="en")
+    to_teachback(s)
+    out = says(s.hear(text))
+    assert "I would like to hear it from you" in out[0]["en"]
+    assert all(v.status == "grey" for v in s.verdicts.values()) and s.state == "teachback"

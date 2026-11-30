@@ -43,11 +43,13 @@ Gap is relative: `gap = |said - truth| / truth`. `TOLERANCE[fact] = (green_max, 
 
 | Fact | True value | Green if gap <= | Amber if gap <= | Otherwise | Worked examples |
 |---|---|---|---|---|---|
-| cash_in_hand | 48,410 | 3% | 3% (no amber band) | red | 50,000 is 3.3% off: red. "pachaas hazaar" is flagged (pachaas/pachpan), but 55,000 is also red, so it stays red |
+| cash_in_hand | 48,410 | 1% | 3% | red | 48,000 green; 47,000 (2.9% short) amber "almost"; 50,000 is 3.3% off: red. "pachaas hazaar" is flagged (pachaas/pachpan), but 55,000 is also red, so it stays red |
 | deductions | 1,590 | 10% | 40% | red | 1,590 green; 1,000 or 590 said alone: amber "named only one deduction" |
 | instalment | 1,095 | 5% | 12% | red | 1,100 ("gyarah sau") green; 1,000 amber |
 | total | 56,940 | 3% | 8% | red | "pachaas hazaar" for the total: 50,000 is red but 55,000 is amber, so it is asked again (amber "unclear word, confirm") |
 | frequency | weekly | exact match | n/a | red | "har mahine" (monthly) red |
+
+Before the bands: a self-correction ("नहीं नहीं", "no wait", "matlab", "galat") makes the later value her answer; a number she negates ("48,410 nahi") or echoes from Samjho ("aapne bola ...") is dropped; two amounts for one fact that would grade differently, with no correction between them, are amber "said two different amounts" (`_grades_apart`). The schedule is read from what she says after her last correction.
 
 ### `_status(loan, fact, value, parts) -> (status, reason)`
 1. Gap within green: `green`.
@@ -158,6 +160,7 @@ the lender), `questions_asked`, `extra_money_reported`, `consent`, `ledger`. `MA
 | `explain` | a statement with no answer and no question word | to `teachback` | `state`, `say` teach-back prompt |
 | `explain` | a third "say it again" (`MAX_REPEATS = 2`) | to `check`, then `_next()` | ledger `one_by_one`, `say` "let us take it one thing at a time"; small questions replace the long paragraph |
 | `teachback` | a question or "say it again" with no fact in it (at most `MAX_TEACHBACK_HELP = 2`) | stay | `say` the answer (or noted for the lender), then `say` "now your turn" |
+| `teachback`, `check` | someone else answering for her (`_COACHED`) | stay | not graded, `say` "I would like to hear it from you", the same question; the second time `case` CALLBACK |
 | `teachback` | her explanation | to `check`, then `_next()` | `fact` per fact she mentioned, `say` praise |
 | `check` | answer | `_next()` | `fact` for the target, and for any other mentioned fact not already `green` or `unclear` (`_on_check`: a fact closed for a callback is not graded again, so the callback is not announced twice); a right answer to the target gets `say` praise (`lines.well_done`, four rotating phrases) |
 | `check` | a question with no fact in it | stay | `say` the fixed answer (or noted for the lender), then the same question again |

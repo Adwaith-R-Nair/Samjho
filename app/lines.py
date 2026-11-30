@@ -275,6 +275,13 @@ FACT_LABEL = {
 }
 
 
+def own_words_answer() -> dict:
+    return L(
+        "मैं आपसे, आपके अपने शब्दों में सुनना चाहती हूँ, किसी और से नहीं। कोई जल्दी नहीं, आप ख़ुद बताइए।",
+        "I would like to hear it from you, in your own words, not from anyone else. No hurry; you tell me.",
+    )
+
+
 def alone_check() -> dict:
     """Before the private question: on a shared phone, with the field officer or family near, it is not private."""
     return L(

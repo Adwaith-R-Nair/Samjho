@@ -191,7 +191,8 @@ _DEFER = re.compile(
 _COACHED = re.compile(
     r"(?:haan|हाँ|हां|yes)\s+(?:\S+\s+){0,2}?(?:bol|keh|kah|बोल|कह)\s*(?:do|dijiye|दो|दीजिए)|"
     r"(?:keh|kah|कह)\s+rahe\s+hain\s+(?:ki\s+)?haan|कह\s+रहे\s+हैं\s+(?:कि\s+)?(?:हाँ|हां)|"
-    r"told me to say|asking me to say|says? to say yes|just say yes|say yes madam|"
+    r"told me to say|asking me to say|says? to say yes|just say yes|say yes madam|bol do madam|बोल दो madam|बोल दो मैडम|"
+    r"\bshe will get\b|\bher hand\b|"
     r"मैं\s+बताता\s+हूँ|main\s+batata\s+hoon|इसके\s+हाथ|iske\s+haath|इसको\s+(?:\S+\s+){0,2}?मिल|isko\s+(?:\S+\s+){0,2}?mil",
     re.IGNORECASE,
 )
@@ -569,7 +570,21 @@ class Session:
         self._state("teachback")
         self._ask(lines.teachback())
 
+    def _someone_else_answered(self, text: str) -> bool:
+        """'भैया मैं बताता हूँ, इसके हाथ में 48410 आएँगे': someone else's answer is not hers, so it is not graded."""
+        if not _COACHED.search(text):
+            return False
+        self.coached += 1
+        self.ledger.append("coached", words=text, state=self.state)
+        if self.coached == 2:
+            self._case("CALLBACK", "someone else answered for her during the check; talk to her on her own")
+        self._say(lines.own_words_answer())
+        self._ask_again()
+        return True
+
     def _on_teachback(self, text: str) -> None:
+        if self._someone_else_answered(text):
+            return
         graded = grade(text, self.loan)
         no_answer = all(v.status == "grey" for v in graded.values())
         asking = is_repeat_request(text) or (_QUESTION.search(text) and not _CANT.search(text))
@@ -595,6 +610,8 @@ class Session:
         self._next()
 
     def _on_check(self, text: str) -> None:
+        if self._someone_else_answered(text):
+            return
         graded = grade(text, self.loan, self.target)
         # A question instead of an answer gets answered, then Samjho asks its own question again. On a friend's call
         # (29 Nov) "ye bima kya hota hai? bima kitna hai?" during the check was only graded, and she gave up.

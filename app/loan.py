@@ -56,7 +56,8 @@ FACTS = ("cash_in_hand", "deductions", "instalment", "frequency", "total")
 
 # Relative tolerance: within green counts as understood; within amber is close and gets one gentle repair.
 TOLERANCE = {
-    "cash_in_hand": (0.03, 0.03),  # 50,000 for 48,410 is 3.3% off: that is the classic miss, so it is red
+    # 50,000 for 48,410 is 3.3% off: the classic miss, red. 47,000 (2.9% short) was green; now it is "almost".
+    "cash_in_hand": (0.01, 0.03),
     "deductions": (0.10, 0.40),
     "instalment": (0.05, 0.12),  # "gyarah sau" (1,100) is green; "hazaar" (1,000) is amber
     "total": (0.03, 0.08),
