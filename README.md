@@ -139,7 +139,7 @@ explained to a regulator. Design docs: [PRD](docs/PRD.md), [high-level design](d
   prove the transcript is what she said (speech to text can mishear), and anyone who recomputes the whole chain can
   forge a self-consistent record, so in production the lender stores each seal on its side when it is made.
 - Consent is refused on defined conditions (a condition, a deferral, a coached, tired or unaffordable yes); Samjho
-  does not detect coercion it is not told about. Our testers so far were two friends playing borrowers, not real
+  does not detect coercion it is not told about. Our testers so far were two friends and a volunteer playing borrowers, not real
   borrowers.
 - The 171-answer borrower simulator ends with 13 automatic failures; none is a false pass or a wrongly sealed
   consent (they are safer outcomes than the script expected, and one deliberate re-ask), as

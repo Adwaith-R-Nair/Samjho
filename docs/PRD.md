@@ -162,7 +162,7 @@ Status: **Built** means present in the code and covered by passing tests. **Plan
 |---|---|---|---|
 | False passes on critical facts (a fact graded green when what she said does not match the loan within tolerance) | 0 | 0 on 53 synthetic phrases (71 checks, 71 correct); a test fails the build on any false pass | Built for synthetic phrases; field phrases Planned (step 7) |
 | P95 turn latency | See NFR-1 | Single-run measurements in NFR-1 | P95 Planned (step 9) |
-| Unaided completion | 4 of 5 testers reach a sealed record (or a correct HOLD) with no human prompt | Two friends, uncoached, on real calls (29 and 30 Nov) each reached a record: one an informed no, one consent. Five testers not yet reached | Partly; more testers Planned (step 7) |
+| Unaided completion | 4 of 5 testers reach a sealed record (or a correct HOLD) with no human prompt | Two friends and a volunteer, uncoached, on real calls (29 and 30 Nov) each reached a record: one an informed no, two consent. Five testers not yet reached | Partly; more testers Planned (step 7) |
 | Facts right on first answer vs after Samjho | Report per session | Recorded in every record (`right_first_answer`, `right_after_samjho`); a typed test run went 2 of 5, then 5 of 5; on real calls friend 1 went 2 of 5, then 5 of 5, and friend 2 said 5 of 5 first time in English | Built; more real-user numbers Planned (step 7) |
 
 ## 8. Prior art and what is different
