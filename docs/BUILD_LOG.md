@@ -399,7 +399,15 @@ From the English test call (09:28, 30 Nov; replies 1.05 to 1.52 s, one Gemini qu
     instead of explaining again. They now get the fixed slow explanation.
 13. A soft "next" never reached the speech detector and the line sat silent for almost 2 minutes. On the phone,
     12 s of silence after Samjho speaks now brings a gentle prompt for what that step needs, at most twice in a row.
-Tests 774, utterance eval 71 of 71 with no false passes.
+From a Hindi retest on the new build (09:40, 30 Nov; 11 turns, replies 1.01 to 1.46 s):
+14. At the final consent "हाँ... सहमत हूँ लेकिन एक और बार बताओगे?" (yes, I agree, but tell me once more?) and
+    "इससे ज़्यादा अच्छा कोई loan होगा क्या?" (is there a better loan?) both got "sorry, I did not understand", and the
+    third answer, a tired "चलो छोड़ो... सहमत हूँ" (forget it, I agree), was sealed. A question at consent is now
+    answered (or noted for the lender) and consent is asked again; it is never sealed while she is still asking.
+    "Is there a better loan?" has a fixed answer: compare other lenders' KFS and totals, and saying no costs nothing.
+15. In "बाकी हज़ार में। 48,410 रुपये आएंगे" the bare "हज़ार" (thousand) took the cash-in-hand slot and the 48,410
+    after it was ignored. A scale word said alone now gives way to an amount with a number in it.
+Tests 779, utterance eval 71 of 71 with no false passes.
 
 ### In progress
 - Hosted live link on Railway.

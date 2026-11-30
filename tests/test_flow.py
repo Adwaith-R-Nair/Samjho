@@ -794,3 +794,39 @@ def test_a_bare_thousand_gives_way_to_the_amount_she_says_next():
 def test_a_bare_thousand_alone_is_still_heard():
     v = grade("हाथ में हज़ार आएंगे", SAMPLE_LOAN, None)
     assert v["cash_in_hand"].said == 1000 and v["cash_in_hand"].status == "red"
+
+
+def to_final_consent(s: Session) -> None:
+    to_teachback(s)
+    s.hear("adtaalis hazaar chaar sau das haath mein, pandrah sau nabbe kategi, har hafte ek hazaar pachaanve, kul chhappan hazaar nau sau chaalees")
+    s.hear("नहीं")
+    assert s.state == "final_consent"
+
+
+@pytest.mark.parametrize(
+    "text, expect",
+    [
+        ("हाँ मैं समझ गई और सहमत हूँ लेकिन एक और बार इसके बारे में बताओगे?", "48,410"),
+        ("नहीं, मैं पूछ रहा था। इससे ज़्यादा अच्छा कोई loan होगा क्या?", "costs you nothing"),
+    ],
+)
+def test_a_question_at_consent_is_answered_and_consent_asked_again(text, expect):
+    s = Session()
+    to_final_consent(s)
+    lines_said = says(s.hear(text))
+    assert expect in lines_said[0]["en"]
+    assert "do you want this loan" in lines_said[-1]["en"]
+    assert s.state == "final_consent" and s.consent is None  # never sealed while she is still asking
+
+
+def test_an_unknown_question_at_consent_goes_to_the_lender_and_consent_is_asked_again(monkeypatch):
+    import app.flow as flow
+
+    monkeypatch.setattr(flow, "answer", lambda text, loan: (None, "none"))
+    s = Session()
+    to_final_consent(s)
+    lines_said = says(s.hear("loan officer ka naam kya hai?"))
+    assert "noted your question" in lines_said[0]["en"] and "do you want this loan" in lines_said[-1]["en"]
+    assert s.questions == ["loan officer ka naam kya hai?"]
+    s.hear("हाँ, मैं समझ गई और सहमत हूँ")
+    assert s.consent == "given" and s.state == "done"

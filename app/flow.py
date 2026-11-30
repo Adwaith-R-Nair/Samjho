@@ -394,13 +394,27 @@ class Session:
         self._say(lines.consent())
 
     def _on_final_consent(self, text: str) -> None:
-        answer = consent_answer(text)
-        if answer is None:
+        agreed = consent_answer(text)
+        if agreed is None and (_QUESTION.search(text) or is_repeat_request(text)):
+            # On the Hindi retest (30 Nov) "हाँ... सहमत हूँ लेकिन एक और बार बताओगे?" and "इससे अच्छा कोई loan होगा
+            # क्या?" both got "sorry, I did not understand", and the third answer was a tired "चलो छोड़ो... सहमत हूँ".
+            # Consent must never be what is left after her questions go unanswered: answer, then ask again.
+            line, source = answer(text, self.loan)
+            if line:
+                self.ledger.append("answered", question=text, source=source)
+                self._say(line)
+            else:
+                self.questions.append(text)
+                self.ledger.append("question_for_lender", text=text)
+                self._say(lines.noted_for_lender())
+            self._say(lines.consent_again())
+            return
+        if agreed is None:
             self._say(lines.didnt_catch())
             return
-        self.consent = "given" if answer else "declined"
+        self.consent = "given" if agreed else "declined"
         self.ledger.append("consent", value=self.consent, words=text)
-        self._say(lines.sealed(bool(self.questions)) if answer else lines.declined())
+        self._say(lines.sealed(bool(self.questions)) if agreed else lines.declined())
         self._finish()
 
     def _finish(self) -> None:

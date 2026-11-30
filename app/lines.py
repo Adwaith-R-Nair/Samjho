@@ -100,6 +100,19 @@ def faq(loan: Loan) -> list[tuple[str, dict]]:
                 "If you miss an instalment, a late charge may apply and your credit record can suffer. Tell the lender early if it gets hard.",
             ),
         ),
+        (
+            # "इससे ज़्यादा अच्छा कोई loan होगा क्या?" (Hindi retest, 30 Nov), asked at the final consent
+            r"better loan|cheaper|sasta|saste|dusra loan|doosra loan|aur koi loan|koi aur loan|accha .{0,15}loan|"
+            r"achha .{0,15}loan|अच्छा .{0,15}(?:loan|लोन)|दूसरा (?:loan|लोन)|कोई और (?:loan|लोन)|और कोई (?:loan|लोन)|सस्ता",
+            L(
+                f"यह फ़ैसला आपका है। दूसरे लेंडर से भी उनका लिखा हुआ KFS माँगिए और कुल लौटाने वाली रकम मिलाइए। "
+                f"इस लोन में {rupees_hi(loan.sanctioned)} पर कुल {rupees_hi(loan.total_repayable)} लौटाने हैं। "
+                f"अभी ना कहने में आपका कोई नुकसान नहीं है।",
+                f"That is your choice. Ask any other lender for their written KFS and compare the total you repay. "
+                f"On this loan you repay {rupees_en(loan.total_repayable)} for {rupees_en(loan.sanctioned)}. "
+                f"Saying no now costs you nothing.",
+            ),
+        ),
     ]
 
 
@@ -229,6 +242,13 @@ def consent() -> dict:
     return L(
         "आखिरी सवाल। क्या आप इन शर्तों पर यह लोन लेना चाहती हैं? अगर हाँ, तो बोलिए: हाँ, मैं समझ गई और सहमत हूँ।",
         "Last question. Do you want this loan on these terms? If yes, say: yes, I understand and I agree.",
+    )
+
+
+def consent_again() -> dict:
+    return L(
+        "तो अब बताइए: क्या आप इन शर्तों पर यह लोन लेना चाहती हैं? अगर हाँ, तो बोलिए: हाँ, मैं समझ गई और सहमत हूँ। नहीं तो ना बोलिए।",
+        "So, do you want this loan on these terms? If yes, say: yes, I understand and I agree. If not, say no.",
     )
 
 
