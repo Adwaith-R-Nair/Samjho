@@ -346,7 +346,8 @@ clearer consent line; the replay view got its own player with the voice notes as
 2x speed, under a badge that is always visible. New session tears everything down (mic, sockets, audio contexts,
 animation loops) so sessions can run back to back without a reload. Checked: six downloaded records (sealed, declined,
 not started, at 1440 px and 360 px) all print VALID; one with its first score edited prints TAMPERED. Known gap: there is
-no way to hang up a call from the page yet, so the card says to hang up on the phone.
+no way to hang up a call from the page yet, so the card says to hang up on the phone (closed right after by 6a83bbc and
+41be6a8: `POST /api/call/end` and an End call button).
 
 ### Commit 22: an audit and polish pass on the new face
 Checked in headless Chrome (muted) at 1920, 1536x730, 1440, 1366x625, 1280x650, 1024x600, 390, 360 and 320 px, with
@@ -388,7 +389,7 @@ real call, has a test made from the exact words speech to text wrote, and is fix
 8. "Go away", "फोन काटिए", "असली इंसान भेजिए" (send a real person) now stop politely and book a callback, instead
    of looping; a report of a threat or a bribe opens a case for the grievance officer (60405bd, dad27a0).
 9. Asking to hear it again ("दोहरा सकते हैं", "repeat") no longer uses up her questions (d46b530).
-10. The page can hang up a call (41be6a8).
+10. The page can hang up a call (6a83bbc, 41be6a8).
 Result on friend 1's second call: 2 of 5 facts right in his first answer, 5 of 5 after Samjho, and an informed no.
 
 From the English test call (09:28, 30 Nov; replies 1.05 to 1.52 s, one Gemini question 2.36 s):
@@ -511,8 +512,16 @@ praise had no score in it and the ending recapped the three numbers. Two bugs, f
 
 Docs: the Flow log now covers 29 and 30 Nov; 156 spoken instructions (about 9,500 words) in all, none typed.
 
+Fixes from a judge-style check of the live site (6bad051): the desktop first screen now says what Samjho is, visitors see plain words instead of config names, typing mode no longer jumps the page, and the record card explains its score and badge.
+
 Docs: README and PRD brought up to date with the real-call results (13 calls, 913 tests); a judge agent found them stale.
 
+Docs: every document checked against the code. The HLD gains a state diagram with "are you alone?" and consent that
+fails closed, and lists End call; the LLD now has `MAX_QUESTIONS = 5`, every consent value, case type and ledger kind,
+`POST /api/call/end`, the alone state's 0.6 s turn end and the real test counts (913: 284 flow, 544 numbers, 43 phone,
+29 replay, 7 voice, 3 app, 2 hygiene, 1 eval); the PRD and roadmap mark the live link done and add what came after
+(fail-closed consent, the alone check, nudges, a dropped call sealed) and what is next (an SMS recap, a case queue with
+deadlines). Tests 913, utterance eval 71 of 71 with no false passes.
+
 ### In progress
-- Hosted live link on Railway.
-- Consented real test sessions (the replay feature is ready for them).
+- Consented real test sessions published as replays (the replay feature is ready; a tester's audio stays private).

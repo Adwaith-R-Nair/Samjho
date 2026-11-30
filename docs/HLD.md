@@ -66,8 +66,8 @@ flowchart LR
     ledger -. "record JSON (download today; lender routing Planned)" .-> lender
 ```
 
-Solid lines are built and exercised. Dotted lines are optional or planned. The phone path ran on two real calls
-on 28 Nov.
+Solid lines are built and exercised. Dotted lines are optional or planned. The phone path ran on 13 real calls
+from 28 to 30 Nov.
 
 ## 3. Components
 
@@ -75,21 +75,51 @@ on 28 Nov.
 |---|---|---|---|
 | Web UI | `web/index.html`, `web/app.js`, `web/style.css`, `web/js/voicefield.js`, `web/js/landing.js`, `web/js/livefx.js` | Two views. Landing: a WebGL2 thumbprint (VoiceField shader, SVG fallback) and a four-chamber scroll story (GSAP 3.13.0 ScrollTrigger and SplitText, Lenis 1.3.11, pinned from jsDelivr) ending in the four start options with real disabled reasons, language choice and recording consent. Session: voice-note transcript with English gloss and per-turn reply time, five facts with her first answer kept beside the current verdict and lit on five rings of the print (leader lines, ripples), the figure she said assembling from grains in the verdict colour before it flies into its ring (`livefx.js`, skipped under reduced motion), case badges, the seal closing into one ring, record card with JSON download and the verify command. Every channel renders through one `handleEvent()` | Built |
 | Browser voice client | `web/voice.js`, `web/mic-worklet.js` | AudioWorklet captures the mic at 16 kHz PCM16 in 20 ms chunks; plays returned audio gaplessly; sends silence while playing and for 0.3 s after. Two AnalyserNodes in the same AudioContext (each played buffer also feeds Samjho's; the mic source feeds hers through a gate shut whenever the mic sends silence; both into a zero-gain sink) drive the print and the voice-note waveforms (`web/js/voicenotes.js`) | Built |
-| Phone client | `web/phone.js` | Form for an Indian mobile number and consent; `POST /api/call` (with `record` when the replay consent box is ticked); follows the call on `/ws/watch` in a call card (placing, ringing, connected with a timer, ended, not answered; the masked number; "International Call from a +1 (US) number"). The browser cannot hang up: the card says to hang up on the phone, and "Stop following" closes only the watch | Built |
+| Phone client | `web/phone.js` | Form for an Indian mobile number and consent; `POST /api/call` (with `record` when the replay consent box is ticked); follows the call on `/ws/watch` in a call card (placing, ringing, connected with a timer, ended, not answered; the masked number; "International Call from a +1 (US) number"). "End call" asks the server to hang up (`POST /api/call/end` with the watch id only this page holds); "Stop following" closes only the watch and leaves the call running | Built |
 | Replay client | `web/replay.js` | Lists replays, plays one's audio and feeds its saved events to `handleEvent()` at their recorded times under a REPLAY badge; seeking re-renders; starting any other tile stops it. The recording plays through an AudioContext into the same two analysers (whose turn it is opens that voice's), its decoded envelope gives every voice note its waveform, and tapping a note seeks there. Its own player: the REPLAY badge always shown, play or pause, a scrubber with the voice notes as markers, speed 1x, 1.5x or 2x | Built |
-| FastAPI server | `app/main.py` | UI and static files, `/healthz`, `/api/status`, typing API, `/ws/browser`, `/api/call`, `/ws/twilio`, `/ws/watch`, `/api/replays`; typing sessions in memory (30-minute idle expiry, at most 200) | Built |
+| FastAPI server | `app/main.py` | UI and static files, `/healthz`, `/api/status`, typing API, `/ws/browser`, `/api/call`, `/api/call/end`, `/ws/twilio`, `/ws/watch`, `/api/replays`; typing sessions in memory (30-minute idle expiry, at most 200) | Built |
 | Settings | `app/config.py` | Optional keys from the environment or `.env`; reports which features are ready and why not, never the key values | Built |
-| Session state machine | `app/flow.py` | consent, explain, teachback, check, private, final_consent, done. Emits events; writes every step to the ledger | Built |
+| Session state machine | `app/flow.py` | consent, explain, teachback, check, alone, private, final_consent, done (diagram below). Consent fails closed. Emits events; writes every step to the ledger | Built |
 | Question answering | `app/answer.py` | Fixed intents, then fenced Gemini, then "noted for the lender" | Built |
 | Grader | `app/grade.py`, `app/loan.py` | Assigns spoken numbers to facts by cue words in the same clause, then judges each against the loan with tolerances | Built |
 | Number parser | `app/hi_numbers.py` | Hindi, Hinglish, Devanagari, English and digit numbers to values with confusion flags and alternatives; schedule, count and duration. Pure functions | Built |
 | Spoken lines | `app/lines.py`, `app/numwords.py` | Every line in Hindi (Devanagari, amounts as words) and English, built from the loan | Built |
 | Ledger and record | `app/record.py`, `Session.record()`, `scripts/verify_record.py` | Append-only hash-chained log; record with per-fact results, first-answer and after-Samjho counts, cases, consent and SHA-256 seal | Built |
-| Voice pipeline | `app/voice.py`, `app/browser_serializer.py` | One Pipecat 1.17 pipeline, two profiles: browser (16 kHz, half duplex) and phone (8 kHz, barge-in). With consent, an audio buffer after the output records both voices | Built (phone proven on two real calls) |
-| Call desk and watch hub | `app/phone.py` | Checks, places the Twilio call with a one-time stream token, runs the phone session, publishes events to the browser watching it | Built (proven on two real calls) |
+| Voice pipeline | `app/voice.py`, `app/browser_serializer.py` | One Pipecat 1.17 pipeline, two profiles: browser (16 kHz, half duplex) and phone (8 kHz, barge-in). With consent, an audio buffer after the output records both voices. On the phone, 12 s of silence brings a gentle prompt (at most 2 in a row); a dropped or timed-out line seals the session as incomplete | Built (phone proven on 13 real calls) |
+| Call desk and watch hub | `app/phone.py` | Checks, places the Twilio call with a one-time stream token, runs the phone session, publishes events to the browser watching it, hangs up a call when the page that placed it asks | Built (proven on 13 real calls) |
 | Call limits | `app/limits.py` | Per-number, per-IP and global limits, salted hashes, in memory | Built |
 | Evaluation | `eval/run_eval.py`, `eval/synthetic.jsonl` | Grades a fixed phrase set; reports accuracy and false passes | Built |
-| Recording and replay | `app/recording.py`, `replays/` | With consent, collects every UI event with its time and the mixed audio, masks phone numbers, writes one folder per session; lists and serves replays by checked id | Built. No consented real session saved yet, so the replay tile stays disabled |
+| Recording and replay | `app/recording.py`, `replays/` | With consent, collects every UI event with its time and the mixed audio, masks phone numbers, writes one folder per session; lists and serves replays by checked id | Built. No consented real session is published in the repository, so on a fresh clone the replay tile stays disabled |
+
+### Conversation states (`app/flow.py`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> consent: start()
+    consent --> explain: yes
+    consent --> done: no (not_started), not now (later), 3 unclear (not_started + CALLBACK)
+    explain --> teachback: next, a statement, or after 5 questions
+    explain --> check: a third say it again (one fact at a time)
+    teachback --> check: her explanation graded in code
+    check --> check: ask, re-explain and recheck, at most 2 rounds per fact, then UNCLEAR + CALLBACK
+    check --> alone: every fact green or unclear
+    alone --> private: she is alone
+    alone --> final_consent: someone near, later or unclear (CALLBACK, private question not asked)
+    private --> final_consent: yes (HOLD_REVIEW), no, or 3 unclear (CALLBACK)
+    final_consent --> final_consent: a question (answered, then asked again)
+    final_consent --> done: recap, then free clear yes (given), no (declined), wants time or cannot pay (deferred), coached, reluctant or unclear (not_given + CALLBACK)
+    done --> [*]: sealed record
+    note right of done
+        After the start, a stop aimed at Samjho ends with stopped + CALLBACK.
+        A dropped or timed-out call ends with incomplete + CALLBACK.
+        A money demand (HOLD_REVIEW) or a worry about paying (AFFORDABILITY_REVIEW)
+        said from the explanation on is acted on at once, then the same question is asked again.
+    end note
+```
+
+Consent fails closed: a yes is sealed as `given` only when it is free and clear. A deferred, coached, tired,
+conditional or unaffordable yes is never sealed, and three unusable answers in a row end kindly with a callback
+instead of looping (`MAX_UNCLEAR = 3`).
 
 ## 4. Data flow for one turn
 
@@ -142,7 +172,7 @@ flowchart LR
 5. All `say` lines of one reply are spoken as one utterance; every event goes to the browser as JSON on the same
    socket; a `latency` event follows each turn.
 
-### Phone call (proven on two real calls)
+### Phone call (proven on 13 real calls)
 
 ```mermaid
 sequenceDiagram
@@ -163,6 +193,8 @@ sequenceDiagram
     D->>P: run_phone_session (same Session, PHONE profile)
     P->>H: publish every UI event
     H-->>B: events (backlog, then live)
+    B->>API: POST /api/call/end {watch_id} (End call, optional)
+    API->>D: hang_up(): Twilio call update to completed
 ```
 
 Phone profile differences: 8 kHz end to end with Pipecat's Twilio serializer; the handset cancels echo, so she
@@ -214,8 +246,8 @@ sequenceDiagram
 | Local without Docker | Python 3.11 | `uvicorn app.main:app --port 7860` (README) | Built |
 | Image | `Dockerfile` | `python:3.11-slim-bookworm`, installs `requirements.txt`, copies `app/`, `web/` and `replays/`, honours `$PORT` (default 7860), Python-based `HEALTHCHECK` on `/healthz` | Built |
 | CI | `.github/workflows/ci.yml` | Job 1: `pytest`. Job 2: fresh clone, `docker compose up --build` with no keys, wait for `/healthz`, check the main screen and "SARVAM_API_KEY not set" | Built |
-| Live link | Railway trial | Same Dockerfile, keys as Railway variables, `PUBLIC_BASE_URL` set to the Railway domain | Planned (step 8), not yet deployed |
-| Development tunnel | Cloudflare tunnel from the laptop | Gives Twilio a public https address during development (`scripts/call_smoke.py` docstring); the two real calls on 28 Nov ran through a quick tunnel. Not for judging, because a laptop cannot be trusted to stay up | Development only |
+| Live link | Railway trial | Same Dockerfile, keys as Railway variables. Live since 28 Nov at https://samjho-production.up.railway.app with phone calls switched off | Built (step 8) |
+| Development tunnel | Cloudflare tunnel from the laptop | Gives Twilio a public https address during development (`scripts/call_smoke.py` docstring); the real calls from 28 to 30 Nov ran through a quick tunnel. Not for judging, because a laptop cannot be trusted to stay up | Development only |
 
 One uvicorn worker: typing sessions, live voice sessions, pending calls, call limits and the watch hub are all
 in process memory, and a restart clears them. Consented replays are the only thing written to disk, under
@@ -251,18 +283,20 @@ to a lender's grievance officer (and not the field officer) needs lender integra
 | Twilio keys, `PUBLIC_BASE_URL` or `CALLS_ENABLED` missing | Phone tile disabled with the reason; `/api/call` refuses with 503 (not set up) or 403 (paused) |
 | Call limit reached | `/api/call` returns 429 with a plain reason (cooldown, daily cap, network, concurrency) |
 | Twilio refuses the call | 502 with Twilio's message; the limit slot is released |
-| Call not answered within 120 s | Token expires, slot released, watcher told "not answered" |
+| Call not answered | Twilio stops ringing after 30 s (`RING_TIMEOUT`); if the stream has not connected within 120 s (`TOKEN_TTL`), the token expires, the slot is released and the watcher is told "not answered" |
+| End call pressed on the page | `POST /api/call/end` with the call's watch id asks Twilio to end the call; an unknown or already ended call returns 404 |
 | Wrong or reused stream token | `/ws/twilio` closes with code 1008 |
 | Unknown watch id | `/ws/watch` sends `WATCH_UNKNOWN` and closes |
 | Too many voice sessions | `/ws/browser` sends a `BUSY` notice and closes |
-| Browser leaves, or 8 minutes pass | The session's pipeline is cancelled; a consented recording is still saved |
+| Browser leaves, the call drops, or the time limit passes (480 s browser, 510 s pipeline for a 480 s call) | The session is sealed with consent `incomplete` and a CALLBACK (`Session.abandon`), then the pipeline is cancelled; a consented recording is still saved |
+| She is silent on the phone | After 12 s Samjho asks again gently for what the step needs, at most 2 times in a row |
 | Recording cannot be saved | Logged; the session and its record are unaffected |
 | Unknown or unsafe replay id | `/api/replays/{id}/events` or `/audio` returns 404 |
-| No consented replay saved yet | Replay tile disabled with "No recorded test session added yet"; refused calls say "Typing still works." instead of offering replay |
+| No consented replay saved yet | Replay tile disabled with "No public replay: our testers' calls stay private"; refused calls say "Typing still works." instead of offering replay |
 | Latency clock started before the turn | The reading is dropped instead of shown (`voice.plausible_latency`) |
 | Number word unclear | The parser skips unreadable words and flags confusion pairs. `judge()` returns amber "unclear word, confirm" only if the other reading would change the status, and she is asked again. "pachaas hazaar" for cash in hand is red: 50,000 and 55,000 are both wrong |
 | Fact still wrong after 2 repairs | UNCLEAR, CALLBACK case, flow continues; the loan is never blocked |
-| Unrecognised yes or no | "Sorry, I did not catch that", same state |
+| Unrecognised yes or no | "Sorry, I did not catch that", same state; after 3 unusable answers in a row a kind exit: a callback at the start, the private question booked for later, `not_given` at the final consent. Never a guess and never a loop |
 | Sarvam down during a session | No specific handling yet. Planned: tell her and offer typing mode |
 | Session expired or server restarted | `/api/text/say` returns 404 "session expired, start again"; in-memory state is lost on restart |
 | Whole service down | Nothing depends on Samjho to disburse: the lender's existing acknowledgement remains the fallback |

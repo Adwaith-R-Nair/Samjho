@@ -16,20 +16,22 @@ Module by module, as committed. Anything not built is marked **Planned** with it
 | `app/loan.py` | `Loan`, `SAMPLE_LOAN`, `FACTS`, `TOLERANCE`, `truth()` | Built |
 | `app/lines.py`, `app/numwords.py` | Every spoken line in Hindi and English; amounts as Hindi words | Built |
 | `app/record.py` | `Ledger`, `verify()`, `verify_record()` | Built |
-| `app/voice.py`, `app/browser_serializer.py` | Pipecat pipeline with browser and phone profiles; browser wire format | Built (phone proven on two real calls) |
-| `app/phone.py`, `app/limits.py` | Call desk, watch hub, one-time tokens; call limits | Built (proven on two real calls) |
+| `app/voice.py`, `app/browser_serializer.py` | Pipecat pipeline with browser and phone profiles; browser wire format | Built (phone proven on 13 real calls) |
+| `app/phone.py`, `app/limits.py` | Call desk, watch hub, one-time tokens, hang-up from the page; call limits | Built (proven on 13 real calls) |
 | `app/recording.py` | `Recorder`, `mask_numbers()`, `list_replays()`, `has_replays()`, `replay_file()`, `read_events()` | Built |
 | `web/` | `index.html`, `app.js`, `voice.js`, `mic-worklet.js`, `phone.js`, `replay.js`, `style.css`, `js/voicefield.js` (thumbprint shader; `attach({samjho, her})` takes AnalyserNodes, idle breathing without them), `js/landing.js` (intro, scroll story, view choreography), `js/livefx.js` (`window.samjhoFx`: fact rings, leaders, the number effect on a 2D canvas, the seal), `js/voicenotes.js` (`window.samjhoNotes`: live waveforms from the analysers in voice.js and replay.js, her live note while the mic is open, the phone print driven from call events), `audio/her-teachback.m4a` (one AI stand-in borrower clip, Sarvam TTS); vanilla JS, no build step | Built |
 | `eval/run_eval.py`, `eval/synthetic.jsonl` | False-pass evaluation over 53 synthetic phrases | Built |
 | `scripts/verify_record.py`, `scripts/voice_smoke.py`, `scripts/call_smoke.py` | Seal checker; live browser-voice smoke test (`--record` also checks a replay written under `scratch/replays`); phone smoke test (live or `--simulate`) | Built (not run in CI: they need keys) |
-| `tests/` | 670 tests, all passing at the time of writing | Built |
+| `tests/` | 913 tests, all passing at the time of writing | Built |
 | `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` | Image, one-command start, CI | Built |
-| `replays/` | Consented recorded sessions for the replay tile; `replays/README.md` states the consent rule and what is stored | Built; no consented session saved yet |
+| `replays/` | Consented recorded sessions for the replay tile; `replays/README.md` states the consent rule and what is stored | Built; no consented session published in the repository yet |
 
 ## 2. `app/loan.py` and the grading rules
 
 `Loan` is a frozen dataclass: `loan_id, lender, sanctioned, processing_fee, insurance, instalment, frequency
-("weekly" or "monthly"), instalments, total_repayable, apr_percent, grievance_contact, extra`.
+("weekly" or "monthly"), instalments, total_repayable, apr_percent, grievance_contact, insurance_cover, extra`.
+`insurance_cover` is what the insurance covers as the KFS states it (Hindi, English), or `None`; Samjho describes
+the cover only when the loan states it, otherwise it gives the cost and notes the question for the lender.
 Derived: `deductions = processing_fee + insurance`, `cash_in_hand = sanctioned - deductions`.
 
 `SAMPLE_LOAN` (synthetic): id `SAMPLE-JLG-50000`, sanctioned 50,000, fee 1,000, insurance 590, instalment 1,095,
@@ -127,20 +129,30 @@ Known limits are listed in the module docstring (for example, "aur" never joins 
 
 ### `yes_no(text) -> bool | None`
 Yes (haan, ji, yes, ok, theek, bilkul, sahmat, Devanagari forms) or no (nahi, na, no, mat, Devanagari forms);
-if both appear, the first wins ("nahi, kisi ne nahi maanga" is no). Neither: `None`.
+if both appear, the first wins ("nahi, kisi ne nahi maanga" is no). Neither: `None`. A negated yes-word ("sahmat
+nahi", "theek nahi", "don't agree") is always a no; a polite "na" after a request verb ("kijiye na") is ignored.
+
+### `consent_answer(text) -> bool | None`
+Yes or no to starting or to the loan, read more carefully: idioms such as "koi baat nahi" and "no problem" are not
+a no; "ji nahi" and a clear refusal ("nahi lena", "don't want") win over any yes; a question, or a yes and a no in
+one answer, is `None` (asked again); a no counts only when the answer starts with it or is at most four words.
 
 ### `Session`
 `Session(loan=SAMPLE_LOAN, lang="hi", recording=False)`; `lang` is `"hi"` or `"en"`; `recording` is True only for
 a session saved as a consented replay. Fields: `id` (12 hex characters), `recording`, `state`,
 `verdicts`, `rounds`, `first_answer` (status of her first answer per fact), `asked`, `target`, `questions` (for
-the lender), `questions_asked`, `extra_money_reported`, `consent`, `ledger`. `MAX_ROUNDS = 2`,
-`MAX_QUESTIONS = 3`.
+the lender), `questions_asked`, `extra_money_reported`, `private_asked`, `consent`, `ledger`,
+`numbers_in_english`, `repeats`, `teachback_help`, `unclear`, `coached`, `consent_rechecked`, `afford_flagged`.
+`MAX_ROUNDS = 2`, `MAX_QUESTIONS = 5`, `MAX_REPEATS = 2`, `MAX_TEACHBACK_HELP = 2`, `MAX_UNCLEAR = 3`.
 
 - `start()`: logs `session_start` (with `recording`), calls `answer.warm()` (opens the Gemini connection in the
   background if a key is set), enters `consent`, says `lines.intro(self.recording)`.
 - `hear(text)`: logs `heard`, dispatches to `_on_<state>`, returns the events. Empty text: "did not catch that".
   After `done`: `[]`. May take up to about 3 s in `explain` when Gemini is asked; the voice channels call it in a
   worker thread.
+- `nudge()`: after a long silence on the phone, logs `nudged` and says `lines.still_there(state)`.
+- `abandon(reason)`: the line dropped or timed out; logs `abandoned`, opens a CALLBACK, sets consent `incomplete`
+  and seals the record.
 - `record()`: section 8.
 - `_fact(v)`: converts a whole-number `said` to `int` before logging (so the record is written the same by Python
   and by a browser), records the first status per fact in `first_answer`, logs a `verdict`, emits `fact`.
@@ -153,15 +165,17 @@ the lender), `questions_asked`, `extra_money_reported`, `consent`, `ledger`. `MA
 | any | empty text | stay | `heard`, `say` "did not catch" |
 | `consent` | yes | to `explain` | `state`, 4 `say` lines (amount and cuts, weekly instalment for 52 weeks, total, "ask or say next") |
 | `consent` | no | to `done` | `say` not started; consent `not_started`; `record` |
-| `consent` | unclear | stay | `say` "did not catch" |
+| `consent` | unclear (a question or a long confused sentence is never a no) | stay | `say` the start question again (`lines.ask_to_start_again`) |
+| any but `done` | asks for the numbers in English, or says the numbers make no sense (`_ENGLISH_ASK`, Hindi sessions) | stay | ledger `numbers_in_english`; every amount is spoken in English inside the Hindi lines from now on; at `consent` the start question is asked again, later the loan is explained again before the current question |
+| `teachback` to `final_consent` | "kya bola?", "I couldn't hear" (`_SAY_AGAIN`, no digits) | stay | `say` "of course, again:" and the last question |
 | `explain` | no fixed answer, a move-on word ("aage", "theek", "samajh", "nahi") and no question word | to `teachback` | `state`, `say` teach-back prompt |
-| `explain` | answered by a fixed intent or by Gemini | stay (or `teachback` if this was question 3) | ledger `answered` (question, source `fixed` or `gemini`), `say` answer, then `say` "any other question?" or `say` "good questions, let us move on" and the teach-back prompt |
-| `explain` | a question with no answer | stay (or `teachback` if question 3) | ledger `question_for_lender`, `say` "the lender will answer; I have noted it", then as above |
+| `explain` | answered by a fixed intent or by Gemini | stay (or `teachback` if this was question 5; "say it again" does not count) | ledger `answered` (question, source `fixed` or `gemini`), `say` answer, then `say` "any other question?" or `say` "good questions, let us move on" and the teach-back prompt |
+| `explain` | a question with no answer | stay (or `teachback` if question 5) | ledger `question_for_lender`, `say` "the lender will answer; I have noted it", then as above |
 | `explain` | a statement with no answer and no question word | to `teachback` | `state`, `say` teach-back prompt |
 | `explain` | a third "say it again" (`MAX_REPEATS = 2`) | to `check`, then `_next()` | ledger `one_by_one`, `say` "let us take it one thing at a time"; small questions replace the long paragraph |
 | `teachback` | a question or "say it again" with no fact in it (at most `MAX_TEACHBACK_HELP = 2`) | stay | `say` the answer (or noted for the lender), then `say` "now your turn" |
 | `teachback`, `check` | someone else answering for her (`_COACHED`) | stay | not graded, `say` "I would like to hear it from you", the same question; the second time `case` CALLBACK |
-| `teachback` | her explanation | to `check`, then `_next()` | `fact` per fact she mentioned, `say` praise |
+| `teachback` | her explanation | to `check`, then `_next()` | `fact` per fact she mentioned, `say` praise (no score read aloud); a question inside it is answered from the fixed answers |
 | `check` | answer | `_next()` | `fact` for the target, and for any other mentioned fact not already `green` or `unclear` (`_on_check`: a fact closed for a callback is not graded again, so the callback is not announced twice); a right answer to the target gets `say` praise (`lines.well_done`, four rotating phrases) |
 | `check` | a question with no fact in it | stay | `say` the fixed answer (or noted for the lender), then the same question again |
 | `check` | "I can't / too hard / you tell me" (`_CANT`) | `_next()` | the repair opens with `lines.no_pressure()` instead of repeating the same line; a close answer opens with "almost", a second repair with "once more" |
@@ -170,17 +184,18 @@ the lender), `questions_asked`, `extra_money_reported`, `consent`, `ledger`. `MA
 | `alone` | someone near ("pati paas mein", "officer saath hain", "akeli nahi", "baad mein", no) or 3 unclear | to `final_consent` | ledger `private_skipped`, `case` CALLBACK, `private_asked` False, `say` "I will not ask it now" |
 | `explain`, `teachback`, `check`, `alone` | a strong demand (`_STRONG_DEMAND`: chai pani, rishwat, warna, an officer and an amount) | stay | `case` HOLD_REVIEW at once, `say` "this goes to the grievance officer", then the last question again |
 | `explain` to `private` | a worry about paying (`_AFFORD`, not an "agar/if" question) | stay | `case` AFFORDABILITY_REVIEW once, `say` the 50%-of-income rule; in `teachback`/`check` her words are still graded |
-| `private` | a concrete demand (`_DEMAND`) even after "nahi nahi"; "kisi ne nahi", "sab theek", "ji nahi" are no | | |
+| `private` | a concrete demand (`_DEMAND`) even after "nahi nahi" counts as yes; "kisi ne nahi", "sab theek", "ji nahi" are no; her own promise ("maine vaada kiya") is not theirs | as below | as below |
+| `private` | someone telling her what to answer ("बोलो नहीं", `_COACHED_NO`) | to `final_consent` | as for "someone near" at `alone`: `private_skipped`, CALLBACK |
 | `private` | yes | to `final_consent` | `case` `HOLD_REVIEW`, `say` thanks (goes to the grievance officer); a threat adds `say` "nobody may threaten you", a promised gift adds `say` "no gift comes with this loan, only the KFS is true"; `state`, `say` consent question |
 | `private` | no | to `final_consent` | `say` thanks, `state`, `say` consent question |
-| `private`, `final_consent` | unclear | stay | `say` "did not catch" |
+| `private`, `final_consent` | unclear | stay | `say` "did not catch" (at `private`, a question such as "kya matlab?" gets the question in plainer words, `lines.private_explain`) |
 | `final_consent` | a question or "say it again" | stay | `say` the answer (or noted for the lender), with "I hear you" first if she is upset (`_UPSET`), then `say` the consent question again. Never sealed while she is still asking |
 | `final_consent` | wants time or family ("pooch ke", "let me think"; `_DEFER`) | to `done` | `case` CALLBACK, consent `deferred` |
 | `final_consent` | says she cannot pay (`_AFFORD`, not an "agar/if" question) | to `done` | `case` AFFORDABILITY_REVIEW, consent `deferred` |
 | `final_consent` | a yes someone else is giving (`_COACHED`) | stay once, then `done` | `say` "this decision is yours alone"; the second time `case` CALLBACK, consent `not_given` |
 | `final_consent` | a tired, forced or conditional yes (`_RESIGNED`, `_CONDITION`, `_UPSET`) | stay once, then `done` | `say` "saying no is completely fine"; the same again gives `case` CALLBACK, consent `not_given` |
-| `final_consent` | a free, clear yes / a no ("ji nahi", "nahi chahiye" win over any yes) | to `done` | ledger `consent` (`given` or `declined`, her words), `say` sealed or declined, `record` |
-| `consent`, `private`, `final_consent` | `MAX_UNCLEAR = 3` unusable answers in a row | a kind exit | consent: `not_started` + CALLBACK; private: CALLBACK, on to consent; final: `not_given` + CALLBACK |
+| `final_consent` | a free, clear yes / a no ("ji nahi", "nahi chahiye" win over any yes) | to `done` | ledger `consent` (`given` or `declined`, her words), `say` the recap (`lines.recap`: the three numbers and where to complain), `say` sealed or declined, `record` |
+| `consent`, `alone`, `private`, `final_consent` | `MAX_UNCLEAR = 3` unusable answers in a row | a kind exit | consent: `not_started` + CALLBACK; alone: private question skipped + CALLBACK; private: CALLBACK, on to consent; final: `not_given` + CALLBACK |
 | `consent` | "not now", "busy", "call later" (`_LATER`) | to `done` | consent `later`, `case` CALLBACK |
 | any but `consent` | a stop aimed at Samjho (`_STOP_ASK`), unless she also asks to go on (`_KEEP_GOING`) or, at `final_consent`, gives a clear answer | to `done` | consent `stopped`, `case` CALLBACK |
 | any | `Session.abandon(reason)` when the line drops or times out (`Brain.abandon`) | to `done` | ledger `abandoned`, `case` CALLBACK, consent `incomplete`, `record` |
@@ -191,12 +206,18 @@ the lender), `questions_asked`, `extra_money_reported`, `consent`, `ledger`. `MA
 2. Fewer than 2 repairs: repair quoting her words with the true figures, then a fresh recheck question
    (`lines.RECHECK`). Return.
 3. Otherwise: `fact` `unclear`, `case` `CALLBACK`, `say` "someone from the lender will call you". Continue.
-Then: `target = None`, enter `private`, ask the private question.
+Then: `target = None`, enter `alone`, ask whether she is alone (`lines.alone_check`).
+
+Every move to `done` from `final_consent` goes through `_decide()`, which logs `consent`, says the recap and then
+the closing line. The other endings (not started, call later, stopped, dropped) do not say the recap.
 
 ## 6. `app/answer.py`
 
 `answer(text, loan) -> (line or None, source)` with source `"fixed"`, `"gemini"` or `"none"`:
-1. `fixed_answer()`: regex intents written by us, checked in order: explain again simply, how long, what else
+1. `fixed_answer()`: regex intents written by us, checked in order: is there a better loan (`better_loan`), how
+   the total is made (`how_total_is_made`), a longer plan (`longer_plan`), a missed instalment (`missed_payment`),
+   weekly or monthly (`weekly_not_monthly`), where to pay (`where_to_pay`), a question about one of the loan's own
+   amounts ("1590 kya hai?", `what_is_amount`), then explain again simply, how long, what else
    (three things to remember, including that nobody may ask her for extra money), cash in hand, total,
    instalment (also "kitne rupaye jama / bharne / dene", "kitna jama" and the Devanagari forms, added after the
    second real call sent "kitne rupaye jama karna hai" to Gemini), then `lines.faq` (insurance incl. "bima", fee, interest, missed payment).
@@ -218,7 +239,7 @@ Tests never call Gemini (`tests/conftest.py` removes the key).
 
 `L(hi, en)` returns `{"hi", "en"}`. Lines are functions of the `Loan`, so another KFS changes the words, not the
 code. Hindi amounts are words (`hindi_words(48410)` is "अड़तालीस हज़ार चार सौ दस"); English uses "Rs 48,410".
-`intro(recording=False)` says "This call is only to check this loan, and the lender keeps it. Saying no costs you
+`intro(recording=False)` says "This conversation is only to check this loan, and the lender keeps it. Saying no costs you
 nothing, and you can say 'stop' at any time." (not "this conversation is private": the audio goes to speech services
 and the lender); with `recording=True` it says instead "With your permission, this conversation is being recorded for
 a demo; you can stop it at any time." (and the Hindi equivalent). Contents: `intro`, `explain`, `faq`, `noted_for_lender`, `move_on`, `ask_more`, `teachback`, `PROBE`, `RECHECK`,
@@ -229,7 +250,8 @@ a demo; you can stop it at any time." (and the Hindi equivalent). Contents: `int
 `coached_exit`, `unclear_exit`, `call_later`, `affordability_heard`, `affordability_hold`, `alone_check`,
 `private_later`, `report_heard`, `private_explain`, `recap`, `sure_again`, `missed_payment`, `weekly_not_monthly`,
 `where_to_pay`, `better_loan`, `longer_plan` (RBI 2022: a schedule that suits her income, no prepayment penalty),
-`how_total_is_made`.
+`how_total_is_made`, `what_is_amount` (what any of the loan's amounts is), `consent_again`, `still_there` (the phone
+nudge, per state), `stopped_for_callback`, `numbers_in_english_ok`, `ask_to_start_again`.
 
 `load_settings()` reads (all optional): `SARVAM_API_KEY`, `GOOGLE_API_KEY`, `TWILIO_ACCOUNT_SID`,
 `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, `PUBLIC_BASE_URL`, `JUDGE_TOKEN`, `CALLS_ENABLED` ("1", "true" or
@@ -240,10 +262,10 @@ a demo; you can stop it at any time." (and the Hindi equivalent). Contents: `int
 | Feature | Ready when | Reason when not ready |
 |---|---|---|
 | voice | `SARVAM_API_KEY` set | "SARVAM_API_KEY not set" |
-| extract | `GOOGLE_API_KEY` set | "GOOGLE_API_KEY not set: rules-only extraction" (grading is rules-only either way; the key enables Gemini answers to questions) |
-| phone | Sarvam key, the three Twilio values, `PUBLIC_BASE_URL` and `CALLS_ENABLED` | "Phone calls off: Twilio keys, PUBLIC_BASE_URL or CALLS_ENABLED not set" |
+| extract | `GOOGLE_API_KEY` set | "GOOGLE_API_KEY not set: unexpected questions are noted for the lender" (grading is rules-only either way; the key enables Gemini answers to questions) |
+| phone | Sarvam key, the three Twilio values, `PUBLIC_BASE_URL` and `CALLS_ENABLED` | "Phone calls are off here: each call costs money and needs Twilio keys (see the README)" |
 | text | always | |
-| replay | `recording.has_replays()`: a `replays/*/manifest.json` exists (`SAMJHO_REPLAY_DIR` overrides the folder); none yet | "No recorded test session added yet" |
+| replay | `recording.has_replays()`: a `replays/*/manifest.json` exists (`SAMJHO_REPLAY_DIR` overrides the folder); none in the repository | "No public replay: our testers' calls stay private" |
 
 ## 8. `app/record.py` and the record
 
@@ -258,8 +280,15 @@ a demo; you can stop it at any time." (and the Hindi equivalent). Contents: `int
 | `answered` | `question`, `source` (`fixed` or `gemini`) |
 | `question_for_lender` | `text` |
 | `verdict` | `fact`, `status`, `said` (int for whole amounts), `quote`, `reason` |
-| `case` | `case` (`CALLBACK` or `HOLD_REVIEW`), `detail` |
-| `consent` | `value` (`given` or `declined`), `words` |
+| `case` | `case` (`CALLBACK`, `HOLD_REVIEW` or `AFFORDABILITY_REVIEW`), `detail` |
+| `consent` | `value` (`given`, `declined`, `deferred` or `not_given`), `words` |
+| `one_by_one`, `numbers_in_english` | |
+| `coached` | `words`, and `state` when it happened at the teach-back or check |
+| `consent_rechecked` | `words` |
+| `private_skipped` | `reason` |
+| `nudged` | `state` |
+| `abandoned` | `reason`, `state` |
+| `summary` | every field of `Session.summary()` |
 | `session_end` | |
 
 ### Hash chain
@@ -293,8 +322,10 @@ Whole amounts are logged as integers, so a copy re-written by the browser's down
 ```
 `facts` and `first_answer` have all five keys; `first_answer` is the status of her first answer about each fact
 (`green`, `amber`, `red`, `grey`) or `"not asked"`. `right_first_answer` counts facts green on her first answer;
-`right_after_samjho` counts facts green at the end. `extra_money_reported` is `null` if the private question was
-never reached. `consent` is `given`, `declined`, `not_started` or `null`.
+`right_after_samjho` counts facts green at the end. `extra_money_reported` is `true` once a demand is reported at
+any point, `false` on a clear no to the private question, and `null` if the private question was never reached or
+was skipped because she was not alone. `consent` is `given`, `declined`, `deferred`, `not_given`, `not_started`,
+`later`, `stopped`, `incomplete` or `null`. Every ending is sealed, but only `given` is consent to the loan.
 
 At the end the session appends a `summary` entry (every summary field: facts, both scores, extra money, questions,
 consent) before `session_end`, so the score is inside the chain. `verify_record(record)` checks the chain and then that
@@ -320,11 +351,11 @@ all of them in `handleEvent()` (`web/app.js`).
 | `heard` | `text` | `Session.hear` | User bubble |
 | `state` | `state` | `Session._state` | Not rendered (voice uses state for turn timing on the server) |
 | `fact` | `fact`, `status` (`green`, `amber`, `red`, `grey`, `unclear`), `said`, `quote`, `reason`, `round` | `Session._fact` | Colours the fact chip, shows her words |
-| `case` | `case` (`CALLBACK`, `HOLD_REVIEW`), `detail` | `Session._case` | Note in the case list |
+| `case` | `case` (`CALLBACK`, `HOLD_REVIEW`, `AFFORDABILITY_REVIEW`), `detail` | `Session._case` | Note in the case list |
 | `case` | `case` (`KEY_NOT_SET`, `BUSY`, `WATCH_UNKNOWN`), `detail`; the socket then closes | `app/main.py`, `app/voice.py` | Note showing the detail |
 | `record` | `record` (section 8) | `Session._finish` | Record card, JSON download |
 | `latency` | `turn`, `ms` (end of her speech to first reply audio) | `app/voice.py`, from Pipecat's `UserBotLatencyObserver` | Note per turn |
-| `call` | `status` (`ringing` with `to` masked, `connected`, `ended`, `not_answered`) | `app/phone.py` | Call status line in `web/phone.js` |
+| `call` | `status` (`ringing` with `to` masked, `connected`, `ended` (also after End call), `not_answered`) | `app/phone.py` | Call card in `web/phone.js` |
 | `clear` | none (browser wire message) | `BrowserSerializer` after an interruption | `web/voice.js` drops queued audio |
 
 ## 10. Endpoints (`app/main.py`)
@@ -337,6 +368,7 @@ all of them in `handleEvent()` (`web/app.js`).
 | `POST /api/text/say` | `{"session_id", "text"}`; text truncated to 500 characters | `{"events", "done"}`; 404 "session expired, start again" |
 | `WS /ws/browser?lang=hi` (or `en`), `&record=1` only with the replay consent box ticked | Binary PCM16 mono 16 kHz audio | Binary PCM16 16 kHz reply audio; JSON events. No Sarvam key: `KEY_NOT_SET`, close. More than 4 live sessions: `BUSY`, close |
 | `POST /api/call` | `{"phone": "+91...", "consent": true, "lang", "k", "record": false}` | `{"ok", "watch_id", "call_id" (masked), "to" (masked)}`. Errors: 403 paused (`CALLS_ENABLED` off) or wrong access code; 503 keys not set; 400 no consent or not an Indian mobile; 429 limit reached; 502 Twilio refused |
+| `POST /api/call/end` | `{"watch_id"}` (only the page that placed the call holds it) | `{"ok": true}` after Twilio ends the call; 404 "No such call, or it has already ended." |
 | `WS /ws/twilio` | Twilio Media Stream (8 kHz mulaw) carrying the one-time token `t` | Runs the phone session; closes with 1008 on a bad handshake or an unknown, used, expired or mismatched token |
 | `WS /ws/watch?id=<watch_id>` | | The call's events (backlog first, then live), then close. Unknown id: `WATCH_UNKNOWN`, close |
 | `GET /api/replays` | | Manifests of saved replays, newest first (`recording.list_replays()`); `[]` if none |
@@ -362,19 +394,22 @@ Pipecat `AudioBufferProcessor` (mono, the profile's rate, `auto_start_recording=
 | Rate and serializer | 16 kHz, `BrowserSerializer` | 8 kHz, Pipecat `TwilioFrameSerializer` with `auto_hang_up=True` |
 | Speech-to-text | Sarvam `saaras:v4`, `codemix`, key-term hints (hazaar, kisht, bima, hafta, EMI and Devanagari forms) | same |
 | Text-to-speech | Sarvam `bulbul:v4-flash`, voices `kavya_hi_conversational` (Hindi), `ishita_en_customer` (English) | same |
-| Turn end | Silero VAD (confidence 0.7, start 0.2 s, stop 0.2 s); `StateSpeechTimeout`: 0.9 s when a number is expected, 0.6 s in `consent`, `private`, `final_consent` | same |
+| Turn end | Silero VAD (confidence 0.7, start 0.2 s, stop 0.2 s); `StateSpeechTimeout`: 0.9 s when a number is expected, 0.6 s in `consent`, `alone`, `private`, `final_consent` (`YES_NO_STATES`) | same |
 | Interruptions | None: `EchoGate` blanks mic audio while the bot speaks plus 0.25 s; `AlwaysUserMuteStrategy` | Allowed: `QuietVADStart` starts a turn on voice only while the bot is silent; while it speaks, `MinWordsUserTurnStartStrategy(min_words=2)` |
 | Amount read-outs | (already half duplex) | `CriticalReadoutMute` mutes, and `EchoGate(only_if=brain.critical)` blanks audio before speech-to-text, while a reply containing an amount (digits, "रुपये", "Rs") plays |
 | Events | Down the pipeline as JSON on the same socket | `publish` to the watch hub, never to Twilio |
 | Time limit | 480 s session timeout (`SESSION_TIMEOUT_SECS`) | Twilio `time_limit=480` (`CALL_TIME_LIMIT`), pipeline timeout 510 s. Raised from 300 s after the first real call hit the limit before consent |
-| Silence | None: push-to-talk, silence means the button is not pressed | `Brain(idle_secs=IDLE_NUDGE_SECS)`: 12 s after Samjho stops with no voice activity, `Session.nudge()` says `lines.still_there(state)` (what this step needs: yes or no, a question or "next", her own words) and logs a `nudged` ledger entry; at most `MAX_NUDGES = 2` in a row, reset by her next turn. Added after a soft "next" on a real call never reached the speech detector |
+| Silence | No nudge (`Brain(idle_secs=None)` for the half-duplex profile); the open mic simply waits | `Brain(idle_secs=IDLE_NUDGE_SECS)`: 12 s after Samjho stops with no voice activity, `Session.nudge()` says `lines.still_there(state)` (what this step needs: yes or no, a question or "next", her own words) and logs a `nudged` ledger entry; at most `MAX_NUDGES = 2` in a row, reset by her next turn. Added after a soft "next" on a real call never reached the speech detector |
 | Recording | `Recorder(session, "browser")` when `record` | `Recorder(session, "phone")` when `Pending.record` |
 
 `Brain`: on start, emits `Session.start()` events; on each final user turn, runs `Session.hear(text)` in a worker
 thread; sends every event; speaks all `say` lines of one reply as one utterance (so the user is not unmuted
 between lines); ends the pipeline after the goodbye. No LLM is called. With a recorder, `Brain.send_event()` also
 passes every event to `recorder.event()`; in the browser the `latency` event, sent as an urgent frame, is
-recorded separately. `Brain.last_turn_at` is the monotonic time of the last final user turn.
+recorded separately. `Brain.last_turn_at` is the monotonic time of the last final user turn. `Session.hear()` runs
+shielded: when her next words interrupt a turn, its reply is kept and spoken with the next one, never only logged.
+When the client disconnects or the session times out, `Brain.abandon(reason)` seals the session through
+`Session.abandon()` (consent `incomplete`, CALLBACK) before the pipeline is cancelled.
 
 `plausible_latency(seconds, last_turn_at, now)`: False when no turn has arrived yet, or when the reading is longer
 than the time since that turn plus `_TURN_RELEASE_MAX_SECS = 3.0` (speech timeout plus the last transcript). Such
@@ -390,7 +425,7 @@ text for events, `{"type": "clear"}` after an interruption.
 Browser client (`web/voice.js`, `web/mic-worklet.js`): AudioWorklet downsamples the mic to 16 kHz PCM16 in
 20 ms chunks; playback is gapless with a 0.12 s cushion; the mic sends silence while playing and for 0.3 s after.
 
-## 12. Phone: `app/phone.py` and `app/limits.py` (proven on two real calls)
+## 12. Phone: `app/phone.py` and `app/limits.py` (proven on 13 real calls)
 
 `CallDesk.place(number, consent, lang, k, ip, record=False)` checks, in order: `CALLS_ENABLED`; Sarvam, Twilio and
 `PUBLIC_BASE_URL` set; `JUDGE_TOKEN` matches `k` if set (constant-time); consent ticked; number matches
@@ -406,6 +441,10 @@ else "Typing still works."
 for the call SID it was issued to. Holds the limit slot for the call, runs `run_phone_session` (with
 `record=pending.record`), releases the slot
 and closes the watch channel at the end.
+
+`hang_up(watch_id)`: the watch id is the permission (only the page that placed the call was given it). It looks up
+the call SID kept at `place()`, asks Twilio to set the call to `completed`, publishes `call` `ended` and returns
+True; an unknown watch id or a Twilio error returns False, which `POST /api/call/end` turns into 404.
 
 `WatchHub`: in-process pub/sub per watch id; keeps up to 500 events for late watchers; channels expire after an
 hour.
@@ -478,13 +517,13 @@ Sarvam-made Hindi answers into a local server over a real WebSocket, prints per-
 `scripts/call_smoke.py` (live call to `MY_PHONE_NUMBER`, or `--simulate`: the real `/api/call`, TwiML,
 `/ws/twilio` and `/ws/watch` with live Sarvam speech, faking only Twilio's dialler and the handset).
 
-## 15. Test map (670 tests)
+## 15. Test map (913 tests)
 
 | File | Count | Covers |
 |---|---|---|
 | `tests/test_hi_numbers.py` | 544 | Every word 0 to 99 in both scripts; spelling variants; composition; separating adjacent numbers; fail closed; confusion flags; spans; code-mixed sentences; frequency, count, duration; `normalize`; round trip with `app/numwords.py`; no em dashes |
-| `tests/test_flow.py` | 47 | Yes/no (12 cases); classic miss red; correct teach-back all green; bare number answers the asked fact; one deduction amber; "52 hafte" not rupees; "aur" splits clauses; schedule quoted in her words; happy path seals a verifiable record; repair quotes her words and rechecks; two failed rounds give UNCLEAR and CALLBACK; HOLD_REVIEW; FAQ answer; unknown question noted for the lender; "no" at the start; English mode; tampering breaks the seal; integer amounts so a browser copy verifies; first-answer and after-Samjho counts; real questions get real answers (6 cases from the first real-mic test); move on after three questions; Gemini answers may only use the loan's numbers; a recorded session says so aloud first; from the two real calls: an amount cut at a pause read as one, a comma is a list, a small number before a round one not joined, one number answers the question despite a loose word, a fact handed to a callback not graded or announced again, the loan amount said first does not block her cash-in-hand answer, a cued wrong amount still counts, "how much to deposit" gets the fixed instalment answer |
-| `tests/test_phone.py` | 37 | Number rule and masking; TwiML; per-number, per-IP, concurrency, daily and owner limits; salted hashes; refusal without keys; kill switch per request; access code; consent; call placed with limits and watch id; Twilio error releases the slot; 429; token claimed once, for its own call, and expiry; bad token rejected; watch hub backlog and live events; `/ws/watch`; `Brain` publishes to the hub and flags amount replies; read-out mute and quiet VAD start; phone pipeline builds offline at 8 kHz; refusals offer replay only when one exists |
+| `tests/test_flow.py` | 284 | Yes/no (12 cases); classic miss red; correct teach-back all green; bare number answers the asked fact; one deduction amber; "52 hafte" not rupees; "aur" splits clauses; schedule quoted in her words; happy path seals a verifiable record; repair quotes her words and rechecks; two failed rounds give UNCLEAR and CALLBACK; HOLD_REVIEW; FAQ answer; unknown question noted for the lender; "no" at the start; English mode; tampering breaks the seal; integer amounts so a browser copy verifies; first-answer and after-Samjho counts; real questions get real answers (6 cases from the first real-mic test); move on after five questions; Gemini answers may only use the loan's numbers; a recorded session says so aloud first; from the two real calls: an amount cut at a pause read as one, a comma is a list, a small number before a round one not joined, one number answers the question despite a loose word, a fact handed to a callback not graded or announced again, the loan amount said first does not block her cash-in-hand answer, a cued wrong amount still counts, "how much to deposit" gets the fixed instalment answer; from the 29 and 30 Nov real calls and the hardening pass, each from the exact words: consent that fails closed (negated, deferred, coached, tired, conditional and unaffordable yeses, polite "na", "no no, I agree"), stop requests aimed only at Samjho, the alone check and the private question, demands and worries about paying heard anywhere, self-corrections, negated and echoed numbers and someone else's answer not graded, numbers in English, say it again, questions at the check, teach-back and final consent, colloquial and Indian-English amounts, the recap, the tighter bands |
+| `tests/test_phone.py` | 43 | Number rule and masking; TwiML; per-number, per-IP, concurrency, daily and owner limits; salted hashes; refusal without keys; kill switch per request; access code; consent; call placed with limits and watch id; Twilio error releases the slot; 429; token claimed once, for its own call, and expiry; bad token rejected; watch hub backlog and live events; `/ws/watch`; `Brain` publishes to the hub and flags amount replies; read-out mute and quiet VAD start; phone pipeline builds offline at 8 kHz; refusals offer replay only when one exists; the page that placed a call can end it and an unknown watch id cannot; the phone nudges after silence at most twice (the browser never); a dropped line publishes a sealed incomplete record; a reply cancelled by her next words is spoken with the next one |
 | `tests/test_voice.py` | 7 | Serializer in and out; `/ws/browser` refuses politely without a key; turn timeout follows the session state; `Brain` speaks one utterance per reply and ends when done; a latency reading older than the turn is dropped |
 | `tests/test_replay.py` | 29 | Phone numbers masked in many formats, amounts, ids and hashes not masked, masking reaches nested record entries; event times from the start and restarted with the audio; save writes events, audio and manifest; nothing saved when she never spoke; the status gate needs a manifest; listing, events and audio over the API; unknown and unsafe ids rejected; `replay_file` is path safe; `Brain` records every event it sends; a phone call carries the recording choice |
 | `tests/test_app.py` | 3 | No-keys start and main screen; status names missing keys; status never echoes a key |
