@@ -19,7 +19,7 @@ def intro(recording: bool = False) -> dict:
     else:
         # Not "this conversation is private": the audio goes to speech services and the lender (field review, 30 Nov).
         privacy_hi = "यह बातचीत सिर्फ़ इस लोन की जाँच के लिए है और लेंडर के पास रहेगी। ना कहने से आपका कोई नुकसान नहीं होगा, और आप कभी भी 'बंद कीजिए' बोल सकती हैं।"
-        privacy_en = "This call is only to check this loan, and the lender keeps it. Saying no costs you nothing, and you can say 'stop' at any time."
+        privacy_en = "This conversation is only to check this loan, and the lender keeps it. Saying no costs you nothing, and you can say 'stop' at any time."
     return L(
         "नमस्ते, मैं समझो हूँ। मैं आपके लोन की बातें आसान भाषा में समझाऊँगी, फिर आपसे आपके शब्दों में सुनूँगी कि आपने क्या समझा। "
         f"{privacy_hi} क्या शुरू करें? हाँ या ना बोलिए।",

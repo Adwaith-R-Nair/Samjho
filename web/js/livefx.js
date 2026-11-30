@@ -157,6 +157,9 @@
   let scrolledForFx = false;
   function bringPrint() {
     if (innerWidth >= 1000 || !stage.pageTo) return 0;
+    // Typing: she is reading and writing in the chat, so the page must not jump up to the print and back on
+    // every answer (a judge at 767 px lost the newest reply below the fold, 30 Nov). The figure still plays.
+    if (document.body.dataset.mode === "text") return 0;
     const spot = $("spotLive");
     const r = spot.getBoundingClientRect();
     if (r.top >= 40 && r.bottom <= innerHeight) return 0;

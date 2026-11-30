@@ -56,7 +56,8 @@ class Settings:
             ),
             "phone": state(
                 self.phone_ready,
-                "Phone calls off: Twilio keys, PUBLIC_BASE_URL or CALLS_ENABLED not set",
+                # Said to visitors, so in plain words (the live check, 30 Nov: config names read as unfinished).
+                "Phone calls are off here: each call costs money and needs Twilio keys (see the README)",
             ),
             "text": state(True, ""),
             "replay": state(True, ""),

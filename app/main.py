@@ -65,7 +65,7 @@ def healthz() -> dict:
 def status() -> dict:
     result = load_settings().status()
     has_replay = recording.has_replays()  # replays/*/manifest.json (SAMJHO_REPLAY_DIR overrides the folder)
-    result["replay"] = {"ready": has_replay, "reason": "" if has_replay else "No recorded test session added yet"}
+    result["replay"] = {"ready": has_replay, "reason": "" if has_replay else "No public replay: our testers' calls stay private"}
     return result
 
 

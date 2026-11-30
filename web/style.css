@@ -1017,6 +1017,18 @@ html.lenis body {
 .scroll-cue:hover {
   color: var(--ink);
 }
+/* The desktop first screen said only "scroll"; a judge could not tell what this is (live check, 30 Nov). */
+.cue-text {
+  max-width: 34rem;
+  line-height: 1.45;
+}
+.cue-text b {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 600;
+}
 .cue-line {
   width: 1px;
   height: 34px;

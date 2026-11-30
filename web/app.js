@@ -225,7 +225,7 @@ function renderRecord(record) {
     (hold ? '<span class="case-badge hold">HOLD_REVIEW</span>' : "") +
     (afford ? '<span class="case-badge hold">AFFORDABILITY_REVIEW</span>' : "") +
     (callback ? '<span class="case-badge callback">CALLBACK</span>' : "") +
-    (!hold && !callback && !afford ? '<span class="case-badge">NO CASE OPENED</span>' : "");
+    (!hold && !callback && !afford ? '<span class="case-badge" title="No report of extra money, no affordability worry and no callback was needed">NO CASE OPENED</span>' : "");
   const caseNotes =
     (hold ? '<p class="rec-case hold">Held for the grievance officer: she reported a demand for extra money.</p>' : "") +
     (afford ? `<p class="rec-case hold">Affordability review: ${escapeHtml(afford.detail || "she said paying may be hard")}</p>` : "") +
@@ -272,7 +272,7 @@ function renderRecord(record) {
     ${caseNotes}
     ${lead}
     ${state === "not_started" ? "" : `<div class="rec-score">
-      <p><span>Right on her first answer: <b class="s1${first === 5 ? " ok" : ""}">${first} of 5</b>.</span>${marks(firstStatus, `First answer: ${first} of 5 right`)}</p>
+      <p><span title="Each fact counts once: right the first time she said it, in her own explanation or when first asked">Right the first time she said it: <b class="s1${first === 5 ? " ok" : ""}">${first} of 5</b>.</span>${marks(firstStatus, `First answer: ${first} of 5 right`)}</p>
       <p><span>Right after Samjho: <b class="s2${after < 5 ? " short" : ""}">${after} of 5</b>.</span>${marks(nowStatus, `After Samjho: ${after} of 5 right`)}</p>
     </div>
     <ul class="rec-list">${facts}</ul>
@@ -444,6 +444,7 @@ function showView(view, opts = {}) {
 // Every channel starts here: name the mode, clear the status line, show the session.
 function begin(m) {
   mode = m;
+  document.body.dataset.mode = m; // livefx reads it: typing keeps the page still (the live check, 30 Nov)
   $("liveTitle").textContent = MODE_TITLE[m] || "Session";
   $("phoneForm").hidden = true;
   $("recNote").hidden = true;
@@ -500,7 +501,7 @@ async function loadStatus() {
   // Only an option that is off for want of a key earns this line; Replay off just means no session yet,
   // and its own reason already says so.
   const keyOff = ["voice", "phone"].some((k) => status[k] && !status[k].ready);
-  $("keys").textContent = keyOff ? "Some options are off because their keys are not set on this server. Typing always works." : "";
+  $("keys").textContent = keyOff ? "Some options need API keys and are off here. Typing always works, with no microphone." : "";
   $("keys").hidden = !keyOff;
 }
 
