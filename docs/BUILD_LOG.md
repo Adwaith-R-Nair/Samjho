@@ -509,6 +509,8 @@ praise had no score in it and the ending recapped the three numbers. Two bugs, f
    "fifty six nine forty" and "...thousand nine forty" (56,940). Simulator: 69 automatic failures at the start of the
    day, 13 now, each read and explained. Tests 913, utterance eval 71 of 71 with no false passes.
 
+Docs: the Flow log now covers 29 and 30 Nov; 156 spoken instructions (about 9,500 words) in all, none typed.
+
 ### In progress
 - Hosted live link on Railway.
 - Consented real test sessions (the replay feature is ready for them).
