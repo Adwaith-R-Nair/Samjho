@@ -1458,3 +1458,27 @@ def test_asking_the_husband_first_is_still_deferral():
         to_final_consent(s)
         s.hear(said)
         assert s.consent == "deferred", said
+
+
+# Take 2 of the filmed volunteer call (30 Nov, 14:06).
+def test_take_two_teachback_grades_what_she_said():
+    t = ("ठीक है, मैं बताती हूँ। कुल मिलाकर 50,000 में से 1,500। 90 रुपये। का कम होगा और उसके बाद हाथ में 48410 रुपये "
+         "आएंगे ना और उसके बाद 1000 ₹95 हर हफ्ते वापस करना होगा और ऐसे")
+    v = grade(t, SAMPLE_LOAN, None)
+    assert {f: (v[f].status, v[f].said) for f in ("cash_in_hand", "deductions", "instalment")} == {
+        "cash_in_hand": ("green", 48410.0), "deductions": ("green", 1590.0), "instalment": ("green", 1095.0)}
+
+
+def test_a_question_about_weeks_during_the_check_is_answered():
+    s = Session(lang="en")
+    s.start(), s.hear("haan"), s.hear("aage")
+    s.hear("हाथ में 48410 रुपये आएंगे और 1590 कटेंगे")
+    out = [e["en"] for e in s.hear("कितने हफ्तों तक देना होगा?") if e["type"] == "say"]
+    assert "52 weeks" in out[0]
+
+
+def test_a_total_question_with_a_wrong_figure_gets_the_total():
+    from app.answer import fixed_answer
+    from app.lines import good_question
+    assert "56,940" in fixed_answer("कुल मिलाकर 50,000 रुपये देना है क्या?", SAMPLE_LOAN)["en"]
+    assert not any(good_question(i)["en"].lower().startswith("yes") for i in range(4))

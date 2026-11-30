@@ -71,7 +71,7 @@ https://assets.equifax.com/marketing/india/assets/mfi-pulse-vol-xxviii-sept-2026
 2. Every correctness decision made by deterministic code with stated tolerances.
 3. Starts with `docker compose up` and no keys; features that need a key say which key is not set.
 4. The same flow by typing (built), by voice in the browser (built) and on a real phone call (built and proven
-   on 13 real calls from 28 to 30 Nov, including full sessions to the sealed record).
+   on 15 real calls from 28 to 30 Nov, including full sessions to the sealed record).
 5. Hindi first, with an English mode so non-Hindi users can finish the flow.
 
 ### Non-goals
@@ -132,8 +132,8 @@ Status: **Built** means present in the code and covered by passing tests. **Plan
 | FR-16 | `/api/status` names each missing key and never returns a key's value | Built | `app/config.py`, `app/main.py` |
 | FR-17 | Browser voice: microphone over one WebSocket, Sarvam speech-to-text and text-to-speech, half duplex, latency per turn on the panel | Built | `web/voice.js`, `web/mic-worklet.js`, `app/voice.py`, `app/browser_serializer.py` |
 | FR-18 | LLM help with mapping her words to facts (Gemini suggests, the grader still judges), with a rules-only fallback | Planned (step 5). Grading today is rules-only | not present |
-| FR-19 | Real phone call to an Indian mobile ("we call you"), 8 kHz, barge-in, amounts read without interruption, live panel in the browser that asked for the call | Built and proven on 13 real calls (28 to 30 Nov, a US Twilio number to 3 Indian mobiles through a tunnel to a laptop, 49 minutes), including full sessions to the sealed record and hang-up through Twilio's API from the page | `app/phone.py`, `app/voice.py`, `web/phone.js`, `/api/call`, `/ws/twilio`, `/ws/watch` |
-| FR-20 | Protection for a public link: consent checkbox, Indian mobiles only, per-number, per-IP and global limits, kill switch, optional access code, one-time stream token, 8-minute calls (`CALL_TIME_LIMIT = 480`) | Built (used on the 13 real calls) | `app/limits.py`, `app/phone.py` |
+| FR-19 | Real phone call to an Indian mobile ("we call you"), 8 kHz, barge-in, amounts read without interruption, live panel in the browser that asked for the call | Built and proven on 15 real calls (28 to 30 Nov, a US Twilio number to 4 Indian mobiles through a tunnel to a laptop, 61 minutes), including full sessions to the sealed record and hang-up through Twilio's API from the page | `app/phone.py`, `app/voice.py`, `web/phone.js`, `/api/call`, `/ws/twilio`, `/ws/watch` |
+| FR-20 | Protection for a public link: consent checkbox, Indian mobiles only, per-number, per-IP and global limits, kill switch, optional access code, one-time stream token, 8-minute calls (`CALL_TIME_LIMIT = 480`) | Built (used on the 15 real calls) | `app/limits.py`, `app/phone.py` |
 | FR-21 | Record a browser or phone session only when the consent box ("Save this session as a demo replay. The person speaking agrees to be recorded and shown.") is ticked; Samjho then says aloud at the start that the conversation is being recorded with her permission and that she can stop it, and the screen shows "Recording for a demo replay"; phone numbers in saved events are masked to their last four digits. Replay plays the audio and feeds the saved events to the panel at their recorded times, under a "REPLAY of a real consented session" badge | Built. No consented real session is published in the repository (a tester's audio stays private by choice), so on a fresh clone `/api/status` reports "No public replay: our testers' calls stay private" and the tile stays disabled; publishing consented real sessions: Planned (step 7) | `app/recording.py`, `lines.intro(recording=True)`, `web/replay.js`, `/api/replays`, `replays/README.md` |
 | FR-22 | Evaluation harness that counts false passes over a phrase set | Built: 53 synthetic phrases, 71 checks, 0 false passes; field phrases Planned (step 7) | `eval/run_eval.py`, `eval/synthetic.jsonl` |
 | FR-23 | Printable one-page summary of the record | Planned (step 9) | not present |
@@ -191,7 +191,7 @@ Samjho uses Sarvam's speech models; it does not compete with them on speech.
 
 | Risk | Effect | Mitigation |
 |---|---|---|
-| Hindi numbers misheard on phone audio (8 kHz) | Wrong grade | The parser flags confusion pairs; the grader asks again whenever the other reading would change the verdict. 13 real calls so far; an amount split at a pause ("1000. 95", "48. thousand four hundred and ten", "52. हफ्तों") is read the way it was meant |
+| Hindi numbers misheard on phone audio (8 kHz) | Wrong grade | The parser flags confusion pairs; the grader asks again whenever the other reading would change the verdict. 15 real calls so far; an amount split at a pause ("1000. 95", "48. thousand four hundred and ten", "52. हफ्तों") is read the way it was meant |
 | A wrong answer graded green | Harms the borrower and the claim | Zero-false-pass gate in the eval test; tolerances in one file |
 | Eval set written by us | Says little about real speech | Field phrases from consented sessions go in a separate file with their source marked (step 7) |
 | Testers are not real borrowers on their own loans | Weaker evidence | Synthetic loan by design; results reported as they happened, failures included |

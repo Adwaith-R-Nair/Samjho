@@ -52,7 +52,7 @@ def _intents(loan: Loan) -> list[tuple[str, dict]]:
         (
             # how long, until when, how many instalments
             r"kab tak|kitne (?:din|hafte|mahine|saal)|kitni (?:kisht|kist|baar)|kab khatam|kitna time|kitne time|"
-            r"how long|until when|how many (?:weeks|months|instalments|installments)|कब तक|कितने (?:दिन|हफ्ते|महीने|साल)|कितनी किस्त|कब खत्म",
+            r"how long|until when|how many (?:weeks|months|instalments|installments)|कब तक|कितने (?:दिन|हफ़?्त[ेो]ं?|हफ़्त[ेो]ं?|महीन[ेो]ं?|साल)|कितनी किस्त|कब खत्म",
             L(
                 f"यह लोन {weeks_hi} हफ्ते का है, यानी करीब एक साल। हर हफ्ते एक किस्त, कुल {weeks_hi} किस्तें।",
                 f"This loan runs {loan.instalments} weeks, about one year: one instalment every week, {loan.instalments} in all.",
@@ -179,8 +179,13 @@ def fixed_answer(text: str, loan: Loan) -> dict | None:
     if _WHERE.search(text):
         return where_to_pay()
     # "1590 kya hota hai?": a question about one of the loan's own amounts gets what that amount is (29 Nov call).
+    # But "कुल मिलाकर 50,000 रुपये देना है क्या?" asks about the total with a wrong figure (take 2, 30 Nov): it
+    # gets the total, not what 50,000 is.
+    asks_total = re.search(r"\bkul\b|total|sab milakar|wapas|vapas|lautana|कुल|सब मिलाकर|वापस|लौटा", text, re.IGNORECASE)
     if re.search(r"\?|kya|क्या|matlab|मतलब|what", text, re.IGNORECASE):
         for n in parse_numbers(text):
+            if asks_total and n.value != loan.total_repayable:
+                continue
             if n.value == int(n.value) and (meaning := what_is_amount(loan, int(n.value))):
                 return meaning
     for pattern, answer in _intents(loan) + faq(loan):

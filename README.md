@@ -36,7 +36,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements.txt pytest`, then `python -m pytest -q` (923 tests) and `python -m eval.run_eval`
+`pip install -r requirements.txt pytest`, then `python -m pytest -q` (926 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -46,7 +46,7 @@ boot, on every push (`.github/workflows/ci.yml`).
 |---|---|---|
 | Talk in the browser | Speak Hindi, Hinglish or English; Samjho answers in a Hindi or English (India) voice. Sarvam speech-to-text and text-to-speech on Pipecat | `app/voice.py`, `app/browser_serializer.py`, `web/voice.js` |
 | Type instead | The same conversation and the same checks, no microphone, no keys | `POST /api/text/*` in `app/main.py` |
-| Real phone call | Twilio calls any Indian mobile and the same conversation runs at 8 kHz; she can interrupt, is muted only while amounts are read; the requesting browser follows the call live. Rate limits, consent and a kill switch protect a public link. Proven on 13 real calls from a US Twilio number to 3 Indian mobiles (28 to 30 Nov), full sessions to the sealed record; the page that placed a call can end it | `app/phone.py`, `app/limits.py`, `web/phone.js` |
+| Real phone call | Twilio calls any Indian mobile and the same conversation runs at 8 kHz; she can interrupt, is muted only while amounts are read; the requesting browser follows the call live. Rate limits, consent and a kill switch protect a public link. Proven on 15 real calls from a US Twilio number to 4 Indian mobiles (28 to 30 Nov), full sessions to the sealed record; the page that placed a call can end it | `app/phone.py`, `app/limits.py`, `web/phone.js` |
 | Her questions | Asked during the explanation: fixed answers for what borrowers ask (again and slower, how long, cash in hand, total, what else); anything else goes to Gemini fenced to the loan's own facts and numbers, or is noted for the lender | `app/answer.py` |
 | The conversation | Consent, the loan in four short lines with up to five questions, "explain it to someone close at home", then for each fact she missed: ask, re-explain with her own words and figures, re-check with a fresh question, with warm praise for each right answer; two rounds, then a human callback (never a block). "Are you alone?" before the private question. Consent fails closed: a deferred, coached, tired, conditional or unaffordable yes is never sealed | `app/flow.py`, `app/lines.py` |
 | Checked in code | Five facts (cash in hand, deductions, instalment, how often, total) judged against the loan with fixed tolerances. A word phone audio often swaps ("pachaas" or "pachpan") triggers a re-ask only when the other reading would change the verdict | `app/grade.py`, `app/loan.py` |
@@ -71,10 +71,10 @@ nobody can ring numbers on the demo account). See [docs/ROADMAP.md](docs/ROADMAP
   answered by Gemini took 2.54 s; that question now has a fixed answer. The second call ran a full session to the
   sealed record in about 4 minutes. One early reading (16.4 s) was a timing error, not a pause: the clock had
   started at a sound made during the greeting; such readings are now dropped.
-- **Real calls since:** 13 completed calls from the Twilio number to 3 Indian mobiles, 49 minutes in all (28 to
+- **Real calls since:** 15 completed calls from the Twilio number to 4 Indian mobiles, 61 minutes in all (28 to
   30 Nov, Twilio call log); median reply 1.35 s over 38 turns on the 30 Nov calls. Two friends played borrowers,
   uncoached: one went from 2 of 5 facts on his first answer to 5 of 5 after Samjho, then refused the loan knowing
-  every number; the other said all 5 right first time in English. Every problem those calls found is in
+  every number; the other said all 5 right first time in English. A volunteer, uncoached, on two filmed calls (30 Nov): 3 of 5 on her first answer, 5 of 5 after Samjho; the first ended wrongly as "wants time" when she asked about the interest rate (fixed), the second with her consent. Every problem those calls found is in
   `docs/BUILD_LOG.md` with a test made from the exact transcript.
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
   to 13 in a day (each remaining one explained); consent now fails closed.

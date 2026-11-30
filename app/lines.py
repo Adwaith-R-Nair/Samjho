@@ -281,7 +281,8 @@ def i_hear_you() -> dict:
 
 
 def good_question(i: int) -> dict:
-    return L(*(("अच्छा सवाल। ", "Good question. "), ("हाँ, ज़रूर। ", "Yes, of course. "))[i % 2])
+    # Never a "yes" here: "कुल मिलाकर 50,000 देना है क्या?" got "हाँ, ज़रूर।" first, which sounds like yes, 50,000 (take 2).
+    return L(*(("अच्छा सवाल। ", "Good question. "), ("पूछना अच्छा है। ", "Glad you asked. "))[i % 2])
 
 
 def teachback_again() -> dict:

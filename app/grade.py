@@ -23,6 +23,7 @@ CUES = {
     "total": r"\bkul\b|total|milakar|mila ke|wapas|waapas|vapas|lauta|return|repay|कुल|वापस|लौटा|मिलाकर",
 }
 _CUE_RE = {fact: re.compile(pattern, re.IGNORECASE) for fact, pattern in CUES.items()}
+_WEAK_CUE = re.compile(r"ke baad|baaki|के बाद|बाकी", re.IGNORECASE)
 # A number directly followed by these is a count of weeks/months/instalments, not rupees.
 _COUNT_AFTER = re.compile(
     # A full stop may sit between them: "52. हफ्तों तक" (speech to text, 30 Nov retest) made 52 a second instalment.
@@ -115,6 +116,10 @@ def _nearest_cue(text: str, n: ParsedNumber) -> str | None:
     for fact, rx in _CUE_RE.items():
         for m in rx.finditer(text, lo, hi):
             dist = n.start - m.end() if m.end() <= n.start else max(0, m.start() - n.end)
+            if _WEAK_CUE.fullmatch(m.group(0)):
+                # "...आएंगे ना और उसके बाद 1000 ₹95 हर हफ्ते" (take 2, 30 Nov): "after that" before the number lost
+                # to nothing, so her instalment counted as cash in hand. A connective yields to a real cue word.
+                dist += 4
             if dist < best_dist:
                 best, best_dist = fact, dist
     return best
@@ -162,6 +167,15 @@ def _join_split_amounts(text: str, numbers: list[ParsedNumber]) -> list[ParsedNu
                                          a.confident and mid.confident and n.confident, ())]
                 continue
         prev = out[-1] if out else None
+        # "1000 ₹95 हर हफ्ते" (take 2): a rupee sign before a two-digit tail of a round thousand is one amount.
+        # A longer tail ("1000. ₹590") is usually the fee and the insurance said as a list, so it stays apart.
+        if (prev is not None and prev.value >= 1000 and prev.value % 1000 == 0 and 0 < n.value < 100
+                and n.value == int(n.value) and "₹" in text[prev.end : n.start]
+                and _SPLIT_GAP_3.match(text[prev.end : n.start])):
+            out[-1] = ParsedNumber(
+                prev.value + n.value, text[prev.start : n.end], prev.start, n.end, prev.confident and n.confident, ()
+            )
+            continue
         if prev is not None and _SPLIT_GAP.match(text[prev.end : n.start] or "x"):
             # "48. thousand four hundred and ten" (English self-test call, 30 Nov): the pause cut "48" off its
             # "thousand", which then read as 1,410 and was added to the fee as a second deduction.

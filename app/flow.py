@@ -668,7 +668,11 @@ class Session:
         graded = grade(text, self.loan, self.target)
         # A question instead of an answer gets answered, then Samjho asks its own question again. On a friend's call
         # (29 Nov) "ye bima kya hota hai? bima kitna hai?" during the check was only graded, and she gave up.
-        if _QUESTION.search(text) and not _CANT.search(text) and all(v.status == "grey" for v in graded.values()):
+        # The word for weeks inside a question ("कितने हफ्तों तक देना होगा?", take 2, 30 Nov) is not her answer about
+        # the schedule; it made the question look answered, and it went unanswered.
+        if _QUESTION.search(text) and not _CANT.search(text) and all(
+            v.status == "grey" for f, v in graded.items() if f != "frequency" or self.target == "frequency"
+        ):
             fixed = fixed_answer(text, self.loan)
             if fixed:
                 self.ledger.append("answered", question=text, source="fixed")

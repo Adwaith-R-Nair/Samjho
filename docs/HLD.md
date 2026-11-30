@@ -66,7 +66,7 @@ flowchart LR
     ledger -. "record JSON (download today; lender routing Planned)" .-> lender
 ```
 
-Solid lines are built and exercised. Dotted lines are optional or planned. The phone path ran on 13 real calls
+Solid lines are built and exercised. Dotted lines are optional or planned. The phone path ran on 15 real calls
 from 28 to 30 Nov.
 
 ## 3. Components
@@ -85,8 +85,8 @@ from 28 to 30 Nov.
 | Number parser | `app/hi_numbers.py` | Hindi, Hinglish, Devanagari, English and digit numbers to values with confusion flags and alternatives; schedule, count and duration. Pure functions | Built |
 | Spoken lines | `app/lines.py`, `app/numwords.py` | Every line in Hindi (Devanagari, amounts as words) and English, built from the loan | Built |
 | Ledger and record | `app/record.py`, `Session.record()`, `scripts/verify_record.py` | Append-only hash-chained log; record with per-fact results, first-answer and after-Samjho counts, cases, consent and SHA-256 seal | Built |
-| Voice pipeline | `app/voice.py`, `app/browser_serializer.py` | One Pipecat 1.17 pipeline, two profiles: browser (16 kHz, half duplex) and phone (8 kHz, barge-in). With consent, an audio buffer after the output records both voices. On the phone, 12 s of silence brings a gentle prompt (at most 2 in a row); a dropped or timed-out line seals the session as incomplete | Built (phone proven on 13 real calls) |
-| Call desk and watch hub | `app/phone.py` | Checks, places the Twilio call with a one-time stream token, runs the phone session, publishes events to the browser watching it, hangs up a call when the page that placed it asks | Built (proven on 13 real calls) |
+| Voice pipeline | `app/voice.py`, `app/browser_serializer.py` | One Pipecat 1.17 pipeline, two profiles: browser (16 kHz, half duplex) and phone (8 kHz, barge-in). With consent, an audio buffer after the output records both voices. On the phone, 12 s of silence brings a gentle prompt (at most 2 in a row); a dropped or timed-out line seals the session as incomplete | Built (phone proven on 15 real calls) |
+| Call desk and watch hub | `app/phone.py` | Checks, places the Twilio call with a one-time stream token, runs the phone session, publishes events to the browser watching it, hangs up a call when the page that placed it asks | Built (proven on 15 real calls) |
 | Call limits | `app/limits.py` | Per-number, per-IP and global limits, salted hashes, in memory | Built |
 | Evaluation | `eval/run_eval.py`, `eval/synthetic.jsonl` | Grades a fixed phrase set; reports accuracy and false passes | Built |
 | Recording and replay | `app/recording.py`, `replays/` | With consent, collects every UI event with its time and the mixed audio, masks phone numbers, writes one folder per session; lists and serves replays by checked id | Built. No consented real session is published in the repository, so on a fresh clone the replay tile stays disabled |
@@ -172,7 +172,7 @@ flowchart LR
 5. All `say` lines of one reply are spoken as one utterance; every event goes to the browser as JSON on the same
    socket; a `latency` event follows each turn.
 
-### Phone call (proven on 13 real calls)
+### Phone call (proven on 15 real calls)
 
 ```mermaid
 sequenceDiagram

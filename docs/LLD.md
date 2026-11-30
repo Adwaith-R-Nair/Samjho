@@ -16,8 +16,8 @@ Module by module, as committed. Anything not built is marked **Planned** with it
 | `app/loan.py` | `Loan`, `SAMPLE_LOAN`, `FACTS`, `TOLERANCE`, `truth()` | Built |
 | `app/lines.py`, `app/numwords.py` | Every spoken line in Hindi and English; amounts as Hindi words | Built |
 | `app/record.py` | `Ledger`, `verify()`, `verify_record()` | Built |
-| `app/voice.py`, `app/browser_serializer.py` | Pipecat pipeline with browser and phone profiles; browser wire format | Built (phone proven on 13 real calls) |
-| `app/phone.py`, `app/limits.py` | Call desk, watch hub, one-time tokens, hang-up from the page; call limits | Built (proven on 13 real calls) |
+| `app/voice.py`, `app/browser_serializer.py` | Pipecat pipeline with browser and phone profiles; browser wire format | Built (phone proven on 15 real calls) |
+| `app/phone.py`, `app/limits.py` | Call desk, watch hub, one-time tokens, hang-up from the page; call limits | Built (proven on 15 real calls) |
 | `app/recording.py` | `Recorder`, `mask_numbers()`, `list_replays()`, `has_replays()`, `replay_file()`, `read_events()` | Built |
 | `web/` | `index.html`, `app.js`, `voice.js`, `mic-worklet.js`, `phone.js`, `replay.js`, `style.css`, `js/voicefield.js` (thumbprint shader; `attach({samjho, her})` takes AnalyserNodes, idle breathing without them), `js/landing.js` (intro, scroll story, view choreography), `js/livefx.js` (`window.samjhoFx`: fact rings, leaders, the number effect on a 2D canvas, the seal), `js/voicenotes.js` (`window.samjhoNotes`: live waveforms from the analysers in voice.js and replay.js, her live note while the mic is open, the phone print driven from call events), `audio/her-teachback.m4a` (one AI stand-in borrower clip, Sarvam TTS); vanilla JS, no build step | Built |
 | `eval/run_eval.py`, `eval/synthetic.jsonl` | False-pass evaluation over 53 synthetic phrases | Built |
@@ -425,7 +425,7 @@ text for events, `{"type": "clear"}` after an interruption.
 Browser client (`web/voice.js`, `web/mic-worklet.js`): AudioWorklet downsamples the mic to 16 kHz PCM16 in
 20 ms chunks; playback is gapless with a 0.12 s cushion; the mic sends silence while playing and for 0.3 s after.
 
-## 12. Phone: `app/phone.py` and `app/limits.py` (proven on 13 real calls)
+## 12. Phone: `app/phone.py` and `app/limits.py` (proven on 15 real calls)
 
 `CallDesk.place(number, consent, lang, k, ip, record=False)` checks, in order: `CALLS_ENABLED`; Sarvam, Twilio and
 `PUBLIC_BASE_URL` set; `JUDGE_TOKEN` matches `k` if set (constant-time); consent ticked; number matches
