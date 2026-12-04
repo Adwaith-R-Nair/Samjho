@@ -1,5 +1,9 @@
 # Samjho: her voice, not her thumb
 
+> **Finalist.** Samjho is shortlisted for the in-person finale of the Scaler x Wispr Flow "India Runs on Voice"
+> national hackathon, chosen from entries across India after Round 2 (finale: 13 Dec 2026, Scaler campus,
+> Bengaluru).
+
 **Before a microfinance borrower acknowledges her loan, Samjho explains it to her by voice in Hindi, asks her
 to say it back in her own words, checks every number in code, re-explains only what she got wrong, and only then
 records her spoken consent.**

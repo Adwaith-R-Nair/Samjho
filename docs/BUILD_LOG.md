@@ -552,5 +552,11 @@ then her spoken consent and the sealed record verified (VALID, then TAMPERED aft
 blurred. The consent-gate cards are labelled as test inputs on today's build, not her words. Edited with ffmpeg;
 the narration was recorded by the builder. The README, PRD, roadmap and deck now count the volunteer as the third tester.
 
+### Submitted, then shortlisted for the finale (30 Nov to 4 Dec)
+Round 2 was submitted on 30 Nov: this repository, the demo video, the pitch deck and the live link. On 4 Dec the
+organisers wrote that Samjho was shortlisted for the in-person finale of the national hackathon, chosen from
+entries across India. The finale is on 13 Dec at Scaler's campus in Electronic City, Bengaluru: a day-long build
+(check-in from 7:30 am, closing at 8 pm), then judging. The RSVP was sent on 4 Dec.
+
 ### In progress
 - Consented real test sessions published as replays (the replay feature is ready; a tester's audio stays private).
