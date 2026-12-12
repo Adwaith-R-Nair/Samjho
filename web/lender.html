@@ -22,7 +22,7 @@
   <main>
     <div class="toolbar">
       <div class="source"><span class="dot"></span><strong>Lender demo</strong><span id="sync" role="status">Loading records...</span></div>
-      <span>In memory only · Resets on restart</span>
+      <span>Queue resets on restart</span>
     </div>
     <p id="error" class="alert" role="alert" hidden></p>
     <form id="accessForm" class="board" hidden>
@@ -47,7 +47,7 @@
           <option value="">All sessions</option>
           <option value="needs">Needs a person</option>
           <option value="live">Live tests only</option>
-          <option value="CALLBACK">Callback</option>
+          <option value="CALLBACK">Unfinished check</option>
           <option value="HOLD_REVIEW">Private hold</option>
           <option value="AFFORDABILITY_REVIEW">Affordability review</option>
         </select></label>
@@ -119,6 +119,26 @@
           <h2 id="verdict" tabindex="-1"></h2>
           <p id="proposal" class="small"></p>
           <div id="action"></div>
+          <p id="recovery" class="small" hidden></p>
+          <details id="handoff">
+            <summary>Test a staff decision</summary>
+            <p class="small">Practice only. Check the stored record before acting. No changes or messages.</p>
+            <form id="tryStep">
+              <label for="nextStep">Proposed next step</label>
+              <select id="nextStep">
+                <option value="redial">Call again now</option>
+                <option value="approve">Approve the loan</option>
+                <option value="protect">Keep the report confidential</option>
+                <option value="close">Close on refusal</option>
+                <option value="wait">Wait for the caller</option>
+                <option value="stop">Stop the check</option>
+                <option value="clarify">Keep questions open</option>
+                <option value="file">File the check only</option>
+              </select>
+              <button id="checkStep" class="primary" type="submit">Check step</button>
+            </form>
+            <output id="stepOutcome" for="nextStep" role="status"></output>
+          </details>
           <div class="factLine legend"><span>Loan fact</span><span>First</span><span>Final</span></div>
           <div id="facts"></div>
           <p class="small" id="rounds"></p>

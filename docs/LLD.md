@@ -418,12 +418,21 @@ python scripts/verify_receipt.py receipt.json --key public-key.txt --record reco
 
 ## 10. Review and improvements
 
+`records._handoff` preserves the choice and selects one role. A private report takes priority,
+even alongside refusal or deferral. The request can close while the independent concern remains.
+A stop is distinct from a lost session. No flag authorises redial. `records.rehearse` verifies the
+selected stored chain and seal prefix each time. It never writes a case or changes the receipt.
+If [operator recovery](RECOVERY.md) is configured, the encrypted instruction under the full seal
+must also match. Missing, altered or unavailable recovery blocks the step. A separate storage
+warning takes priority over a clear badge. Status at close remains historical.
+
+
 `records.add` deep-copies a finished record into a locked deque capped at 500 entries. Channel,
 viewer, masked contact, scenario and display timestamp sit outside the seal. Startup seeds nine
 synthetic rows independently. Further tests can evict old entries. The browser polls approximately
 every 1.5 seconds while refreshing successfully.
 
-`_review_scope` applies to all three endpoints. Without a configured `JUDGE_TOKEN` the caller sees
+`_review_scope` applies to the queue, verification, handoff and insights endpoints. Without a configured `JUDGE_TOKEN` the caller sees
 the synthetic examples plus rows matching its signed viewer. Missing or invalid cookies reveal
 only examples. With a code, require `X-Samjho-Key` on each request and allow review across viewers.
 Phone and custom statement checks use `k` in their POST bodies. Never put access codes in URLs.
@@ -432,6 +441,7 @@ The shared browser code can use tab storage. A code does not provide individual 
 | Endpoint | Data returned |
 |---|---|
 | `GET /api/records` | Newest visible summaries, optional `case` filter and `limit` from 1 to 500, default 100. Totals use visible rows before filtering. |
+| `POST /api/records/{session_id}/handoff` | Check a proposed step and 16-character seal prefix. Missing or invisible cases return 404. Failed verification returns 409. Redial and approval are always blocked. |
 | `POST /api/records/{session_id}/verify` | Recheck the stored chain and sealed summary. Return `valid` and a seal prefix. Missing or invisible sessions return 404. |
 | `GET /api/insights` | Aggregate the full visible queue before presentation filters. Return separate `live` and `synthetic` groups without transcript, session ID or contact. |
 
@@ -483,7 +493,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **2,605 tests** and
+Run `python -m pytest -q` in the project environment for the **2,658 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

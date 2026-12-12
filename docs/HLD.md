@@ -13,7 +13,7 @@ answers. It loads fixed scripts from `GET /api/wording` and local MP3s. Random a
 facilitator counts and cost calculations run in the tab. They do not alter the review summary.
 
 One FastAPI worker serves HTML, JavaScript, HTTP and WebSocket routes on port 7860 by default.
-There is no database or lender connection. The practice guide and the decision lab are separate from
+The queue needs no database. Optional [local recovery](RECOVERY.md) saves only encrypted handoff instructions in SQLite. There is no lender connection. The practice guide and the decision lab are separate from
 the live test queue. The borrower can stop or decline even after answering all five checks correctly.
 
 ```mermaid
@@ -38,6 +38,9 @@ flowchart LR
     rules --> record["SHA-256 ledger"]
     record --> signing["Ed25519 receipt when available"]
     record --> queue["Process-local review queue"]
+    queue --> rehearsal["Read-only staff decision check"]
+    queue -. verified live test only .-> local["Optional encrypted local recovery"]
+    local -. exact seal .-> rehearsal
     queue --> review["Scoped summaries and counts"]
     signing --> proof["Receipt check in browser"]
     voice -. "Opt-in only" .-> disk["Local replay files"]

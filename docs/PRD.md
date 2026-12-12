@@ -105,6 +105,8 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-35 | Scope reviews to the browser plus demo cases by default, or require a configured reviewer code on each request. Protect turns and phone controls with the initiating browser's signed cookie. |
 | FR-36 | Compare two spoken sample A explanations per fact in Hindi and English. Allow a facilitator to play one at random and tally immediate recall, misses and missing responses locally. Never import those counts into the review queue. |
 | FR-37 | Estimate cost per completed check from editable aggregate inputs, including retries and staff time. Mark example costs as fictional. Reject invalid denominators and counts. |
+| FR-38 | Test a staff step against a verified session. Preserve refusal and deferral even with a confidential report. Never authorise redial, branch override or loan approval. |
+| FR-39 | Optionally recover only the seal, decision, step and channel of recent live tests on the operator's machine. Block the rehearsal if the expected recovery copy cannot be verified. |
 
 ## 5. Quality goals and evidence
 

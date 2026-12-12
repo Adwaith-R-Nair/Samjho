@@ -811,3 +811,16 @@ and checks there is only one. An older control let a repeated yes clear an expli
 A fresh English lab rehearsal after the prompt change used two generated speech turns
 through the live speech service. It closed cleanly after the refusal. First audio took
 3,359 ms and the slowest reply took 844 ms. No participant or telephone was involved.
+
+## 13 December | Separate a refusal from a confidential report
+
+An independent set of 19 synthetic staff cases found conflicting instructions in 15.
+A caller could refuse while the queue suggested another call. A stop looked like a drop.
+Removed outreach promises and raw case details from the classic summary. A single rule
+preserves a refusal or wait even with a hold. Staff can test a proposed step in Review.
+The exercise checks the stored chain, blocks redial and approval, and changes no session.
+
+All 13 new handoff tests failed before implementation. Added 40 local recovery checks.
+Optional encrypted SQLite storage retains only recent instructions. Three drills recovered
+a refusal and a private hold in a separate process after abrupt exit at close. No carrier,
+human or branch participated. Storage stays off by default. The suite has 2,658 tests.

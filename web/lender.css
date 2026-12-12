@@ -32,6 +32,15 @@ h1 { margin:0 0 8px; font-size:clamp(2.4rem,4.1vw,3.6rem) }
 #verdict { margin:10px 0 3px; font-size:1.55rem }
 #action { background:var(--soft); border-left:3px solid var(--warn); margin:18px 0; padding:12px; font-size:.93rem }
 #action.clear { border-color:var(--pass) }
+#action strong { display:block; font-weight:600; margin-bottom:4px }
+#handoff { margin:0 0 10px; padding:10px 12px; border:1px solid var(--rule); border-radius:12px }
+#handoff summary { cursor:pointer; font-weight:600; color:var(--cyan); padding:3px 0 }
+#handoff p { margin:10px 0 }
+#tryStep { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+#tryStep label { width:100%; font-size:.86rem }
+#nextStep { flex:1 1 11rem; min-width:0; width:100%; background:var(--page); color:var(--ink) }
+#stepOutcome:not(:empty) { display:block; padding-top:12px; color:var(--warn) }
+#stepOutcome[data-ok="true"] { color:var(--pass) }
 .factLine { display:grid; grid-template-columns:1.5fr 1fr 1fr; column-gap:5px; align-items:center; padding:8px 0 }
 .factLine span:not(:first-child) { text-align:right }
 #facts .factLine { border-top:1px solid var(--rule); font-size:.88rem }
@@ -78,6 +87,7 @@ code { margin:2px 0 15px; color:var(--ink); font-size:1rem }
   .fresh { animation:newRow 2s ease-out }
 }
 @media print {
+  #handoff { display:none }
   @page { margin:18mm }
   :root { color-scheme:light; font-size:12pt; --page:white; --panel:white; --soft:white; --rule:#999 }
   * { color:#111!important; box-shadow:none!important }

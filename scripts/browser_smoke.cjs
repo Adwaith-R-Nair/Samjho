@@ -99,7 +99,7 @@ async function exercise(browser, width, height) {
     await id(name).fill("I was told to say yes.");
     await id(name).press("Enter");
   }
-  await wait("trial", /callback|call back|someone/i);
+  await wait("trial", /unfinished check/i);
 
   await go("/guide");
   await wait("response", "rupees");
@@ -130,6 +130,25 @@ async function exercise(browser, width, height) {
   await wait("phase", "explanation");
   await click("hang");
   await click("reviewLink");
+  await wait("verdict", "INCOMPLETE");
+  await page.locator("#handoff summary").click();
+  await click("checkStep");
+  await wait("stepOutcome", "Blocked");
+  await id("nextStep").selectOption("stop");
+  await click("checkStep");
+  await wait("stepOutcome", "Matches the record");
+  await checkScreen();
+  await id("filter").selectOption("HOLD_REVIEW");
+  await wait("action", "Independent grievance officer");
+  assert.equal(await id("stepOutcome").textContent(), "");
+  await page.locator("#handoff summary").click();
+  await id("nextStep").selectOption("approve");
+  await click("checkStep");
+  await wait("stepOutcome", "Blocked");
+  await id("nextStep").selectOption("protect");
+  await click("checkStep");
+  await wait("stepOutcome", "Matches the record");
+  await id("filter").selectOption("");
   await page.locator("#insights summary").click();
   await page.locator("#insights button").filter({ hasText: "Synthetic" }).first().click();
   await wait("insights", /cash in hand/i);

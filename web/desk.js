@@ -4,7 +4,7 @@ const labels = {cash_in_hand: "Cash in hand", deductions: "Deductions", instalme
   frequency: "How often", total: "Total repaid"};
 const decisions = {given: "Yes", declined: "No", deferred: "Later", later: "Later", stopped: "Stopped",
   not_given: "No clear consent", incomplete: "Incomplete", not_started: "Not started"};
-const caseNames = {CALLBACK: "Callback", HOLD_REVIEW: "Grievance officer only", AFFORDABILITY_REVIEW: "Affordability review"};
+const caseNames = {CALLBACK: "Unfinished check", HOLD_REVIEW: "Grievance officer only", AFFORDABILITY_REVIEW: "Affordability review"};
 
 function el(tag, text, cls = "") {
   const node = document.createElement(tag);

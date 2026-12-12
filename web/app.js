@@ -9,7 +9,7 @@ const STATUS_TEXT = {
   amber: "Close, not exact",
   red: "Not what the loan says",
   grey: "Not said yet",
-  unclear: "Lender will call to explain",
+  unclear: "Still unclear",
 };
 const FIRST_TEXT = {
   green: "understood",
@@ -37,10 +37,10 @@ const STAGES = {
   done: "Sealed",
 };
 const CASES = {
-  HOLD_REVIEW: { cls: "hold", text: () => "Held for the grievance officer: she reported a demand for extra money." },
-  CALLBACK: { cls: "callback", text: (ev) => "Callback booked: " + (ev.detail || "") },
-  AFFORDABILITY_REVIEW: { cls: "hold", text: (ev) => "Affordability review for the credit team: " + (ev.detail || "") },
-  PLAN_CHANGE_REQUEST: { cls: "callback", text: (ev) => "Plan change asked: " + (ev.detail || "") },
+  HOLD_REVIEW: { cls: "hold", text: () => "Private report. Independent review only." },
+  CALLBACK: { cls: "callback", text: () => "Unfinished check. No call is scheduled." },
+  AFFORDABILITY_REVIEW: { cls: "hold", text: () => "Repayment concern. Independent review needed." },
+  PLAN_CHANGE_REQUEST: { cls: "callback", text: () => "Change requested. Terms stay unchanged." },
 };
 const MODE_TITLE = { browser: "Talking in the browser", phone: "Phone call", text: "Typing", replay: "Replay" };
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -116,7 +116,7 @@ function note(text, kind = "", badge = null, label = null) {
   if (badge) {
     const b = document.createElement("span");
     b.className = `case-badge ${badge}`;
-    b.textContent = label || (badge === "hold" ? "HOLD_REVIEW" : "CALLBACK");
+    b.textContent = label || (badge === "hold" ? "PRIVATE" : "REVIEW");
     p.appendChild(b);
   }
   p.appendChild(document.createTextNode(text));
@@ -224,12 +224,12 @@ function renderRecord(record) {
   const badges =
     (hold ? '<span class="case-badge hold">HOLD_REVIEW</span>' : "") +
     (afford ? '<span class="case-badge hold">AFFORDABILITY_REVIEW</span>' : "") +
-    (callback ? '<span class="case-badge callback">CALLBACK</span>' : "") +
-    (!hold && !callback && !afford ? '<span class="case-badge" title="No report of extra money, no affordability worry and no callback was needed">NO CASE OPENED</span>' : "");
+    (callback ? '<span class="case-badge callback">REVIEW</span>' : "") +
+    (!hold && !callback && !afford ? '<span class="case-badge" title="No review flags">NO CASE OPENED</span>' : "");
   const caseNotes =
-    (hold ? '<p class="rec-case hold">Held for the grievance officer: she reported a demand for extra money.</p>' : "") +
-    (afford ? `<p class="rec-case hold">Affordability review: ${escapeHtml(afford.detail || "she said paying may be hard")}</p>` : "") +
-    (callback ? `<p class="rec-case callback">Callback booked: ${escapeHtml(callback.detail || "the lender will call her")}</p>` : "");
+    (hold ? '<p class="rec-case hold">Private report. Independent review only.</p>' : "") +
+    (afford ? '<p class="rec-case hold">Repayment concern. No change to terms.</p>' : "") +
+    (callback ? '<p class="rec-case callback">Unfinished check. No contact scheduled.</p>' : "");
   const firsts = record.first_answer || {};
   const facts = FACT_KEYS.map((k) => {
     const f = (record.facts || {})[k];
@@ -250,20 +250,19 @@ function renderRecord(record) {
   const after = record.right_after_samjho ?? 0;
   const questions = (record.questions_for_lender || []).length;
   const hash = record.seal_sha256 || "";
-  // Her own words at the final question, from the sealed log.
-  const said = ((record.entries || []).filter((e) => e.kind === "consent").pop() || {}).words || "";
-  const title = { given: "Sealed record", declined: "Record: she did not agree", not_started: "Record: not started", stopped: "Record: she asked to stop", deferred: "Record: she wants time", not_given: "Record: not sealed", later: "Record: call her later", incomplete: "Record: the call dropped", open: "Session record" }[state];
-  const lead = {
-    given: `<p class="rec-consent">Her consent, in her own words: <span class="q" lang="hi">"${escapeHtml(said)}"</span></p>`,
-    declined: `<p class="rec-consent calm">She did not agree to the loan on these terms${said ? `, in her words <span class="q" lang="hi">"${escapeHtml(said)}"</span>` : ""}. Nothing was signed; the lender will talk to her.</p>`,
-    not_started: '<p class="rec-consent calm">She chose not to start. Nothing was explained and nothing was agreed.</p>',
-    stopped: '<p class="rec-consent calm">She asked to stop before agreeing. Nothing was agreed; a person from the lender will call her and answer her questions.</p>',
-    deferred: `<p class="rec-consent calm">She wants time, or said paying would be hard${said ? `: <span class="q" lang="hi">"${escapeHtml(said)}"</span>` : ""}. Nothing was sealed; a person from the lender will talk to her.</p>`,
-    not_given: `<p class="rec-consent calm">Her yes was not free or clear enough to seal${said ? ` (<span class="q" lang="hi">"${escapeHtml(said)}"</span>)` : ""}. Nothing was sealed; a person from the lender will talk to her.</p>`,
-    later: '<p class="rec-consent calm">She asked to be called at another time. Nothing was explained and nothing was agreed.</p>',
-    incomplete: '<p class="rec-consent calm">The call ended before the end. What was said so far is sealed; nothing was agreed, and a person will call her back.</p>',
-    open: '<p class="rec-consent calm">The session ended before her final answer. Nothing was agreed.</p>',
-  }[state];
+  const title = { given: "Sealed record", declined: "Record: she did not agree", not_started: "Record: not started", stopped: "Record: she asked to stop", deferred: "Record: she wants time", not_given: "Record: no agreement", later: "Record: decision deferred", incomplete: "Record: the call dropped", open: "Session record" }[state];
+  const outcomeText = {
+    given: "Agreement recorded. Open questions or concerns still need review. This does not approve a loan.",
+    declined: "She declined. Close the request and respect her refusal.",
+    not_started: "The check did not start. No agreement.",
+    stopped: "The check stopped. No agreement or redial.",
+    deferred: "Decision deferred. Wait for her to return.",
+    not_given: "No clear agreement. Do not proceed.",
+    later: "She asked for time. No contact scheduled.",
+    incomplete: "The session ended early. No agreement or redial.",
+    open: "The session ended before her final answer. No agreement.",
+  };
+  const lead = `<p class="rec-consent calm">${outcomeText[state] || outcomeText.open}</p>`;
   const file = `samjho-record-${record.session_id}.json`;
   const verifyCmd = `python scripts/verify_record.py ${file}`;
   box.className = `record is-${state}`;
@@ -276,7 +275,7 @@ function renderRecord(record) {
       <p><span>Right after Samjho: <b class="s2${after < 5 ? " short" : ""}">${after} of 5</b>.</span>${marks(nowStatus, `After Samjho: ${after} of 5 right`)}</p>
     </div>
     <ul class="rec-list">${facts}</ul>
-    <p class="rec-p">Understood all five: <b>${record.understood_all ? "yes" : "no"}</b>. Extra money reported: <b>${record.extra_money_reported === null || record.extra_money_reported === undefined ? "not asked" : hold ? "yes, held for review" : "no"}</b>.${questions ? ` Questions for the lender: <b>${questions}</b>.` : ""}</p>`}
+    <p class="rec-p">All five facts correct <b>${record.understood_all ? "yes" : "no"}</b>. ${questions ? `Open questions <b>${questions}</b>.` : ""}</p>`}
     <div class="seal-hash"><span>${state === "given" ? "Seal" : "Tamper-evident log"}: SHA-256 of the whole session log</span><code>${(hash.match(/.{1,8}/g) || []).join(" ")}</code></div>
     <div class="rec-actions"><button type="button" class="btn btn-voice" id="download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download record (JSON)</button></div>
     <div class="verify"><span>Verify offline:</span> <code id="verifyCmd">${escapeHtml(verifyCmd)}</code> <button type="button" class="copy" id="copyVerify">Copy</button></div>`;
@@ -405,8 +404,8 @@ function handleEvent(ev, t) {
     case "case": {
       const known = CASES[ev.case];
       if (known) {
-        S.cases.push({ case: ev.case, detail: ev.detail });
-        note(known.text(ev), "case", known.cls, ev.case);
+        S.cases.push({ case: ev.case });
+        note(known.text(ev), "case", known.cls, ev.case === "CALLBACK" ? "REVIEW" : ev.case);
       } else note(ev.detail || ev.case, "case"); // KEY_NOT_SET, BUSY and other notices
       break;
     }

@@ -25,6 +25,8 @@ flowchart LR
     I --> R
     R --> E["Signed summary"]
     R --> Q["Bounded review queue"]
+    Q --> Triage["Check a proposed staff step"]
+    Q -. optional .-> Recovery["Encrypted local instructions at close"]
     E --> C["Local signature check"]
     Q --> M["Per-fact improvement counts"]
 ```

@@ -360,6 +360,21 @@ def review_verify(session_id: str, request: Request, response: Response) -> dict
     return result
 
 
+class HandoffIn(BaseModel, extra="forbid"):
+    seal: str = Field(pattern="^[a-f0-9]{16}$")
+    step: Literal["file", "close", "wait", "stop", "clarify", "protect", "redial", "approve"]
+
+
+@app.post("/api/records/{session_id}/handoff")
+def handoff(session_id: str, body: HandoffIn, request: Request, response: Response) -> dict:
+    result = records.rehearse(session_id, _review_scope(request, response), body.seal, body.step)
+    if result is None:
+        raise HTTPException(404, "This session is unavailable.")
+    if not result["valid"]:
+        raise HTTPException(409, "Record check failed. Stop the handoff.")
+    return result
+
+
 @app.websocket("/ws/browser")
 async def ws_browser(websocket: WebSocket, lang: str = "hi", record: int = 0, loan: str = "",
                      guide: int = 0, lab: int = 0) -> None:

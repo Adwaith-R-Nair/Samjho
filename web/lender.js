@@ -2,6 +2,7 @@
 const ist = new Intl.DateTimeFormat("en-GB", {timeZone:"Asia/Kolkata", timeStyle:"medium"});
 const answers = {green:"Right", amber:"Close", red:"Wrong", unclear:"Unclear"};
 let all = [], selected = "", pendingLink = location.hash.slice(1), lastData = "", timer;
+const needsAttention = row => row.status !== "Clear" || row.recovery === "unavailable";
 
 function entry(row, fresh) {
   const button = el("button", "", "entry columns" + (fresh ? " fresh" : ""));
@@ -13,13 +14,14 @@ function entry(row, fresh) {
   const score = el("span",row.first + "/5 → " + row.after + "/5","score");
   score.append(el("small","First → final"));
   const status = el("span","");
-  status.append(el("span",row.status,"badge " + (row.status === "Clear" ? "green" : "amber")));
+  const badge = row.recovery === "unavailable" ? "Storage failed" : row.status;
+  status.append(el("span",badge,"badge " + (needsAttention(row) ? "amber" : "green")));
   const flags = row.flags.map(f => caseNames[f] || "Review");
   if (row.pending) flags.push("Open question");
   if (flags.length) status.append(el("small",flags.join(" · ")));
   button.append(source,score,el("span",row.decision,"choice"),status);
   button.setAttribute("aria-label", [row.label, time, row.channel, "Understood " + row.first +
-    " first and " + row.after + " finally out of five", "Decision " + row.decision, row.status, ...flags].join(", "));
+    " first and " + row.after + " finally out of five", "Decision " + row.decision, badge, ...flags].join(", "));
   button.onclick = () => select(row,true);
   return button;
 }
@@ -35,8 +37,12 @@ function select(row, move = false) {
   $("contact").textContent = row.borrower || "No number";
   $("verdict").textContent = "Decision · " + row.decision;
   $("proposal").textContent = row.proposal;
-  $("action").textContent = [...row.flag_notes, row.action].join(". ");
-  $("action").className = row.status === "Clear" ? "clear" : "";
+  $("action").replaceChildren(el("strong", row.handoff.owner), row.action + " No contact authorised.");
+  $("action").className = needsAttention(row) ? "" : "clear";
+  show("recovery", row.recovery !== "off");
+  $("recovery").textContent = row.recovery === "saved"
+    ? "Encrypted handoff saved at close. Check a step to confirm it still matches."
+    : row.recovery === "unavailable" ? "Status at close · " + row.status : "";
   $("facts").replaceChildren();
   let rounds = 0;
   for (const [key, fact] of Object.entries(row.facts)) {
@@ -50,6 +56,7 @@ function select(row, move = false) {
     " · " + row.pending + (row.pending === 1 ? " open question" : " open questions");
   $("seal").textContent = row.seal;
   if (changed) {
+    resetStep();
     $("result").textContent = "";
     $("verify").disabled = false;
   }
@@ -64,7 +71,7 @@ function select(row, move = false) {
 
 function render() {
   const f = $("filter").value;
-  const rows = all.filter(r => !f || (f === "needs" ? r.status !== "Clear" :
+  const rows = all.filter(r => !f || (f === "needs" ? needsAttention(r) :
     f === "live" ? r.label === "LIVE TEST" : r.flags.includes(f)));
   $("match").textContent = rows.length + " of " + all.length + " sessions · Newest first";
   const prev = new Map(Array.from($("rows").children, b => [b.dataset.id,b]));
@@ -91,6 +98,7 @@ function render() {
 }
 
 function locked() {
+  resetStep();
   $("pilot").open = false;
   clearTimeout(timer);
   show("review",false);
@@ -99,7 +107,7 @@ function locked() {
   $("rows").replaceChildren();
   $("facts").replaceChildren();
   for (const id of ["origin","contact","verdict","proposal","action","rounds","seal","result","live",
-                    "synthetic","attention","match"]) $(id).textContent = "";
+                    "synthetic","attention","match","recovery"]) $(id).textContent = "";
   all = [];
   access = lastData = selected = "";
   stored("samjho_k","");
@@ -109,6 +117,41 @@ function locked() {
 }
 
 function headers() { return access ? {"X-Samjho-Key":access} : {}; }
+let stepVersion = 0;
+function resetStep(close = true) {
+  stepVersion++;
+  $("checkStep").disabled = false;
+  $("stepOutcome").textContent = "";
+  $("stepOutcome").dataset.ok = "false";
+  if (close) {
+    $("handoff").open = false;
+    $("tryStep").reset();
+  }
+}
+$("nextStep").onchange = () => resetStep(false);
+$("tryStep").onsubmit = async e => {
+  e.preventDefault();
+  resetStep(false);
+  const version = stepVersion, id = selected;
+  const output = $("stepOutcome");
+  const body = {seal: $("seal").textContent, step: $("nextStep").value};
+  $("checkStep").disabled = true;
+  output.textContent = "Checking the sealed record…";
+  try {
+    const data = await api("/api/records/" + encodeURIComponent(id) + "/handoff", body, headers());
+    if (version !== stepVersion || selected !== id) return;
+    const ok = data.valid && data.allowed && data.contact === false && data.step === body.step;
+    output.dataset.ok = String(ok);
+    output.textContent = (ok ? "Matches the record. " : "Blocked. ") + data.owner + " · " + data.decision +
+      ". " + data.action + " No contact authorised.";
+  } catch (err) {
+    if (version !== stepVersion || selected !== id) return;
+    if (err.status === 403) return locked();
+    output.textContent = "Cannot verify this case. Stop and check the original.";
+  } finally {
+    if (version === stepVersion) $("checkStep").disabled = false;
+  }
+};
 async function refresh() {
   clearTimeout(timer);
   try {
@@ -124,7 +167,7 @@ async function refresh() {
       all = data.rows;
       $("live").textContent = data.live;
       $("synthetic").textContent = data.synthetic;
-      $("attention").textContent = all.filter(r => r.status !== "Clear").length;
+      $("attention").textContent = all.filter(needsAttention).length;
       render();
       window.refreshInsights?.();
     }

@@ -83,6 +83,7 @@ async def run(mode: str) -> bool:
          "--port", str(port), "--no-access-log"],
         cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         env={**os.environ, "CALLS_ENABLED":"false", "RECORDING_ENABLED":"false",
+             "SAMJHO_REVIEW_KEY":"", "SAMJHO_REVIEW_DIR":"",
              "GOOGLE_API_KEY":" ", "SAMJHO_SIGNING_KEY":" ", "PYTHONIOENCODING":"utf-8"})
     try:
         await wait_for_server(port, process)

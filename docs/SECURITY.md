@@ -44,3 +44,11 @@ review, an independent grievance route, deletion timelines, access logging and c
 participating lender. Suspend any trial after a false agreement or privacy incident. Preserve
 only minimum necessary evidence under a defined policy. Existing demo flags are not a live
 referral or substitute for a formal disclosure. See [bugs and remaining risks](../bugs.md).
+
+## Optional staff recovery
+
+[Operator-only recovery](RECOVERY.md) is off by default. It adds a local SQLite file outside the
+project and a separate key. Each encrypted entry contains the complete seal, decision, step and
+channel. A seal can link to a saved receipt. Keep both private. No browser lookup by seal exists.
+No recovery of interrupted in-flight work, no protection against database rollback, and no
+staff authentication or actual grievance delivery are implied by the staff rehearsal.

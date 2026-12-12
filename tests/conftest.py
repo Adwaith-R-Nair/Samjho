@@ -5,6 +5,8 @@ import pytest
 # App imports run during collection, before any fixture can isolate the process signing key.
 os.environ["PYTHON_DOTENV_DISABLED"] = "1"
 os.environ.pop("SAMJHO_SIGNING_KEY", None)
+os.environ.pop("SAMJHO_REVIEW_KEY", None)
+os.environ.pop("SAMJHO_REVIEW_DIR", None)
 
 pytest_plugins = ("tests.phone_fakes",)
 
@@ -24,6 +26,8 @@ _LOCAL_SETTINGS = (
     "SUPERVISOR_PHONE_NUMBER",
     "SAMJHO_REPLAY_DIR",
     "SAMJHO_SIGNING_KEY",
+    "SAMJHO_REVIEW_DIR",
+    "SAMJHO_REVIEW_KEY",
     "LIMIT_NUMBER_COOLDOWN_SECS",
     "LIMIT_NUMBER_PER_DAY",
     "LIMIT_IP_PER_HOUR",
