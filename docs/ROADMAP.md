@@ -2,7 +2,7 @@
 
 Status words: **Done** (committed and tested), **Partly done**, **Planned** (not built). The build history with
 what broke and how it was fixed is in [BUILD_LOG.md](BUILD_LOG.md). Requirement IDs (FR-n) refer to
-[PRD.md](PRD.md). Test suite at the time of writing: 913 tests, all passing.
+[PRD.md](PRD.md). Test suite at the time of writing: 979 tests, all passing.
 
 ## Round 2: 27 to 30 Nov 2026
 
@@ -34,7 +34,7 @@ Submission deadline: Mon 30 Nov, 11:59 pm IST. Each step is one commit after its
 
 Also done along the way: design docs (commits 2 and 5); a new face, the WebGL thumbprint (commits 18 to 22, 29 Nov);
 fixes from the real calls (29 and 30 Nov); and a hardening pass against how people really talk (30 Nov): consent
-that fails closed, "are you alone?" before the private question, demands and worries about paying heard anywhere,
+checks, "are you alone?" before the private question, demands and worries about paying heard anywhere,
 a dropped call sealed as incomplete, a gentle prompt after 12 s of silence on the phone, a recap of the three numbers
 at the end, and green tolerances tightened to about a rounding (borrower simulator: 69 automatic failures to 13).
 

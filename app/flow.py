@@ -58,7 +58,9 @@ _POLITE_NA = re.compile(
 _NEGATED_YES = re.compile(
     r"(?:सहमत|ठीक|मंज़ूर|मंजूर|राज़ी|राजी|स्वीकार|हाँ|हां|बिल्कुल|sahmat|theek|thik|agree|manzoor|razi|sweekar|swikar|accept|haan|okay|ok)"
     r"(?:[\s,.।]+\S+){0,2}?[\s,.।]+" + _NEGATION
-    + r"|(?:don'?t|do not|not|never)\s+agree|disagree|(?:नहीं|नही|nahi)\s+(?:हूँ\s+|hoon\s+)?(?:सहमत|sahmat|agree)",
+    + r"|(?:don['’]?t|do not|not|never|can['’]?t|cannot|can not|won['’]?t|will not|unable to|refuse to)"
+    r"\s+(?:agree|accept|say yes)\b"
+    r"|\bnot\s+(?:okay|ok|fine|happy|comfortable)\s+with\b|disagree|(?:नहीं|नही|nahi)\s+(?:हूँ\s+|hoon\s+)?(?:सहमत|sahmat|agree)",
     re.IGNORECASE,
 )
 
@@ -186,28 +188,49 @@ _REFUSE = re.compile(
 # volunteer call (30 Nov) "बस एक और बात मैं पूछना चाहता हूँ... interest rate कितना है?" was taken as deferral and
 # the call ended without her answer.
 _DEFER = re.compile(
-    r"(?:pati|husband|ghar|family|beta|bete|saas|पति|घर|बेटे|बेटा|सास|घरवाल)\S*\s+(?:\S+\s+){0,3}?(?:se\s+|से\s+)?(?:pooch|पूछ)|"
-    r"pooch\s*(?:ke|kar)\s+bata|पूछ\s*(?:के|कर)\s+बता|soch\s*(?:ke|kar)|सोच\s*(?:के|कर)|सोचना\s+(?:है|पड़ेगा)|"
+    r"(?:pati|husband|ghar|family|parivaar|parivar|wife|biwi|bivi|patni|mummy|maa|papa|bhai|beta|bete|saas|"
+    r"पति|घर|बेटे|बेटा|सास|परिवार|फैमिली|फ़ैमिली|पत्नी|बीवी|मम्मी|माँ|भाई)\S*\s+(?:\S+\s+){0,4}?"
+    r"(?:pooch|puch|पूछ|baat\s+kar|बात\s+कर)|"
+    r"p(?:oo|u)ch\s*(?:ke|kar)\s+bata|पूछ\s*(?:के|कर)\s+बता|soch\s*(?:ke|kar)|सोच\s*(?:के|कर)|सोचना\s+(?:है|पड़ेगा)|"
     r"soch(?:na|ne)\s+(?:hai|padega|ka)|सोचने\s+(?:का|के\s+लिए)|"
     r"baad mein bata|बाद में बता|kal bata|कल बता|(?:time|samay|टाइम|समय)\s+chahiye|(?:टाइम|समय)\s+चाहिए|"
-    r"think about|let me think|need time|ask my|talk to my|discuss",
+    r"thoda\s+(?:time|samay|waqt|vakt)|थोड़ा\s+(?:टाइम|समय|वक्त|वक़्त)|sochung|sochenge|सोचूँ?ग|सोचेंगे|"
+    r"maan\s+ja|मान\s+जा|think about|let me think|(?:need|give me)\s+(?:(?:some|more)\s+)?time\b|"
+    r"ask my|talk to my|check with\s+\w|discuss|\bnot\s+(?:right\s+)?(?:now|yet|today)\b|"
+    # A short delay request, including a polite opener. A later payment can coexist with agreement now.
+    r"^\W*(?:(?:haan|ji|theek|hai|yes|ok|okay|please|हाँ|हां|जी|ठीक|है)[\s,.।]*){0,4}"
+    r"(?:later|baad\s+me(?:in)?|बाद\s+में|abhi\s+nahi|अभी\s+नहीं)(?:[\s,]+please)?[\s,.!।]*$|"
+    r"(?:decide|tell you|let you know|call me)\s+later\b|(?:baad mein|बाद में)\s+(?:bol|बोल|phone|call|कॉल)",
     re.IGNORECASE,
 )
 # A yes that someone else is putting in her mouth: "haan bol do madam", "pati keh rahe hain haan bol do".
 _COACHED = re.compile(
     r"(?:haan|हाँ|हां|yes)\s+(?:\S+\s+){0,2}?(?:bol|keh|kah|बोल|कह)\s*(?:do|dijiye|दो|दीजिए)|"
     r"(?:keh|kah|कह)\s+rahe\s+hain\s+(?:ki\s+)?haan|कह\s+रहे\s+हैं\s+(?:कि\s+)?(?:हाँ|हां)|"
-    r"told me to say|asking me to say|says? to say yes|just say yes|say yes madam|bol do madam|बोल दो madam|बोल दो मैडम|"
+    r"(?:haan|हाँ|हां|yes)\s+(?:kar|कर)\s*(?:do|de|dijiye|दो|दे|दीजिए)|"
+    r"(?:bol|keh|kah|बोल|कह)\s+(?:rah[ei]|रहे|रही)\s+(?:hain?|हैं|है)\s+(?:(?:ki|कि)\s+)?(?:haan|हाँ|हां)|"
+    r"(?:telling|tells|told|asking|asked|wants|want)\s+me\s+to\s+say|(?:says?|said)\s+(?:(?:i should|to)\s+)?say yes|"
+    r"just say yes|say yes madam|bol do madam|बोल दो madam|बोल दो मैडम|"
     r"\bshe will get\b|\bher hand\b|"
     r"मैं\s+बताता\s+हूँ|main\s+batata\s+hoon|इसके\s+हाथ|iske\s+haath|इसको\s+(?:\S+\s+){0,2}?मिल|isko\s+(?:\S+\s+){0,2}?mil",
     re.IGNORECASE,
 )
 # A tired or forced yes: "chalo chhodo, sahmat hoon", "majboori hai, haan", "whatever, just finish it".
 _RESIGNED = re.compile(
+    r"(?:sahmat|agree|सहमत|राज़ी|राजी|razi)\s+(?:\S+\s+){0,2}?(?:mushkil|मुश्किल)|"
     r"chhodo|छोड़ो|jaane do|जाने दो|whatever|majboori|मजबूरी|मज़बूरी|no choice|(?:don'?t|do not) have (?:a|any) choice|koi option nahi|कोई रास्ता नहीं|koi chara nahi|कोई चारा नहीं|"
     r"kya kar sakte|क्या कर सकते|just finish|jaldi khatam|tired|थक गई|थक गयी|bas kar do|kar do bas|ab bas",
     re.IGNORECASE,
 )
+# Listening cues are useful at the greeting but do not decide the loan.
+_LISTENING = re.compile(
+    r"^\W*(?:hello\b|हेलो|हैलो)|\b(?:bolo|boliye|bataiye|batao|suniye|suno|sun\s+rah[ai]?|ek\s+min(?:ute)?|"
+    r"ruko|rukiye|go on|tell me|(?:one|a) (?:minute|moment)|hold on|listening)\b|"
+    r"बोलो|बोलिए|बताइए|बताओ|सुनिए|सुनो|सुन\s+रह|एक\s+मिनट|रुको|रुकिए",
+    re.IGNORECASE,
+)
+_EXPLICIT_AGREEMENT = re.compile(r"\b(?:sahmat|agree|agreed|accept|manzoor)\b|सहमत|मंज़ूर|मंजूर", re.IGNORECASE)
+
 # A yes with a condition attached is not yet a yes: "haan theek hai lekin..."
 _CONDITION = re.compile(r"\b(?:lekin|par|magar|but|if|agar)\b|लेकिन|मगर|अगर|(?<![\u0900-\u0963\u0966-\u097F])पर(?![\u0900-\u0963\u0966-\u097F])", re.IGNORECASE)
 # She cannot pay, said as a statement ("itna har hafte nahi bhar paungi"). "Agar nahi bhar payi to?" is a question
@@ -818,6 +841,10 @@ class Session:
                 line = lines.noted_for_lender()
             self._say(_joined(lines.i_hear_you(), line) if _UPSET.search(text) else line)
             self._ask(lines.consent_again())
+            return
+        if agreed is not False and _LISTENING.search(text) and not _EXPLICIT_AGREEMENT.search(text):
+            self.ledger.append("listening_not_consent", words=text)
+            self._unclear(lines.consent_again())
             return
         if agreed is None:
             self._unclear(lines.didnt_catch())

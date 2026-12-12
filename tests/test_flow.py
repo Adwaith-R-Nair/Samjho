@@ -1005,7 +1005,10 @@ def _cases(s):
 @pytest.mark.parametrize(
     "text",
     ["हाँ ठीक है लेकिन मेरे पति से पूछना पड़ेगा", "Okay, let me think about it and talk to my husband first",
-     "theek hai, main apne pati se pooch ke bataungi", "मुझे सोचने का टाइम चाहिए"],
+     "theek hai, main apne pati se pooch ke bataungi", "मुझे सोचने का टाइम चाहिए",
+     "परिवार से पूछना है", "family se puchna hai", "I need some time", "later", "not now",
+     "हाँ ठीक है, फैमिली से पूछना है", "thoda time dijiye", "ok, I will check with my wife and tell you",
+     "हाँ, जब पति मान जाएँगे तब", "बाद में", "baad mein", "mujhe thoda waqt chahiye", "मैं सोचूँगी"],
 )
 def test_wanting_time_or_family_is_recorded_as_deferred_never_as_consent(text):
     s = Session(lang="en")
@@ -1013,6 +1016,90 @@ def test_wanting_time_or_family_is_recorded_as_deferred_never_as_consent(text):
     s.hear(text)
     assert s.consent == "deferred" and s.state == "done"
     assert any(c["case"] == "CALLBACK" for c in _cases(s))
+
+
+@pytest.mark.parametrize("text", [
+    "haan, pehle biwi se baat karni hai", "Yes, later", "हाँ जी, बाद में", "okay, I need more time",
+    "haan, jab pati maan jayenge tab", "जी, थोड़ा समय दीजिए", "haan, abhi nahi",
+    "ok, I'll decide later", "haan baad me", "Yes, not right now",
+])
+def test_a_polite_yes_before_asking_for_time_is_deferred(text):
+    s = Session()
+    to_final_consent(s)
+    s.hear(text)
+    assert s.done and s.consent == "deferred"
+    assert [c["case"] for c in _cases(s)] == ["CALLBACK"]
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("I can't agree to this", "declined"), ("I cannot accept", "declined"),
+    ("I won’t agree", "declined"), ("I am not okay with this", "declined"),
+    ("sahmat hona mushkil hai", None), ("सहमत होना मुश्किल है", None),
+    ("हाँ एक मिनट", None), ("ji boliye", None), ("haan, ek minute", None),
+    ("yes, go on", None), ("हेलो, हाँ हाँ बोलो", None), ("haan sun rahi hoon", None),
+    ("yes, I'm listening", None), ("yes, just a minute", None), ("I can't say yes", "declined"),
+])
+def test_a_refusal_or_a_listening_noise_with_a_yes_word_is_never_sealed(text, expected):
+    s = Session()
+    to_final_consent(s)
+    events = s.hear(text)
+    assert s.consent == expected
+    if expected is None:
+        assert s.state == "final_consent" and says(events)
+        assert not any(e["type"] == "record" for e in events)
+    else:
+        assert s.done
+
+
+def test_listening_noises_at_consent_are_bounded_and_allow_a_fresh_answer():
+    s = Session()
+    to_final_consent(s)
+    s.hear("ji boliye")
+    assert s.consent is None
+    s.hear("haan, main sahmat hoon")
+    assert s.consent == "given"
+    s = Session()
+    to_final_consent(s)
+    for text in ("जी बोलिए", "haan ek minute", "hello, yes"):
+        s.hear(text)
+    assert s.done and s.consent == "not_given"
+    assert [c["case"] for c in _cases(s)] == ["CALLBACK"]
+
+
+@pytest.mark.parametrize("text", [
+    "I agree now, my first payment is a week later", "haan, main pehle se sahmat hoon",
+    "हाँ, मैं सहमत हूँ। किस्त बाद में भरूँगी", "haan, main sahmat hoon, baad mein kisht bharungi",
+    "Hello, I agree to the loan", "yes, I accept these terms", "ji boliye, main sahmat hoon",
+])
+def test_incidental_timing_or_a_greeting_preserves_an_explicit_agreement(text):
+    s = Session()
+    to_final_consent(s)
+    s.hear(text)
+    assert s.consent == "given"
+
+
+@pytest.mark.parametrize("text", ["Can I pay later?", "पहले कितनी किस्त देनी है?", "Who should I check with?"])
+def test_a_question_about_timing_at_consent_is_not_a_deferral(text):
+    s = Session(lang="en")
+    to_final_consent(s)
+    s.hear(text)
+    assert s.state == "final_consent" and s.consent is None
+    assert not _cases(s)
+
+
+@pytest.mark.parametrize("text", [
+    "officer sahab bol rahe hain haan kar do, to haan", "my husband is telling me to say yes, so yes",
+    "अफसर बोल रहे हैं हाँ कर दो", "she says I should say yes",
+])
+def test_a_yes_someone_told_her_to_say_is_not_sealed_in_other_words(text):
+    s = Session()
+    to_final_consent(s)
+    first = says(s.hear(text))
+    assert s.state == "final_consent" and s.consent is None
+    assert "This decision is yours alone" in first[0]["en"]
+    s.hear(text)
+    assert s.done and s.consent == "not_given"
+    assert [c["case"] for c in _cases(s)] == ["CALLBACK"]
 
 
 def test_agreeing_while_saying_she_cannot_pay_is_held_for_an_affordability_review():

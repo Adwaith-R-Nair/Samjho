@@ -1,11 +1,11 @@
 # Build log
 
-How Samjho was built during Round 2 of the Scaler x Wispr Flow "India Runs on Voice" hackathon (27 to 30 Nov
-2026), in order: what was decided, what was built, what broke, and how each problem was handled. Updated in the
+How Samjho was built during Round 2 and the finale of the Scaler x Wispr Flow "India Runs on Voice" hackathon,
+in order, including what was decided, what was built, what broke, and how each problem was handled. Updated in the
 same commit as each feature or fix. Times are IST. Everything here happened; nothing is reconstructed or staged.
 
 ## Ground rules for the build
-- All code is written during the hackathon window. The Round 1 idea and research existed before 27 Nov; no code did.
+- Round 2 code was written during its build window. The finale permits pre-event changes. The Round 1 idea and research existed before 27 Nov; no code did.
 - Built by voice: Adwaith dictates instructions to Claude Code with Wispr Flow (see FLOW_LOG.md).
 - Synthetic loans and people only. Real test sessions only with spoken consent; results reported as they happened.
 - Every number Samjho judges is checked in code. An LLM may help find fields in speech; it never decides right or wrong.
@@ -558,5 +558,11 @@ organisers wrote that Samjho was shortlisted for the in-person finale of the nat
 entries across India. The finale is on 13 Dec at Scaler's campus in Electronic City, Bengaluru: a day-long build
 (check-in from 7:30 am, closing at 8 pm), then judging. The RSVP was sent on 4 Dec.
 
-### In progress
-- Consented real test sessions published as replays (the replay feature is ready; a tester's audio stays private).
+## Finale preparation, 12 Dec 2026
+
+### Recognise refusals, deferrals, coaching and listening at final consent
+In 60 synthetic off-script scenarios, nine replies incorrectly produced consent. Expanded the Hindi and English
+rules and limited repeated listening cues to three attempts. Tested explicit agreements mentioning later payments
+and questions about timing. The same 60 cases now show zero false consents, six grading false passes, five wrong
+failures and three stalls. These are regression examples chosen to expose weaknesses.
+979 tests passed. The separate synthetic grader eval matched all 71 checks on 53 phrases.

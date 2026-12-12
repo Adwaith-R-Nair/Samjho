@@ -43,7 +43,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements.txt pytest`, then `python -m pytest -q` (926 tests) and `python -m eval.run_eval`
+`pip install -r requirements.txt pytest`, then `python -m pytest -q` (979 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -55,7 +55,7 @@ boot, on every push (`.github/workflows/ci.yml`).
 | Type instead | The same conversation and the same checks, no microphone, no keys | `POST /api/text/*` in `app/main.py` |
 | Real phone call | Twilio calls any Indian mobile and the same conversation runs at 8 kHz; she can interrupt, is muted only while amounts are read; the requesting browser follows the call live. Rate limits, consent and a kill switch protect a public link. Proven on 15 real calls from a US Twilio number to 4 Indian mobiles (28 to 30 Nov), full sessions to the sealed record; the page that placed a call can end it | `app/phone.py`, `app/limits.py`, `web/phone.js` |
 | Her questions | Asked during the explanation: fixed answers for what borrowers ask (again and slower, how long, cash in hand, total, what else); anything else goes to Gemini fenced to the loan's own facts and numbers, or is noted for the lender | `app/answer.py` |
-| The conversation | Consent, the loan in four short lines with up to five questions, "explain it to someone close at home", then for each fact she missed: ask, re-explain with her own words and figures, re-check with a fresh question, with warm praise for each right answer; two rounds, then a human callback (never a block). "Are you alone?" before the private question. Consent fails closed: a deferred, coached, tired, conditional or unaffordable yes is never sealed | `app/flow.py`, `app/lines.py` |
+| The conversation | Consent, the loan in four short lines with up to five questions, "explain it to someone close at home", then for each fact she missed: ask, re-explain with her own words and figures, re-check with a fresh question, with warm praise for each right answer; two rounds, then a human callback (never a block). "Are you alone?" before the private question. At final consent, recognised refusals, delay requests, coaching, listening cues, reluctance and affordability concerns take priority over yes words | `app/flow.py`, `app/lines.py` |
 | Checked in code | Five facts (cash in hand, deductions, instalment, how often, total) judged against the loan with fixed tolerances. A word phone audio often swaps ("pachaas" or "pachpan") triggers a re-ask only when the other reading would change the verdict | `app/grade.py`, `app/loan.py` |
 | Hindi numbers | "adtaalis hazaar chaar sau das", "पंद्रह सौ नब्बे", "dedh hazaar", "₹48,410", "forty eight thousand" | `app/hi_numbers.py` (544 tests) |
 | Private question | "Did anyone ask you for extra money?" A yes is held for the lender's grievance officer, not the field officer | `Session._on_private` |
@@ -84,8 +84,8 @@ nobody can ring numbers on the demo account). See [docs/ROADMAP.md](docs/ROADMAP
   every number; the other said all 5 right first time in English. A volunteer, uncoached, on two filmed calls (30 Nov): 3 of 5 on her first answer, 5 of 5 after Samjho; the first ended wrongly as "wants time" when she asked about the interest rate (fixed), the second with her consent. Every problem those calls found is in
   `docs/BUILD_LOG.md` with a test made from the exact transcript.
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
-  to 13 in a day (each remaining one explained); consent now fails closed.
-- **913 automated tests**, run on every push with a fresh-clone docker boot.
+  to 13 in a day (each remaining one explained).
+- **979 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 
@@ -142,8 +142,8 @@ explained to a regulator. Design docs: [PRD](docs/PRD.md), [high-level design](d
 - The seal shows the record was not changed after it was sealed: edit any value and verification fails. It does not
   prove the transcript is what she said (speech to text can mishear), and anyone who recomputes the whole chain can
   forge a self-consistent record, so in production the lender stores each seal on its side when it is made.
-- Consent is refused on defined conditions (a condition, a deferral, a coached, tired or unaffordable yes); Samjho
-  does not detect coercion it is not told about. Our testers so far were two friends and a volunteer playing borrowers, not real
+- Consent uses Hindi and English phrase rules. Unseen wording can still fool them. A callback or review can
+  stay open alongside a clear yes. The record reports understanding and consent separately. Our testers so far were two friends and a volunteer playing borrowers, not real
   borrowers.
 - The 171-answer borrower simulator ends with 13 automatic failures; none is a false pass or a wrongly sealed
   consent (they are safer outcomes than the script expected, and one deliberate re-ask), as
@@ -157,6 +157,8 @@ explained to a regulator. Design docs: [PRD](docs/PRD.md), [high-level design](d
 All loans and people in this repository are synthetic. Keys live only in `.env`, never in the code; the status
 endpoint names a missing key but never returns a value (tested). No Aadhaar or account number is asked for or
 stored.
+Before sharing a tunnel, set `SAMJHO_REPLAY_DIR` to an empty folder and `RECORDING_ENABLED=false`, then restart.
+Disabling recording alone leaves existing replays accessible to visitors.
 
 ## License
 

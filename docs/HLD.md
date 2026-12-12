@@ -79,7 +79,7 @@ from 28 to 30 Nov.
 | Replay client | `web/replay.js` | Lists replays, plays one's audio and feeds its saved events to `handleEvent()` at their recorded times under a REPLAY badge; seeking re-renders; starting any other tile stops it. The recording plays through an AudioContext into the same two analysers (whose turn it is opens that voice's), its decoded envelope gives every voice note its waveform, and tapping a note seeks there. Its own player: the REPLAY badge always shown, play or pause, a scrubber with the voice notes as markers, speed 1x, 1.5x or 2x | Built |
 | FastAPI server | `app/main.py` | UI and static files, `/healthz`, `/api/status`, typing API, `/ws/browser`, `/api/call`, `/api/call/end`, `/ws/twilio`, `/ws/watch`, `/api/replays`; typing sessions in memory (30-minute idle expiry, at most 200) | Built |
 | Settings | `app/config.py` | Optional keys from the environment or `.env`; reports which features are ready and why not, never the key values | Built |
-| Session state machine | `app/flow.py` | consent, explain, teachback, check, alone, private, final_consent, done (diagram below). Consent fails closed. Emits events; writes every step to the ledger | Built |
+| Session state machine | `app/flow.py` | consent, explain, teachback, check, alone, private, final_consent, done (diagram below). Applies consent rules. Emits events and writes every step to the ledger | Built |
 | Question answering | `app/answer.py` | Fixed intents, then fenced Gemini, then "noted for the lender" | Built |
 | Grader | `app/grade.py`, `app/loan.py` | Assigns spoken numbers to facts by cue words in the same clause, then judges each against the loan with tolerances | Built |
 | Number parser | `app/hi_numbers.py` | Hindi, Hinglish, Devanagari, English and digit numbers to values with confusion flags and alternatives; schedule, count and duration. Pure functions | Built |
@@ -117,9 +117,10 @@ stateDiagram-v2
     end note
 ```
 
-Consent fails closed: a yes is sealed as `given` only when it is free and clear. A deferred, coached, tired,
-conditional or unaffordable yes is never sealed, and three unusable answers in a row end kindly with a callback
-instead of looping (`MAX_UNCLEAR = 3`).
+At final consent, the rules check for requests to wait or consult family, affordability concerns, refusals,
+coaching and reluctance. A listening cue such as "ji boliye" prompts the decision question again. Three
+unusable replies trigger a callback (`MAX_UNCLEAR = 3`). The rules depend on recognised wording. A clear yes can
+coexist with an unresolved fact or an open review case. The lender sees those separately in the record.
 
 ## 4. Data flow for one turn
 
@@ -224,7 +225,7 @@ sequenceDiagram
     RP->>UI: handleEvent() for each event when the audio reaches its time
 ```
 
-1. Recording is off unless the person ticks "Save this session as a demo replay. The person speaking agrees to be
+1. Recording also requires `RECORDING_ENABLED=true`. The person ticks "Save this session as a demo replay. The person speaking agrees to be
    recorded and shown." It applies to the browser voice and the phone; typing is never recorded.
 2. Samjho's first line then says the conversation is being recorded with her permission and that she can stop it;
    the screen shows "Recording for a demo replay"; `session_start` in the ledger carries `recording: true`.
@@ -235,7 +236,7 @@ sequenceDiagram
    `audio.wav` (both voices mixed to mono, 16 kHz browser, 8 kHz phone) and `manifest.json` (session id, language,
    channel, start time, duration, consent text, spoken consent, facts right first and after Samjho, seal). A
    session in which she never spoke is not saved.
-5. The replay tile is enabled only when a `manifest.json` exists. The replay client plays the audio and fires each
+5. Existing replays remain readable when recording is off. Use an empty `SAMJHO_REPLAY_DIR` on a shared demo. The replay tile is enabled only when a `manifest.json` exists. The replay client plays the audio and fires each
    event when the audio passes its `t`, under "REPLAY of a real consented session, recorded <date>. Not live."
 
 ## 5. Deployment
@@ -247,7 +248,7 @@ sequenceDiagram
 | Image | `Dockerfile` | `python:3.11-slim-bookworm`, installs `requirements.txt`, copies `app/`, `web/` and `replays/`, honours `$PORT` (default 7860), Python-based `HEALTHCHECK` on `/healthz` | Built |
 | CI | `.github/workflows/ci.yml` | Job 1: `pytest`. Job 2: fresh clone, `docker compose up --build` with no keys, wait for `/healthz`, check the main screen and "SARVAM_API_KEY not set" | Built |
 | Live link | Railway trial | Same Dockerfile, keys as Railway variables. Live since 28 Nov at https://samjho-production.up.railway.app with phone calls switched off | Built (step 8) |
-| Development tunnel | Cloudflare tunnel from the laptop | Gives Twilio a public https address during development (`scripts/call_smoke.py` docstring); the real calls from 28 to 30 Nov ran through a quick tunnel. Not for judging, because a laptop cannot be trusted to stay up | Development only |
+| Development tunnel | Cloudflare tunnel from the laptop | Gives Twilio a public https address during development (`scripts/call_smoke.py` docstring); the real calls from 28 to 30 Nov ran through a quick tunnel. Use an empty replay directory before sharing the laptop tunnel | Tested phone route |
 
 One uvicorn worker: typing sessions, live voice sessions, pending calls, call limits and the watch hub are all
 in process memory, and a restart clears them. Consented replays are the only thing written to disk, under
@@ -262,7 +263,7 @@ inside a hosted container is lost on redeploy unless it is committed.
 | Personal data | Synthetic sample loan only. No Aadhaar or account number is asked for. Nothing is written to disk except a consented replay |
 | Phone numbers | Only `+91[6-9]` plus 9 digits accepted. Kept only as salted HMAC hashes (salt random per process) for the limits; logged masked (`+91XXXXXX1234`) |
 | Data sent to providers | Voice audio to Sarvam; call audio through Twilio; when a Gemini key is set, the text of a question not covered by the fixed answers, with the loan's facts, to Google |
-| Recordings | Only when the consent box is ticked, and said aloud at the start of the session. Saved events have phone numbers masked to the last four digits (a hex seal or an id is not masked); no keys are part of any event. The manifest keeps the exact consent text and her spoken consent; deleting the folder withdraws it. `.gitignore` excludes `*.wav`, `*.mp3`, `recordings/` and `scratch/`, except `replays/**/*.wav`, which are published on purpose. Synthetic smoke-test replays go under `scratch/` |
+| Recordings | Only when the consent box is ticked, and said aloud at the start of the session. Saved events have phone numbers masked to the last four digits (a hex seal or an id is not masked); no keys are part of any event. The manifest keeps the exact consent text and her spoken consent; deleting the folder withdraws it. `.gitignore` excludes `*.wav`, `*.mp3`, `recordings/` and `scratch/`, and `replays/*/`. Keep tester recordings private. Synthetic smoke-test replays go under `scratch/` |
 | Calls | Consent checkbox required; optional `JUDGE_TOKEN` access code (constant-time compare); `CALLS_ENABLED` read on every request; one-time stream token, valid 120 s and bound to the call SID, so nobody else can attach to a call; calls end after 480 s |
 | Abuse limits | Per number 1 call per 30 min and 3 per day; per IP 3 per hour; 2 calls at once and 40 per day overall; owner numbers skip only the per-number and per-IP limits; at most 4 live browser voice sessions, each up to 8 minutes |
 | Client IP | Taken from the socket; `CF-Connecting-IP` or `X-Forwarded-For` are trusted only when the request comes from loopback (a local tunnel) |
