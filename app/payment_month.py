@@ -6,9 +6,10 @@ STAGES = ("first", "second", "done")
 START = {"test me", "test me please", "try a month", "सवाल पूछो", "सवाल पूछिए", "sawal pucho",
          "sawaal poocho", "ചോദ്യം ചോദിക്കൂ", "ചോദ്യം ചോദിക്കു"}
 _ENOUGH = {"enough", "it's enough", "it is enough", "it covers it", "it will cover it", "i have enough",
-           "पूरे हैं", "काफी है", "काफ़ी है", "पूरे", "kaafi hai", "kafi hai", "തികയും"}
+           "yes i have enough", "yes, i have enough", "पूरे होंगे", "पूरे हैं", "काफी है",
+           "काफ़ी है", "पूरे", "kaafi hai", "kafi hai", "തികയും"}
 _SHORT = {"short", "i'm short", "not enough", "it is short", "it won't cover it", "it is not enough",
-          "i fall short", "i am short", "i would fall short", "i will fall short", "it falls short",
+          "i fall short", "i am short", "i will be short", "i would fall short", "i will fall short", "it falls short",
           "कम", "कम है", "कम पड़ेंगे", "कम पड़ेंगे।", "kam hai", "kam padenge", "തികയില്ല"}
 _HELP = {"show me", "show me how", "i don't know", "not sure", "explain", "समझाओ", "पता नहीं",
          "samjhao", "അറിയില്ല", "പറയൂ"}

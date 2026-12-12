@@ -222,6 +222,24 @@ async function exercise(browser, width, height) {
       window.allowMic({ getTracks: () => [{ stop() { window.trackStopped = true; } }] });
     });
     await page.waitForFunction(() => window.trackStopped && !window.samjhoVoice.active());
+    await go("/stage?lang=en");
+    await page.locator("#rehearsal summary").click();
+    await id("countAttempts").check();
+    await page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("Denied", "NotAllowedError"); };
+    });
+    await click("mic");
+    await wait("phase", "Session unavailable");
+    await wait("attemptTotals", "1 attempt");
+    await id("attemptMark").selectOption("failed");
+    await wait("attemptTotals", "1 failed");
+    await checkScreen();
+    await click("reset");
+    await page.locator("#rehearsal summary").click();
+    await wait("attemptTotals", "1 failed");
+    await click("clearAttempts");
+    await wait("attemptTotals", "No attempts");
+    assert(!(await id("countAttempts").isChecked()));
   }
   assert.deepEqual(errors, []);
   await context.close();

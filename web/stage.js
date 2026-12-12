@@ -97,6 +97,7 @@ function clearEvidence() {
 }
 
 function start(mode, title) {
+  window.samjhoRehearsal?.start(mode, language());
   notice();
   clearEvidence();
   kind = mode;
@@ -152,7 +153,10 @@ function line(ev) {
 
 function receive(ev) {
   if (ev.type === "say" || ev.type === "heard") line(ev);
-  if (ev.type === "latency") $("latency").textContent = (ev.ms / 1000).toFixed(2) + " s reply";
+  if (ev.type === "latency") {
+    $("latency").textContent = (ev.ms / 1000).toFixed(2) + " s reply";
+    window.samjhoRehearsal?.latency(ev.ms);
+  }
   if (ev.type === "state") {
     current = ev.state;
     $("phase").textContent = phaseNames[current] || current;
@@ -182,6 +186,7 @@ function receive(ev) {
 window.samjhoHandleEvent = receive;
 
 function complete(rec,receipt) {
+  window.samjhoRehearsal?.record();
   const followOutcome = document.activeElement === document.body || $("running").contains(document.activeElement);
   record = rec;
   finish("");

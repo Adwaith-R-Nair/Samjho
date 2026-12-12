@@ -836,3 +836,27 @@ attempts did not complete the expected sequence. The second repeated the five-pa
 prompt instead of recognising “Short”. Added distinct phrases, two controls and a retry
 check. Rebuilt the English prompts. The 68 fixed audio files now include 18 month clips.
 The suite has 2,691 tests. No person or telephone participated.
+
+## 13 December | What happens before the final question
+
+Independent first-time caller checks began at 22/45 and 21/62. A further 22 of 30 failed
+after the first fix. Added guided recall and exit handling. Compared 18 scripted runs
+before updating their digest. The teach-back prompt changed in each and two ended with
+clearer permission wording for a dropped call. Later checks found early threats, payment
+reports and short refusals could still lead to a clear yes. Another five of nine checks
+failed when someone contradicted a previously correct amount or schedule. Reopen that
+fact, keep the original answer and preserve both a later refusal and any independent hold.
+Fixed a false fee answer when someone said something felt wrong.
+
+The offline phone media exercise initially passed 3/5. A lost final prompt could still
+let agreement through. Five passed after bounding writes. An early no could mean nobody
+had asked for money. Require an explicit loan refusal to close before the question plays.
+One old test now uses a complete refusal and separate controls cover the ambiguous no.
+A failure to hang up now leaves the retry usable. No actual carrier route was exercised.
+
+After lengthening the month exercise's cues, three consecutive four-turn English
+rehearsals with generated speech passed. First audio took 4,219, 4,172 and 4,047 ms.
+The slowest replies took 1,157, 1,156 and 1,109 ms respectively. Both earlier misses
+remain part of the history. Device rehearsal now counts failed starts as well as retries.
+The browser exercise tested a denied mic, a manual mark, reload and clearing.
+The staff checks passed 19/19. The integrated Python suite has 3,152 tests.

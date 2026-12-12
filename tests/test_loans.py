@@ -11,8 +11,8 @@ from fastapi.testclient import TestClient
 from app import examples
 from tests.phone_fakes import call
 
-# The coaching prompt offers refusal or time. It no longer gives an agreement script or recap.
-GOLDEN = "7f7e2c7d15525ccc59ea45667fcb99983b531199192ba2d1d9270200dad01e2c"
+# Both languages offer guided recall. Coaching still has no agreement script or recap.
+GOLDEN = "8f57be6d9a185af0ad614dedbbd31553b2864d0ab9efc4714c952e1536b13ad0"
 
 SECOND_STEPS = ["हाँ", "आगे", "हाथ में तीस हज़ार आएँगे, एक हज़ार कटेगा, हर हफ्ते छह सौ पचासी भरना है, कुल चौंतीस हज़ार दो सौ पचास लौटाना है",
                 "अच्छा, हाथ में उनतीस हज़ार आएँगे", "हाँ, अकेली हूँ", "नहीं, किसी ने नहीं माँगा", "हाँ, सहमत हूँ"]

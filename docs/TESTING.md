@@ -138,3 +138,17 @@ Look for ₹120 left after four payments and ₹975 short after five. In B the o
 Try a wrong guess and **Show me**. Check the arithmetic, then switch topics or stop.
 There should be no review case. Use `python scripts/pilot_smoke.py month --live` only for
 a paid speech check with synthetic replies. This does not test a handset.
+
+## Device rehearsal
+
+Use willing participants with fictional examples and recording off. Enable the Stage tally
+before opening the microphone or submitting a test call. The phone route requires a separate
+operator setup. Mark the latest attempt before selecting **New session**. An unaided refusal
+can complete the task. A dropped call can still deliver a record. Keep failures in the count.
+The slowest reported value measures the voice service. Measure what a listener hears separately.
+Clear the tally before lending the laptop to someone else. These are facilitator observations.
+
+Run `node --test tests/browser_voice.test.cjs tests/rehearsal.test.cjs` for microphone and
+counter tests. The optional browser walkthrough simulates permission denial and checks that
+a failed attempt survives a reload and clears on request. Offline phone tests use generated
+8 kHz frames, simulated services and a mock socket. They do not test a real carrier.

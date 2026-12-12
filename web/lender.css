@@ -38,7 +38,7 @@ h1 { margin:0 0 8px; font-size:clamp(2.4rem,4.1vw,3.6rem) }
 #handoff p { margin:10px 0 }
 #tryStep { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
 #tryStep label { width:100%; font-size:.86rem }
-#nextStep { flex:1 1 11rem; min-width:0; width:100%; background:var(--page); color:var(--ink) }
+#nextStep { flex:1 1 16rem; min-width:0; width:100%; background:var(--page); color:var(--ink) }
 #stepOutcome:not(:empty) { display:block; padding-top:12px; color:var(--warn) }
 #stepOutcome[data-ok="true"] { color:var(--pass) }
 .factLine { display:grid; grid-template-columns:1.5fr 1fr 1fr; column-gap:5px; align-items:center; padding:8px 0 }

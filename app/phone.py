@@ -207,6 +207,7 @@ class CallDesk:
         self._clock = clock
         self._pending: dict[str, Pending] = {}
         self._sids: dict[str, str] = {}  # watch id -> call sid, so the page that placed a call can end it
+        self._ending: set[str] = set()
 
     async def place(
         self, number: str, consent: bool, lang: str, k: str, ip: str, record: bool = False, *,
@@ -284,17 +285,23 @@ class CallDesk:
         """Only the browser that started a call can end it."""
         if not viewer or not self.hub.exists(watch_id, viewer):
             return False
-        sid = self._sids.pop(watch_id, "")
-        if not sid:
+        sid = self._sids.get(watch_id, "")
+        if not sid or watch_id in self._ending:
             return False
         s = load_settings()
         factory = self._client_factory or twilio_client
+        # A transient carrier failure must leave the page's retry usable. Keep
+        # the handle until success so a simultaneous disconnect can retire it.
+        self._ending.add(watch_id)
         try:
             client = factory(s.twilio_account_sid, s.twilio_auth_token)
             await asyncio.to_thread(lambda: client.calls(sid).update(status="completed"))
-        except Exception as e:  # noqa: BLE001 - Any carrier failure leaves the call subject to its time limit.
+        except Exception as e:  # noqa: BLE001 - Do not expose carrier diagnostics.
             logger.warning(f"Hang-up of {mask_sid(sid)} failed: {e.__class__.__name__}")
             return False
+        finally:
+            self._ending.discard(watch_id)
+        self._sids.pop(watch_id, None)
         logger.info(f"Call {mask_sid(sid)} ended from the page")
         self.hub.publish(watch_id, {"type": "call", "status": "ended"})
         for token, pending in list(self._pending.items()):

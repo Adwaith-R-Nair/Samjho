@@ -36,7 +36,7 @@ def add(record, *, label="LIVE TEST", channel="typed", borrower="", viewer="", s
         try:
             item["recovery"] = recovery.save(item["record"]["seal_sha256"], summary["decision"],
                                              summary["handoff"]["step"], channel)
-        except Exception:  # A failed optional store must never lose a refusal or a hold.
+        except Exception:  # noqa: BLE001 - A failed optional store must never lose a refusal or a hold.
             item["recovery"] = "unavailable"
     with _lock:
         if scenario and any(i["scenario"] == scenario for i in _items):
@@ -72,7 +72,7 @@ def _handoff(decision, flags, pending, clear):
         return "clarify", "Independent reviewer", "Keep the repayment concern open. Do not proceed."
     if pending:
         return "clarify", "Independent reviewer", "Keep the unanswered questions open. Do not proceed."
-    return "clarify", "Independent reviewer", "A private check is unresolved. Do not proceed."
+    return "clarify", "Independent reviewer", "A fact or decision still needs review. Do not proceed."
 
 
 def needs_review(record: dict) -> bool:
@@ -146,7 +146,7 @@ def rehearse(session_id, viewer, seal, step):
             expected = {"decision": summary["decision"], "step": plan["step"], "channel": item["channel"]}
             try:
                 recovered = recovery.lookup(rec["seal_sha256"]) if item["recovery"] == "saved" else None
-            except Exception:  # Unreadable recovery state cannot authorise a next step.
+            except Exception:  # noqa: BLE001 - Unreadable recovery state cannot authorise a next step.
                 recovered = None
             if recovered != expected:
                 return {"valid": False}

@@ -23,6 +23,13 @@ ERROR_LIMIT = 3
 _CLOSED = (ConnectionClosed, WebSocketDisconnect, ConnectionResetError, ConnectionAbortedError, BrokenPipeError)
 
 
+def unavailable_notice() -> dict:
+    return {
+        "type": "case", "case": "VOICE_UNAVAILABLE",
+        "detail": "The voice connection failed. Start a new session or type instead.",
+    }
+
+
 @contextmanager
 def _shutdown_step(warning: str) -> Iterator[None]:
     """Run one shutdown step. A failed step must never prevent carrier cancellation."""
@@ -102,6 +109,10 @@ class VoiceFailureGuard:
         retry, self._retry = self._retry, False
         return retry
 
+    def audio_unavailable(self) -> None:
+        """Phone audio failed to start or a carrier write failed."""
+        self._stop()
+
     def _stop(self, *_args) -> None:
         if not self.blocked:
             # Claim the shutdown before yielding. Cancelling directly from a
@@ -117,10 +128,7 @@ class VoiceFailureGuard:
                 await asyncio.wait_for(self._brain.abandon(REASON), timeout=5)
             if self._notify:
                 with _shutdown_step("Voice connection notice was not delivered."):
-                    notice = self._notify({
-                        "type": "case", "case": "VOICE_UNAVAILABLE",
-                        "detail": "The voice connection failed. Start a new session or type instead.",
-                    })
+                    notice = self._notify(unavailable_notice())
                     if inspect.isawaitable(notice):
                         await asyncio.wait_for(notice, timeout=1)
         # An SDK CancelFrame also asks the Twilio serializer to hang up.
@@ -137,3 +145,8 @@ class VoiceFailureGuard:
             self._stop()
         if self._closing is not None:
             await asyncio.shield(self._closing)
+        if getattr(self._brain, "pending_outcome", False):
+            # A cancelled publisher can leave a sealed refusal in its thread.
+            # Forward it before the watch closes without changing the decision.
+            with _shutdown_step("Final voice record delivery was interrupted."):
+                await asyncio.wait_for(self._brain.abandon(REASON), timeout=5)

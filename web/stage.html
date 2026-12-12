@@ -9,6 +9,7 @@
   <script defer src="/static/desk.js"></script>
   <script defer src="/static/voice.js"></script>
   <script defer src="/static/loans.js"></script>
+  <script defer src="/static/rehearsal.js"></script>
   <script defer src="/static/stage.js"></script>
 </head>
 <body>
@@ -113,6 +114,26 @@
         <div id="why" role="status">Select a fact after she answers to see how the rules checked it.</div>
       </aside>
     </div>
+    <details id="rehearsal">
+      <summary>Device rehearsal</summary>
+      <p class="small">Facilitator practice only. Enable before starting. Each mic or phone attempt counts, including retries and failed starts. Typed sessions and examples are excluded.</p>
+      <div class="actions">
+        <label><input type="checkbox" id="countAttempts" autocomplete="off"> Count attempts in this tab</label>
+        <label>This attempt
+          <select id="attemptMark" disabled>
+            <option value="unknown">Unknown</option>
+            <option value="unaided">Unaided</option>
+            <option value="assisted">Assisted</option>
+            <option value="failed">Failed</option>
+          </select>
+        </label>
+        <button type="button" id="clearAttempts" class="subtle">Clear and switch off</button>
+      </div>
+      <p class="small">Mark the task before New session. A refusal can be unaided. A record can include a dropped call. Reported reply times measure the voice service. The handset may play audio later.</p>
+      <p id="attemptTotals" role="status">No attempts counted.</p>
+      <p class="small">This tally keeps anonymous totals in the tab until cleared. It cannot establish field performance.</p>
+      <p id="rehearsalWarning" role="alert" hidden>Tab storage unavailable. Reloading can lose these counts.</p>
+    </details>
     <footer><span id="loanCaption">Sample loan &nbsp; / &nbsp; ₹50,000 &nbsp; / &nbsp; 52 weeks</span><a href="/proof">Check a saved receipt</a></footer>
   </main>
   <dialog id="statement" aria-labelledby="statementTitle">

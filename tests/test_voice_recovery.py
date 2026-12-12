@@ -71,17 +71,31 @@ def test_a_yes_before_the_decision_prompt_is_spoken_needs_a_fresh_answer(reply):
     asyncio.run(run())
 
 
-@pytest.mark.parametrize("line", ["No.", "Someone asked for extra money."])
+@pytest.mark.parametrize("line", ["No, I refuse this loan.", "Someone asked for extra money."])
 def test_new_refusal_and_report_still_survive_interruption(line):
     async def run():
         brain, events = prepare(4)
         await interrupt(brain, "No.")
         await brain._on_turn(line)
         assert brain.session.consent != "given"
-        if line == "No.":
+        if line == "No, I refuse this loan.":
             assert brain.session.consent == "declined"
         else:
             assert any(e.get("case") == "HOLD_REVIEW" for e in events)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("line", ["No.", "No, no one asked me for money."])
+def test_cancelled_private_reply_cannot_shift_a_denial_into_the_loan_choice(line):
+    async def run():
+        brain, events = prepare(4)
+        await interrupt(brain, "No.")
+        await brain._on_turn(line)
+        assert brain.session.state == "final_consent" and brain.session.consent is None
+        assert not any(e["type"] == "record" for e in events)
+        await brain._on_turn("No.")
+        assert brain.session.consent == "declined"
 
     asyncio.run(run())
 

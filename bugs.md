@@ -67,3 +67,17 @@ testing. The [build log](docs/BUILD_LOG.md) records the sequence of changes. The
 The generated voice test reached the five-payment question but an isolated “Short” could
 repeat it. The prompt now offers distinct longer phrases. A missed reply must never be
 counted as correct. The test checks both predicted balances and every incoming audio turn.
+
+## Early speech, missing prompts and lost changes of mind
+
+A reply could arrive before the caller heard the choice. Missing carrier writes could
+disappear inside the SDK. A failed hangup consumed the retry handle. Check playback state,
+bound writes and wait for the first audio. Preserve a direct refusal, clarify a negative
+that belongs to the previous question, and retire a hangup handle only on success or teardown.
+
+A later correct total could conceal a revised, incorrect schedule. A short refusal,
+coaching or private payment could disappear on a later yes. Recheck the contradicted
+fact and carry unresolved statements forward. An assertion caught an extra callback on
+a private threat. Keep the confidential hold. Another check found that “feels” matched
+the substring “fee”. The guide and fixed answer now match the complete word.
+See `tests/test_early_report.py`, `tests/test_changed_answer.py` and the handset tests.

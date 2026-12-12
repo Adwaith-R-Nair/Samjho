@@ -104,7 +104,7 @@ process or expiring an idle text session can leave no finished record.
   question accepts a standalone request for a recap of the active loan. It reads the terms and asks
   again. Hindi and English also have a closing recap on ordinary final decisions. A privacy skip disables this recap. A recognised
   refusal, delay, question, listening cue, coached or reluctant reply has its own handling.
-  A recognised coaching report at the final question rules out agreement on that call. An unclassified statement of four or more words at the decision can also leave the case for a person, which may increase referrals.
+  A recognised coaching report can block agreement from the opening onward. Short unresolved statements can also leave the check for a person. This can increase referrals.
   A positive record requires a personal choice, a completed private check with no demand
   and no recognised unresolved charge or catch-up question. At the decision a report of speakerphone use or another listener can stop the exchange without a spoken recap. Repeating a sensitive prompt requires a new
   privacy confirmation. Unfamiliar wording can still be misclassified.
@@ -123,6 +123,19 @@ process or expiring an idle text session can leave no finished record.
 | Browser mic | `web/voice.js` and an AudioWorklet send 16 kHz mono PCM to `/ws/browser`. The channel is half duplex to control echo. The mic sends silence during playback and a short tail. A guide session uses the same audio transport with `guide=1` and a different handler. The reply lab uses `lab=1`. |
 | Phone | `app/phone.py` checks readiness, permission, number, access code when configured, and call limits. Twilio connects an 8 kHz stream using a one-time token bound to the call. A watch ID and original viewer cookie allow following or ending that call. The requesting browser receives events separately from Twilio audio. |
 | Examples | Nine synthetic scenarios support the Hindi and English presentation. Malayalam has a separate walkthrough. Scripted examples use fixed answers and run without provider keys. The review queue seeds the nine standard examples independently. |
+
+In Hindi and English, an explicit loan refusal can end teaching early. One-at-a-time
+recall is available by voice. A new incorrect amount or schedule can reopen a previous
+green check. The original answer remains in the record. No classifier covers every phrase.
+
+The opt-in Stage device rehearsal counts attempts by language and channel, including
+failed starts. It keeps aggregate counts in tab storage. Human marks are separate from
+received records and exclude typed and scripted examples.
+
+On the phone, a prompt waiting for playback cannot establish a yes. An early ambiguous
+negative may belong to the preceding question. The worker asks again and preserves an
+explicit loan refusal. A missing audio start or failed write can end the session safely.
+Transport events cannot prove the handset played a prompt.
 
 The audio worker uses Pipecat, Sarvam STT, turn detection, a `Brain` processor and Sarvam TTS.
 A worker thread handles the reply. If an interruption cancels delivery of a private question, the worker discards stale speech. It can recheck privacy or deliver a completed outcome once. Phone callers can interrupt noncritical speech. Recognised

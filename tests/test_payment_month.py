@@ -15,6 +15,8 @@ from app.loan import SAMPLE_LOAN, SECOND_LOAN
 @pytest.mark.parametrize("lang,start,enough,low", [
     ("en", "Test me", "Enough", "short"),
     ("en", "Test me", "I have enough.", "I fall short."),
+    ("en", "Test me", "Yes, I have enough.", "I will be short."),
+    ("hi", "सवाल पूछो", "पूरे होंगे", "कम"),
     ("hi", "सवाल पूछो", "पूरे हैं", "कम पड़ेंगे"),
     ("hi", "sawal pucho", "kaafi hai", "kam hai"),
     ("ml", "ചോദ്യം ചോദിക്കൂ", "തികയും", "തികയില്ല"),
@@ -94,3 +96,9 @@ def test_a_misheard_response_is_retried_without_credit():
     unanswered = g.hear("Sure")[0]["month"]
     assert unanswered["stage"] == "second" and "result" not in unanswered
     assert g.hear("I fall short")[0]["month"]["result"] == "matched"
+
+
+@pytest.mark.parametrize("line,topic", [("I feel worried", "unknown"), ("I need feedback", "unknown"),
+                                         ("What are the fees?", "cash"), ("processing fee", "cash")])
+def test_fee_word_boundary(line, topic):
+    assert guide.intent(line) == topic

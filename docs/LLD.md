@@ -168,12 +168,14 @@ decision rules use `consent_answer` plus context checks.
   The next reply may refuse or defer. It cannot become agreement, even if it is a clear yes.
   No recap plays after the report. Some urgent privacy or force reports stop immediately.
   A refusal alongside an affordability concern preserves both the refusal and review flag.
-- A conditional recheck or an unclassified statement of at least four words at the final
-  question can require human clarification before an affirmative outcome. Four words is
-  a conservative heuristic, not a calibrated threshold. It can over-refer harmless statements
-  and miss short ones. Listening cues, ordinary questions and brief hesitations follow their
-  own paths. A simple personal yes can otherwise qualify in Hindi or English. Novel wording,
-  missed negation and third-party speech remain risks.
+- At the final decision an unresolved answer, including a short one, can withhold a later yes.
+  Known listening cues, simple hesitations and questions take separate paths. A statement
+  the explanation handler cannot classify can also leave a concern open. The rules can
+  over-refer, miss a negation or misunderstand an unfamiliar phrase.
+- An early report of pressure, an unofficial payment or a threat can survive later denials.
+  An explicit refusal during teaching can end the session. In guided recall, a new red or
+  amber verdict replaces a previous green and reopens the fact within its remaining repair
+  budget. The first answer is preserved. Exhausted attempts stay closed.
 - In Hindi and English, a detected demand or missing private answer prevents `given`.
   A recognised open question about unpriced payment charges has the same effect. Keep the
   actual words in the restricted record, append `agreement_withheld` and issue `not_given`.
@@ -327,6 +329,21 @@ Silero VAD uses confidence 0.7 with 0.2 second start and stop. Turn-end waits ar
 uses recognised digits or currency words. It can miss a spoken amount. Latency is measured from
 speech end to first reply audio. Drop observations before the first completed user turn or longer
 than time since that turn plus three seconds.
+
+For phone prompts `Brain` tracks pending playback and when the caller started speaking.
+A bare no before a final question begins can refer to the preceding question. A direct
+refusal still closes. The 25 second deadline waits for output to start, never for a person
+to answer. The carrier socket wrapper bounds each write at three seconds. It surfaces a
+failed write before the transport library can swallow the error. A setup failure can still
+seal an incomplete record. The hangup handle is retired on success or teardown. Only one
+hangup request can be in progress per call and a transient failure allows a retry.
+
+`web/rehearsal.js` is opt-in on Stage. A mic or phone start increments an unknown count
+before the outcome is known. An observer can revise that attempt before starting another.
+Only aggregate counters, the greatest reported service latency by channel and language,
+and the enabled setting are kept in session storage. The tally does not include words,
+phone numbers, identity, per-attempt times, grades or loan decisions. A received record
+can describe a dropped call. It is not counted as a successful rehearsal by default.
 
 `VoiceFailureGuard` in `app/voice_failure.py` watches processors and the worker. It marks handled
 frames, replaces sensitive details with a generic reason and clears the exception. A transient
@@ -499,7 +516,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **2,691 tests** and
+Run `python -m pytest -q` in the project environment for the **3,152 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

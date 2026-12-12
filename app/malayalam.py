@@ -162,6 +162,9 @@ class MalayalamSession(Session):
                            loan_source=self.loan.extra.get("source", "sample"), loan=loan_fields(self.loan),
                            kfs_sha256=kfs_sha256(self.loan))
         self._state("consent")
+        return self._introduce()
+
+    def _introduce(self) -> list[dict]:
         self._say(_line("നമസ്കാരം, ഞാൻ സമ്ഝോ. ഇത് ഒരു മാതൃകാ വായ്പയാണ്. ഞാൻ വിവരങ്ങൾ പറയാം. "
                         "പിന്നെ നിങ്ങൾക്ക് മനസ്സിലായത് കേൾക്കാം. നിങ്ങളുടെ മറുപടികൾ ഡെമോയിൽ കാണാം. വ്യക്തിവിവരങ്ങൾ പറയേണ്ട.",
                         "Hello, I am Samjho. I will explain a sample loan, then listen to what you understood. "
@@ -173,15 +176,20 @@ class MalayalamSession(Session):
                         "You can say stop at any time. Shall we start? Say yes or no."))
         return self._flush()
 
-    def interrupted_prompt(self, text: str) -> list[dict] | None:
+    def interrupted_prompt(self, text: str, *, started: bool = False) -> list[dict] | None:
         """Recognise only the pilot's own vocabulary after a missed prompt."""
         clean = normalize(text).replace(", ", " ")
+        if self.state == "consent" and (not clean or clean in _START):
+            self.ledger.append("start_recheck")
+            return self._introduce()
         if self.state == "private" and (not clean or clean in _ALONE_YES or clean in _NO_DEMAND):
             self.ledger.append("privacy_recheck")
             self.private_asked = False
             self._state("alone")
             self._ask(_ALONE)
             return self._flush()
+        if self.state == "final_consent" and not started and clean in _NO_DEMAND:
+            return self.nudge()
         if ((self.state == "alone" and clean in _ALONE_YES)
                 or (self.state == "final_consent" and re.sub(r"^(?:അതെ|athe|yes) +", "", clean) in _AGREE)):
             return self.nudge()
@@ -274,6 +282,8 @@ class MalayalamSession(Session):
 
     def _respond(self, text: str, clean: str) -> None:
         if _STOP.search(clean):
+            if _REPORT.search(clean):
+                self._hold("possible demand for extra money or a threat")
             self._end("stopped", text, _NOT_STARTED, "she asked to stop")
         elif _REPORT.search(clean):
             self._report()

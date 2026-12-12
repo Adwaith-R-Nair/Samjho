@@ -75,7 +75,7 @@ _INTENTS = (
     ("unknown", r"foreclos|prepay|early repay|tax\b|guarant|penal interest|credit score|stock|invest|eligib|माफ|मंजूर|മുൻകൂർ"),
     ("compare", r"compar|other loan|versus|\bvs\b|both|cheaper|differen(?:t loans|ce between)|better|which loan|दोनों|तुलना|कौन सा|सस्ता|dono|sasta|താരതമ്യ|രണ്ടും|രണ്ടു വായ്പ|ഏത്"),
     ("apr", r"\bapr\b|annual rate|interest rate|ब्याज|ब्याज़|दर\b|byaaj|byaj|പലിശ|വാർഷിക"),
-    ("cash", r"cash|in hand|receive|how much.*get|deduct|charge|fee|insurance|where.*money|cut\b|payout|कट|हाथ|मिले|बीमा|फीस|haath|kateg|bima|കൈയിൽ|കയ്യിൽ|ഫീസ്|കിട്ടും|ഇൻഷുറൻസ്"),
+    ("cash", r"cash|in hand|receive|how much.*get|deduct|charge|\bfees?\b|insurance|where.*money|cut\b|payout|कट|हाथ|मिले|बीमा|फीस|haath|kateg|bima|കൈയിൽ|കയ്യിൽ|ഫീസ്|കിട്ടും|ഇൻഷുറൻസ്"),
     ("total", r"cost|total|altogether|extra|in all|overall|कुल|ज़्यादा|ज्यादा|kul|आखिर|ആകെ|മൊത്തം|കൂടുതൽ"),
     ("weekly", r"week|schedule|payment|instal+ment|\bemi\b|how often|month|किस्त|किश्त|हफ्त|सप्ताह|महीन|haft|kist|kisht|ആഴ്ച|തവണ|ഗഡു|മാസം"),
 )

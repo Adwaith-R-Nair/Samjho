@@ -23,6 +23,7 @@ import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from typing import cast
 
 from fastapi import WebSocket
 from loguru import logger
@@ -40,6 +41,7 @@ from pipecat.frames.frames import (
     EndWorkerFrame,
     Frame,
     InputAudioRawFrame,
+    InterruptionFrame,
     LLMContextFrame,
     LLMContextUserTurnFrame,
     OutputTransportMessageFrame,
@@ -84,7 +86,7 @@ from app.guide import Guide
 from app.loan import SAMPLE_LOAN, Loan
 from app.recording import Recorder
 from app.sessions import make_session
-from app.voice_failure import VoiceFailureGuard
+from app.voice_failure import REASON, VoiceFailureGuard, unavailable_notice
 
 STT_MODEL = "saaras:v4"
 TTS_MODEL = "bulbul:v4-flash"
@@ -104,6 +106,9 @@ YES_NO_STATES = {"consent", "alone", "private", "final_consent"}
 # Mic audio stays muted this long after the bot stops, so the tail of its voice is not heard as the user.
 ECHO_TAIL_SECS = 0.25
 SESSION_TIMEOUT_SECS = 480
+# Wait for a phone prompt to start playing. Never count the caller's thinking time.
+PHONE_AUDIO_TIMEOUT = 25.0
+PHONE_WRITE_TIMEOUT = 3.0
 # Phone only: after this much silence once Samjho stops, it asks again, at most MAX_NUDGES times in a row. On the
 # English self-test a soft "next" never reached the speech detector and the line sat silent for almost 2 minutes.
 IDLE_NUDGE_SECS = 12.0
@@ -139,6 +144,32 @@ class Profile:
 
 BROWSER = Profile("browser", WIRE_RATE, True)
 PHONE = Profile("phone", 8000, False)
+
+
+class _PhoneSocket:
+    """Surface failed carrier writes before the SDK catches and logs them.
+
+    Twilio uses text for both media and control messages. Other socket methods
+    and connection state belong to the original accepted WebSocket.
+    """
+
+    def __init__(self, socket: WebSocket) -> None:
+        self.socket = socket
+        self.failures: VoiceFailureGuard | None = None
+
+    def __getattr__(self, name: str):
+        return getattr(self.socket, name)
+
+    async def send_text(self, data: str) -> None:
+        if self.failures and self.failures.blocked:
+            return
+        try:
+            async with asyncio.timeout(PHONE_WRITE_TIMEOUT):
+                await self.socket.send_text(data)
+        except Exception:  # noqa: BLE001 - The error can contain the media packet.
+            if self.failures:
+                self.failures.audio_unavailable()
+            raise ConnectionError("Phone output failed") from None
 
 
 class StateSpeechTimeout(SpeechTimeoutUserTurnStopStrategy):
@@ -252,11 +283,34 @@ class Brain(FrameProcessor):
         self._ending = False
         self._idle_secs = idle_secs
         self._idle_task: asyncio.Task | None = None
+        self._audio_deadline: asyncio.TimerHandle | None = None
+        self._prompt_pending = False
+        self._prompt_started = False
+        self._prompt_cut = False
+        self._early_speech = False
+        self._speech_before_audio = False
         self._interrupted: list[asyncio.Future] = []  # turns cancelled by her speaking again, replies not yet spoken
         self._work: asyncio.Future | None = None  # the turn being worked out now, finished before a dropped call seals
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
+        if isinstance(frame, VADUserStartedSpeakingFrame):
+            # A new sound after playback replaces an earlier false start.
+            self._early_speech = self._prompt_pending
+            # Recognition can finish after playback even when the reply began before it.
+            self._speech_before_audio = self._prompt_pending and not self._prompt_started
+        if self._prompt_pending:
+            if isinstance(frame, BotStartedSpeakingFrame):
+                self._cancel_audio_deadline()
+                self._prompt_started = True
+            elif isinstance(frame, BotStoppedSpeakingFrame) and self._prompt_started:
+                self._prompt_pending = self._prompt_cut
+            elif isinstance(frame, (UserStartedSpeakingFrame, InterruptionFrame)):
+                # Audio output also emits "stopped" when it is cut short. Remember
+                # the start of her speech even if recognition finishes much later.
+                self._prompt_cut = True
+                if not self._prompt_started:
+                    self._speech_before_audio = True
         if isinstance(frame, (BotStoppedSpeakingFrame, VADUserStoppedSpeakingFrame)):
             # A brief noise can start VAD without yielding a transcript. Re-arm the
             # phone's bounded reminder even when no user turn reaches the brain.
@@ -278,6 +332,21 @@ class Brain(FrameProcessor):
         else:
             await self.push_frame(frame, direction)
 
+    def wait_for_phone_audio(self) -> None:
+        if self._idle_secs is None or self.failures is None or self.failures.blocked:
+            return
+        self._prompt_pending = True
+        self._prompt_started = self._prompt_cut = self._early_speech = self._speech_before_audio = False
+        if self._audio_deadline is None:
+            self._audio_deadline = asyncio.get_running_loop().call_later(
+                PHONE_AUDIO_TIMEOUT, self.failures.audio_unavailable
+            )
+
+    def _cancel_audio_deadline(self) -> None:
+        if self._audio_deadline is not None:
+            self._audio_deadline.cancel()
+            self._audio_deadline = None
+
     def _arm_idle(self) -> None:
         if self._idle_secs is None or self.session.done or self._ending or self._idle_task is not None:
             return
@@ -292,14 +361,20 @@ class Brain(FrameProcessor):
         await asyncio.sleep(secs)
         # Cleared before speaking, so the nudge's own BotStartedSpeakingFrame does not cancel this task mid-reply.
         self._idle_task = None
-        if (self.session.done or self._ending or self.nudges >= MAX_NUDGES
+        if (self.session.done or self._ending or self.nudges >= MAX_NUDGES or self._audio_deadline is not None
                 or (self.failures and self.failures.blocked) or (self._work and not self._work.done())):
             return
         self.nudges += 1
         logger.info(f"Samjho nudge {self.nudges} [{self.session.state}] after {secs:.0f} s of silence")
+        if self._prompt_pending and isinstance(self.session, Session):
+            repair = self.session.interrupted_prompt("")
+            if repair is not None:
+                await self._emit(repair)
+                return
         await self._emit(self.session.nudge())
 
     async def cleanup(self) -> None:
+        self._cancel_audio_deadline()
         await self._cancel_idle()
         await super().cleanup()
 
@@ -327,11 +402,13 @@ class Brain(FrameProcessor):
         if self.failures and self.failures.blocked:
             return
         retry = self.failures and self.failures.retry_turn()
-        if earlier and isinstance(self.session, Session) and self.session.state in ("alone", "private", "final_consent"):
-            # She interrupted before this question was even sent to speech. A new
-            # listener may be present. Never prepend the old private prompt.
+        missed = earlier or self._prompt_pending or self._early_speech
+        if missed and isinstance(self.session, Session) and self.session.state in YES_NO_STATES:
+            # She interrupted before this question finished. A new listener
+            # may be present. Never prepend the old private prompt.
+            started = self._prompt_started and not self._speech_before_audio and not earlier
             earlier = [event for event in earlier if event["type"] != "say"]
-            repair = self.session.interrupted_prompt("" if retry else text)
+            repair = self.session.interrupted_prompt("" if retry else text, started=started)
             if repair is not None:
                 await self._emit(earlier + repair)
                 return
@@ -364,19 +441,24 @@ class Brain(FrameProcessor):
             out += res
         return out
 
+    @property
+    def pending_outcome(self) -> bool:
+        return self.session.done and bool(self._interrupted)
+
     async def abandon(self, reason: str) -> None:
         """Seal an unfinished session when the call drops; the events still reach the watcher and the replay."""
+        self._cancel_audio_deadline()
         await self._cancel_idle()
         # A turn still being worked out in its thread finishes first: Session is not safe to use from two threads,
         # and a late entry after the seal would make the record disagree with it (code review, 30 Nov).
-        for work in [self._work, *self._interrupted]:
+        for work in {self._work, *self._interrupted}:
             if work is not None and not work.done():
                 try:
                     await asyncio.wait_for(asyncio.shield(work), 4)
                 except Exception as exc:  # noqa: BLE001 - a failed task must still seal an interrupted call
                     logger.warning(f"Samjho lost a call during a turn: {type(exc).__name__}")
         pending = []
-        if self.session.done and self._interrupted and all(work.done() for work in self._interrupted):
+        if self.pending_outcome and all(work.done() for work in self._interrupted):
             pending = [ev for ev in await self._take_interrupted() if ev["type"] != "say"]
         for ev in pending + self.session.abandon(reason):
             try:
@@ -403,6 +485,7 @@ class Brain(FrameProcessor):
                 says.append(ev["text"].strip())
         if says:
             self.critical = any(_AMOUNT.search(s) for s in says)
+            self.wait_for_phone_audio()
             # One utterance per reply: separate TTS contexts make the bot "stop speaking" between lines,
             # which would unmute the user mid-reply and let a stray word cut the rest of the explanation.
             await self.push_frame(TTSSpeakFrame(" ".join(says), append_to_context=False))
@@ -611,27 +694,43 @@ async def run_phone_session(
     session = make_session(loan, lang=lang, recording=bool(record))
     session.meta.update(channel="phone", borrower=masked, viewer=viewer)
     recorder = Recorder(session, "phone") if record else None
-    worker, brain = build_worker(
-        websocket,
-        session,
-        PHONE,
-        serializer,
-        sarvam_key,
-        publish=publish,
-        session_timeout=time_limit + 30,
-        recorder=recorder,
-    )
+    carrier = _PhoneSocket(websocket)
+    brain = None
     try:
+        try:
+            worker, brain = build_worker(
+                cast(WebSocket, carrier),
+                session,
+                PHONE,
+                serializer,
+                sarvam_key,
+                publish=publish,
+                session_timeout=time_limit + 30,
+                recorder=recorder,
+            )
+        except Exception:  # noqa: BLE001 - The SDK can fail before its error hooks exist.
+            fallback = Brain(session, publish, recorder)
+            await fallback.abandon(REASON)
+            await fallback.send_event(unavailable_notice())
+            return session
+        carrier.failures = brain.failures
+        brain.wait_for_phone_audio()
         await run_worker(worker)
     finally:
-        if brain and brain.failures:
+        if brain is not None and brain.failures:
+            brain._cancel_audio_deadline()
             await brain.failures.finish()
-            if brain.failures.blocked:
-                # A setup failure can strand the cancellation frame before the output transport.
-                # TwilioFrameSerializer protects against a second hangup on the same call.
-                try:
-                    await asyncio.wait_for(serializer.serialize(CancelFrame(reason="voice unavailable")), timeout=3)
-                except Exception:  # noqa: BLE001 - SDK exceptions can include credentials
-                    logger.warning("Could not confirm the fallback hangup")
+        if brain is None or (brain.failures and brain.failures.blocked):
+            # A setup failure can strand the cancellation frame before the output transport.
+            # TwilioFrameSerializer protects against a second hangup on the same call.
+            try:
+                await asyncio.wait_for(serializer.serialize(CancelFrame(reason=REASON)), timeout=3)
+            except Exception:  # noqa: BLE001 - SDK exceptions can include credentials
+                logger.warning("Could not confirm the fallback hangup")
+        if brain is None:
+            try:
+                await asyncio.wait_for(websocket.close(), timeout=1)
+            except Exception:  # noqa: BLE001 - Closing a disconnected socket can fail.
+                logger.warning("The phone socket was already closed")
         await save_recording(recorder)
     return session

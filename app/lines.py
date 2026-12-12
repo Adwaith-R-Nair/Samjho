@@ -65,7 +65,7 @@ def faq(loan: Loan) -> list[tuple[str, dict]]:
             ),
         ),
         (
-            r"fee|fees|processing|फीस|चार्ज|charge",
+            r"\bfees?\b|processing|फीस|चार्ज|charge",
             L(
                 f"{rupees_hi(loan.processing_fee)} लोन बनाने की फीस है। यह शुरू में कटती है और वापस नहीं मिलती।",
                 f"{rupees_en(loan.processing_fee)} is the processing fee. It is cut at the start and is not returned.",
@@ -170,11 +170,10 @@ def ask_more() -> dict:
 
 def teachback() -> dict:
     return L(
-        # Not "your daughter": not everyone has one, and it can sound like talking down (Gemini and the field review).
-        "अब आपकी बारी। सोचिए आप घर में किसी अपने को यह लोन समझा रही हैं। अपने शब्दों में, जैसे भी आए, बताइए: "
-        "हाथ में कितने पैसे आएँगे, कितना और कितनी बार भरना है, और कुल कितना लौटाना है।",
-        "Now your turn. Imagine you are explaining this loan to someone close to you at home. In your own words, however "
-        "it comes: how much reaches your hand, how much you pay and how often, and how much you repay in total.",
+        "अब आपकी बारी। अपने शब्दों में बताइए। हाथ में कितना आएगा? कितना कटेगा? "
+        "कितना और कितनी बार भरेंगी? कुल कितना लौटाएँगी? चाहें तो बोलिए, एक एक करके।",
+        "Now your turn. In your own words, how much do you receive? How much is taken out? "
+        "How much do you pay, how often and how much in total? Or say 'one at a time'.",
     )
 
 
@@ -287,17 +286,16 @@ def good_question(i: int) -> dict:
 
 def teachback_again() -> dict:
     return L(
-        "अब आपकी बारी। अपने शब्दों में, जैसे भी आए, बताइए: हाथ में कितने पैसे आएँगे, कितना और कितनी बार भरना है, और कुल कितना लौटाना है।",
-        "Now your turn. In your own words, however it comes: how much reaches your hand, how much you pay and how often, "
-        "and how much you repay in total.",
+        "अब आपकी बारी। जितना याद है उतना बताइए। चाहें तो बोलिए, एक एक करके।",
+        "Now your turn. Tell me what you remember, or say 'one at a time'.",
     )
 
 
 def one_by_one() -> dict:
-    """After the third 'say it again': one long explanation is not landing, so go fact by fact (friend 1, 29 Nov)."""
+    """Switch on request or after three repeats of the full explanation."""
     return L(
-        "चलिए, एक-एक बात करके देखते हैं, ऐसे आसान रहेगा। मैं एक छोटा सवाल पूछूँगी, आप बस उसका जवाब दीजिए।",
-        "Let us take it one thing at a time, that is easier. I will ask one small question; just answer that.",
+        "ठीक है, एक बार में एक छोटा सवाल।",
+        "All right, one thing at a time.",
     )
 
 

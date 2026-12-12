@@ -108,6 +108,9 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-38 | Test a staff step against a verified session. Preserve refusal and deferral even with a confidential report. Never authorise redial, branch override or loan approval. |
 | FR-39 | Optionally recover only the seal, decision, step and channel of recent live tests on the operator's machine. Block the rehearsal if the expected recovery copy cannot be verified. |
 | FR-40 | In the guide, apply a weekly figure to four and five due dates. Let the speaker predict a shortfall or ask for help. Use only fictional amounts. Never assign a borrower score or change consent. |
+| FR-41 | Offer guided recall. Reopen a contradicted fact without losing the original score. Recognise early pressure and preserve explicit refusal or requests to stop. |
+| FR-42 | Recheck ambiguous replies to an unheard phone question. Bound missing audio and failed phone writes. Allow retry after a failed hangup. |
+| FR-43 | With opt-in, count device attempts by channel and language. Distinguish the observer's mark from receiving a record. Keep only aggregate counts and slowest reported latency in the tab. |
 
 ## 5. Quality goals and evidence
 
