@@ -22,7 +22,7 @@ Module by module, as committed. Anything not built is marked **Planned** with it
 | `web/` | `index.html`, `app.js`, `voice.js`, `mic-worklet.js`, `phone.js`, `replay.js`, `style.css`, `js/voicefield.js` (thumbprint shader; `attach({samjho, her})` takes AnalyserNodes, idle breathing without them), `js/landing.js` (intro, scroll story, view choreography), `js/livefx.js` (`window.samjhoFx`: fact rings, leaders, the number effect on a 2D canvas, the seal), `js/voicenotes.js` (`window.samjhoNotes`: live waveforms from the analysers in voice.js and replay.js, her live note while the mic is open, the phone print driven from call events), `audio/her-teachback.m4a` (one AI stand-in borrower clip, Sarvam TTS); vanilla JS, no build step | Built |
 | `eval/run_eval.py`, `eval/synthetic.jsonl` | False-pass evaluation over 53 synthetic phrases | Built |
 | `scripts/verify_record.py`, `scripts/voice_smoke.py`, `scripts/call_smoke.py` | Seal checker; live browser-voice smoke test (`--record` also checks a replay written under `scratch/replays`); phone smoke test (live or `--simulate`) | Built (not run in CI: they need keys) |
-| `tests/` | 1056 tests, all passing at the time of writing | Built |
+| `tests/` | 1085 tests, all passing at the time of writing | Built |
 | `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` | Image, one-command start, CI | Built |
 | `replays/` | Consented recorded sessions for the replay tile; `replays/README.md` states the consent rule and what is stored | Built; no consented session published in the repository yet |
 
@@ -531,7 +531,7 @@ Sarvam-made Hindi answers into a local server over a real WebSocket, prints per-
 `scripts/call_smoke.py` (live call to `MY_PHONE_NUMBER`, or `--simulate`: the real `/api/call`, TwiML,
 `/ws/twilio` and `/ws/watch` with live Sarvam speech, faking only Twilio's dialler and the handset).
 
-## 15. Test map (1056 tests)
+## 15. Test map (1085 tests)
 
 | File | Count | Covers |
 |---|---|---|
@@ -543,6 +543,7 @@ Sarvam-made Hindi answers into a local server over a real WebSocket, prints per-
 | `tests/test_app.py` | 7 | No-keys start and main screen; status names missing keys; status never echoes a key |
 | `tests/test_offscript.py` | 29 | Questions, alternatives, pauses, spoken digits, split amounts, contextual schedule and subtraction |
 | `tests/test_stage.py` | 13 | Offline assets, examples, verification, hang-up, protected demo number |
+| `tests/test_lender.py` | 29 | Both scripts, record isolation, access, bounded storage, safe summaries, filtering and print controls |
 | `tests/test_eval.py` | 1 | At least 50 phrases, 0 false passes, accuracy at least 95% |
 | `tests/test_source_hygiene.py` | 2 | No control characters and no em dashes in `app/`, `web/`, `tests/`, `docs/` |
 | `tests/conftest.py` | | Clears local provider and call settings for each test |
@@ -562,3 +563,17 @@ Run: `python -m pytest -q`.
   number. Status supplies the masked destination only when configured. All ordinary limits still apply.
 - A fact event supplies `expected` after an answer and `tolerance` for amounts. The screen keeps the original
   record unchanged during edits. The microphone and phone modes on this page never request recording.
+
+## Review queue
+
+- The single worker runs nine synthetic sessions at startup. A missing seed file leaves the service available.
+  Guided examples never create live rows. The matching seed has a separate session ID and seal.
+- At finish or disconnect, Session queues the caller's record first. The queue takes an independent copy.
+  A locked deque retains the newest 500 records, including examples, until restart. Its source, channel,
+  browser scope and masked number live outside the sealed fields. Queue failure cannot undo a sealed answer.
+- `GET /api/records` accepts a case flag and a limit from 1 to 500 (default 100). Counts cover the visible
+  records before filtering. `POST /api/records/{session_id}/verify` rechecks the server copy. Either route
+  needs the matching `X-Samjho-Key` when a judge token is set. Without a configured token, live rows are scoped
+  to the browser's HTTP-only, same-site cookie. An unknown or out-of-scope verification returns 404.
+- `/lender` polls every 1.5 seconds and prints just the selected summary. Clear requires agreement, five
+  understood facts, no open questions and no flags. Cases use fixed descriptions. There is no routing or timer.

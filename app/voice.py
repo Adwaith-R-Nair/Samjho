@@ -285,7 +285,7 @@ class Brain(FrameProcessor):
         self.nudges = 0
         self.turn += 1
         self.last_turn_at = time.monotonic()
-        logger.info(f"Samjho voice turn {self.turn} [{self.session.state}]: {text!r}")
+        logger.info(f"Samjho voice turn {self.turn} [{self.session.state}]")
         # Off the event loop: a question can take up to 3 s (Gemini), audio and the serializer keep flowing.
         # Shielded: when she speaks again at once, the interruption cancels this task, but Session.hear has already
         # moved on and logged its reply. On the 30 Nov retest "कितने रुपये देना होगा?" was answered in the record and
@@ -490,7 +490,8 @@ async def save_recording(recorder: Recorder | None) -> None:
             logger.exception(f"Could not save the replay: {e.__class__.__name__}")
 
 
-async def run_browser_session(websocket: WebSocket, lang: str, api_key: str, record: bool = False) -> None:
+async def run_browser_session(websocket: WebSocket, lang: str, api_key: str, record: bool = False,
+                              *, viewer: str = "") -> None:
     """Runs one spoken session on an accepted WebSocket until it ends or the browser leaves.
 
     record=True only when the person speaking ticked the consent box to be saved as a demo replay.
@@ -503,6 +504,7 @@ async def run_browser_session(websocket: WebSocket, lang: str, api_key: str, rec
     _active += 1
     try:
         session = Session(lang=lang if lang in VOICES else "hi", recording=bool(record))
+        session.meta.update(channel="browser", viewer=viewer)
         recorder = Recorder(session, "browser") if record else None
         worker, _ = build_worker(websocket, session, BROWSER, BrowserSerializer(), api_key, recorder=recorder)
         try:
@@ -525,6 +527,8 @@ async def run_phone_session(
     publish: Publish,
     time_limit: int,
     record: bool = False,
+    masked: str = "",
+    viewer: str = "",
 ) -> Session:
     """Runs one spoken session on a Twilio Media Stream; hangs up when the session ends."""
     from pipecat.serializers.twilio import TwilioFrameSerializer
@@ -539,6 +543,7 @@ async def run_phone_session(
         ),
     )
     session = Session(lang=lang if lang in VOICES else "hi", recording=bool(record))
+    session.meta.update(channel="phone", borrower=masked, viewer=viewer)
     recorder = Recorder(session, "phone") if record else None
     worker, _ = build_worker(
         websocket,

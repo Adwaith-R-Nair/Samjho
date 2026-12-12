@@ -24,5 +24,8 @@ _LOCAL_SETTINGS = (
 @pytest.fixture(autouse=True)
 def like_ci(monkeypatch):
     """No keys from a developer's .env, and so never a real call to Gemini, Sarvam or Twilio."""
+    from app import records
+
+    records.clear()
     for name in _LOCAL_SETTINGS:
         monkeypatch.delenv(name, raising=False)

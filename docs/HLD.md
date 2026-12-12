@@ -73,6 +73,7 @@ from 28 to 30 Nov.
 
 | Component | Files | Responsibility | Status |
 |---|---|---|---|
+| Review queue | `app/records.py`, `web/lender.html`, `web/lender.js`, `web/lender.css` | A bounded copy of each sealed record stays in process. Only derived summaries reach the page. Labels distinguish nine synthetic examples from live tests. No case routing. | Built |
 | Projector | `web/stage.html`, `web/stage.js`, `web/desk.js`, `web/stage.css` | A self-contained display for phone, browser mic and typed sessions. Nine labelled synthetic examples run through Session with provider calls disabled. Fact details come from grader events. Verification reads a separate copy. | Built |
 | Web UI | `web/index.html`, `web/app.js`, `web/style.css`, `web/js/voicefield.js`, `web/js/landing.js`, `web/js/livefx.js` | Two views. Landing: a WebGL2 thumbprint (VoiceField shader, SVG fallback) and a four-chamber scroll story (GSAP 3.13.0 ScrollTrigger and SplitText, Lenis 1.3.11, pinned from jsDelivr) ending in the four start options with real disabled reasons, language choice and recording consent. Session: voice-note transcript with English gloss and per-turn reply time, five facts with her first answer kept beside the current verdict and lit on five rings of the print (leader lines, ripples), the figure she said assembling from grains in the verdict colour before it flies into its ring (`livefx.js`, skipped under reduced motion), case badges, the seal closing into one ring, record card with JSON download and the verify command. Every channel renders through one `handleEvent()` | Built |
 | Browser voice client | `web/voice.js`, `web/mic-worklet.js` | AudioWorklet captures the mic at 16 kHz PCM16 in 20 ms chunks; plays returned audio gaplessly; sends silence while playing and for 0.3 s after. Two AnalyserNodes in the same AudioContext (each played buffer also feeds Samjho's; the mic source feeds hers through a gate shut whenever the mic sends silence; both into a zero-gain sink) drive the print and the voice-note waveforms (`web/js/voicenotes.js`) | Built |
@@ -253,7 +254,7 @@ sequenceDiagram
 | Live link | Railway trial | Same Dockerfile, keys as Railway variables. Live since 28 Nov at https://samjho-production.up.railway.app with phone calls switched off | Built (step 8) |
 | Development tunnel | Cloudflare tunnel from the laptop | Gives Twilio a public https address during development (`scripts/call_smoke.py` docstring); the real calls from 28 to 30 Nov ran through a quick tunnel. Use an empty replay directory before sharing the laptop tunnel | Tested phone route |
 
-One uvicorn worker: typing sessions, live voice sessions, pending calls, call limits and the watch hub are all
+One uvicorn worker: typing sessions, live voice sessions, pending calls, limits, review queue and watch hub are all
 in process memory, and a restart clears them. Consented replays are the only thing written to disk, under
 `replays/` (or `SAMJHO_REPLAY_DIR`). The `Dockerfile` copies `replays/` into the image, so committed replays play on the hosted link; a session recorded
 inside a hosted container is lost on redeploy unless it is committed.
@@ -263,6 +264,7 @@ inside a hosted container is lost on redeploy unless it is committed.
 | Area | What the code does |
 |---|---|
 | Keys | Read from environment or `.env` (gitignored, excluded by `.dockerignore`). `/api/status` names a missing key, never a value (`test_status_never_echoes_a_key`). Tests never call Gemini (`tests/conftest.py`) |
+| Review access | Both summary and verification routes check the configured judge code on each request. With no code configured, only synthetic records and the current browser's own tests are visible. Browser scope uses a random HTTP-only cookie. The queue never sends transcripts or case descriptions. |
 | Personal data | Synthetic sample loan only. No Aadhaar or account number is asked for. Nothing is written to disk except a consented replay |
 | Phone numbers | Only `+91[6-9]` plus 9 digits accepted. Kept only as salted HMAC hashes (salt random per process) for the limits; logged masked (`+91XXXXXX1234`) |
 | Data sent to providers | Voice audio to Sarvam; call audio through Twilio; when a Gemini key is set, the text of a question not covered by the fixed answers, with the loan's facts, to Google |

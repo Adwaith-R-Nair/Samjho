@@ -27,6 +27,12 @@ browser or type. Without keys, choose **Understands, then declines** and **Play 
 walkthroughs use the same rules as a call. Pause or step through a correction, select a fact to see its rule,
 then verify the record. **Edit one word** tests a disposable copy. Press **T** to switch contrast.
 
+Open the [review queue](http://localhost:7860/lender) from a finished session. Compare first and final
+understanding with the borrower's decision. Filter callbacks and holds, verify the stored copy or print a
+summary without the transcript. A walkthrough links to its matching synthetic example, which has its own seal.
+Live tests are separate. If configured, the judge code unlocks the full queue. Without it configured, each browser
+sees only its own tests plus the examples. Restarting clears the queue. No cases are sent to anyone.
+
 ## Try it in 60 seconds
 
 No `.env`, keys, accounts or tunnels needed.
@@ -52,7 +58,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements.txt pytest`, then `python -m pytest -q` (1056 tests) and `python -m eval.run_eval`
+`pip install -r requirements.txt pytest`, then `python -m pytest -q` (1085 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -98,7 +104,7 @@ at a fact check create a callback without using her two chances to correct a rea
   `docs/BUILD_LOG.md` with a test made from the exact transcript.
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
   to 13 in a day (each remaining one explained).
-- **1056 automated tests**, run on every push with a fresh-clone docker boot.
+- **1085 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 

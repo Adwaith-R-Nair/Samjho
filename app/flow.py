@@ -13,7 +13,7 @@ import re
 import threading
 import uuid
 
-from app import lines
+from app import lines, records
 from app.answer import answer, fixed_answer, is_repeat_request, warm
 from app.grade import Verdict, assign, grade
 from app.hi_numbers import parse_numbers
@@ -367,6 +367,7 @@ class Session:
     def __init__(self, loan: Loan = SAMPLE_LOAN, lang: str = "hi", recording: bool = False, *, synthetic: bool = False) -> None:
         self.id = uuid.uuid4().hex[:12]
         self.synthetic = synthetic
+        self.meta = {"channel": "typed", "borrower": "", "viewer": ""}
         self.turn_lock = threading.Lock()  # serialize typed replies and hang-ups for this session only
         self.loan = loan
         self.lang = lang if lang in ("hi", "en") else "hi"
@@ -952,7 +953,13 @@ class Session:
         # The summary goes into the chain too, so the score and the facts are sealed, not only the log.
         self.ledger.append("summary", **self.summary())
         self.ledger.append("session_end")
-        self._out.append({"type": "record", "record": self.record()})
+        record = self.record()
+        self._out.append({"type": "record", "record": record})
+        if not self.synthetic:
+            try:
+                records.add(record, **self.meta)
+            except Exception:
+                logging.warning("Review queue unavailable. The session record is still sealed.")
 
     # ---- the sealed record -------------------------------------------------------------------
     def record(self) -> dict:

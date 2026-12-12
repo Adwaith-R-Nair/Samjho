@@ -600,3 +600,10 @@ Added a no-CDN stage with live subtitles, per-fact checks and rules, access-cont
 hang-up that seals an incomplete session. Nine labelled examples exercise the real rules without a call.
 A browser exercise took a synthetic typed reply from four correct facts to five and recorded a refusal.
 The original verified, a changed copy failed and the original verified again. 1,056 tests passed, eval 71 of 71.
+
+### 13 Dec 2026 | Review queue and printable summary
+
+- Added a memory-only queue for up to 500 records. Live tests use the same finish path on typed, mic and phone channels. The queue separates the score, decision, flags and suggested next step. No case is sent anywhere.
+- Checked all nine synthetic outcomes in both scripts. Added access, privacy, filtering, failure and isolation tests. The queue never returns borrower quotes.
+- Chrome at 1440 by 900 and 390 by 844. A typed five-out-of-five refusal opened its matching record. The original and stored copy verified. Editing a disposable copy failed verification. A dropped typed session appeared at the top without moving keyboard focus.
+- 1085 tests passed. Synthetic eval 71/71. No real phone call or provider test in this change.

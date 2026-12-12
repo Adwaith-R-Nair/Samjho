@@ -171,6 +171,9 @@ function complete(rec) {
   show("outcome");
   $("phase").textContent = "Record sealed";
   $("decision").textContent = decisions[rec.consent] || "Incomplete";
+  const example = kind === "example";
+  $("reviewLink").href = "/lender#" + (example ? $("scenario").value : rec.session_id);
+  $("reviewLink").textContent = example ? "Review matching example" : "Open in review queue";
   $("reason").textContent = rec.right_first_answer + "/5 right first time, " + rec.right_after_samjho +
     "/5 after Samjho. " + (flags.size ? "Needs a person · " + [...flags].join(" · ") : "No review flags.");
   $("digest").textContent = "SHA-256  " + rec.seal_sha256;
@@ -183,7 +186,7 @@ async function verify(edit) {
   const copy = JSON.parse(JSON.stringify(record));
   if (edit) {
     const heard = copy.entries.find(e => e.kind === "heard");
-    if (heard) heard.text = heard.text.replace(/\S+/, word => word === "no" ? "yes" : "no");
+    if (heard) heard.text = heard.text.replace(/\S+/, word => word.toLowerCase() === "no" ? "yes" : "no");
     else copy.consent = "changed";
   }
   $("verification").textContent = "Checking...";

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Samjho | Review queue</title>
+  <link rel="stylesheet" href="/static/stage.css">
+  <link rel="stylesheet" href="/static/lender.css">
+  <script defer src="/static/desk.js"></script>
+  <script defer src="/static/lender.js"></script>
+</head>
+<body>
+  <header class="navbar">
+    <a class="brand" href="/"><span lang="hi">समझो</span> Samjho</a>
+    <nav><a href="/stage">Conversation</a><a aria-current="page" href="/lender">Review queue</a></nav>
+    <button id="theme" class="subtle" title="Switch contrast (T)">Light mode</button>
+  </header>
+  <main>
+    <div class="toolbar">
+      <div class="source"><span class="dot"></span><strong>Lender demo</strong><span id="sync" role="status">Loading records...</span></div>
+      <span>In memory only · Resets on restart</span>
+    </div>
+    <p id="error" class="alert" role="alert" hidden></p>
+    <form id="accessForm" class="board" hidden>
+      <h2>Review access</h2>
+      <label>Access code <input id="key" type="password" autocomplete="off" required></label>
+      <button class="primary">Open queue</button>
+    </form>
+    <section id="review" hidden>
+      <div class="heading">
+        <div>
+          <h1>Review queue</h1>
+          <p class="small">Understanding and consent are separate. A clear answer can still be no.</p>
+        </div>
+        <div class="totals" aria-live="polite">
+          <span><b id="live"></b>Live tests</span>
+          <span><b id="synthetic"></b>Synthetic</span>
+          <span><b id="attention"></b>Need a person</span>
+        </div>
+      </div>
+      <div class="toolbar">
+        <label>Show <select id="filter">
+          <option value="">All sessions</option>
+          <option value="needs">Needs a person</option>
+          <option value="live">Live tests only</option>
+          <option value="CALLBACK">Callback</option>
+          <option value="HOLD_REVIEW">Private hold</option>
+          <option value="AFFORDABILITY_REVIEW">Affordability review</option>
+        </select></label>
+        <span id="match" role="status"></span>
+      </div>
+      <div class="reviewGrid">
+        <section class="board" aria-label="Sessions, newest first">
+          <div class="columns legend" aria-hidden="true">
+            <span>Source</span><span>Understanding</span><span>Decision</span><span>Review</span>
+          </div>
+          <div id="rows"></div>
+          <p id="empty" hidden>No sessions match this filter. <button id="clearFilter">Show all</button></p>
+        </section>
+        <aside id="detail" class="board" aria-label="Selected session" hidden>
+          <div class="source"><strong id="origin"></strong><span id="contact"></span></div>
+          <h2 id="verdict" tabindex="-1"></h2>
+          <p id="proposal" class="small"></p>
+          <div id="action"></div>
+          <div class="factLine legend"><span>Loan fact</span><span>First</span><span>Final</span></div>
+          <div id="facts"></div>
+          <p class="small" id="rounds"></p>
+          <div class="proof">
+            <span class="small">Stored seal · first 16 characters</span>
+            <code id="seal"></code>
+            <div class="actions">
+              <button id="verify" class="primary">Verify record</button>
+              <button id="print">Print summary</button>
+              <strong id="result" role="status"></strong>
+            </div>
+          </div>
+          <p class="printOnly">Samjho · Demo review only. This summary excludes the transcript and is not proof of identity or loan approval.</p>
+          <a id="return" href="#rows">Back to sessions</a>
+        </aside>
+      </div>
+    </section>
+    <footer><span>Demo only. No case routing, deadlines or automatic approvals.</span><a href="/stage">Start a conversation</a></footer>
+  </main>
+</body>
+</html>

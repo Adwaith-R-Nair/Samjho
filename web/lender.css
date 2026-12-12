@@ -1,0 +1,90 @@
+.heading,.totals { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:18px }
+.heading { margin:6px 0 14px }
+h1 { margin:0 0 8px; font-size:clamp(2.4rem,4.1vw,3.6rem) }
+.totals { gap:0; color:var(--quiet); font-size:.86rem }
+.totals span { padding:0 clamp(14px,2.4vw,40px); border-left:1px solid var(--rule) }
+.totals span:first-child { border:none; padding-left:0 }
+.totals span:last-child { padding-right:0 }
+.totals b { display:block; font-size:2rem; line-height:1.25; color:var(--ink); font-weight:500 }
+#live { color:var(--cyan) }
+#attention { color:var(--warn) }
+.reviewGrid { display:grid; grid-template-columns:minmax(0,1fr) minmax(355px,31%); gap:22px; align-items:start }
+.columns { display:grid; grid-template-columns:1.14fr 1.1fr .93fr 1.26fr; gap:10px; padding:15px 20px; align-items:center }
+.legend { font-size:.75rem; font-weight:600; color:var(--quiet); letter-spacing:.04em; text-transform:uppercase }
+.entry { min-height:84px; width:100%; font-size:.91rem; border:0; border-top:1px solid var(--rule); border-radius:0; text-align:left }
+.entry:last-child { border-radius:0 0 18px 18px }
+.entry[aria-pressed=true] { background:var(--soft); box-shadow:inset 4px 0 var(--cyan) }
+.entry:focus-visible { position:relative; z-index:1 }
+.entry:hover:enabled { background:var(--soft); border-color:var(--rule) }
+.entry small,.entry b { display:block; font-size:.77rem }
+.entry small { color:var(--quiet); font-weight:400; margin-top:3px }
+.entry .tag { letter-spacing:.06em; color:var(--violet) }
+.entry .live { color:var(--cyan) }
+.entry .score { font-size:1.03rem; white-space:nowrap }
+.entry .choice { color:var(--rose); font-size:.87rem; letter-spacing:.03em }
+.entry .badge { display:inline-block; padding:3px 0; background:transparent; font-size:.85rem }
+#empty,#accessForm,#detail { padding:clamp(16px,1.65vw,28px) }
+#accessForm { max-width:470px; margin:6vh auto }
+#accessForm input { width:100%; display:block; margin:8px 0 22px; background:var(--page) }
+#accessForm h2 { margin-bottom:20px }
+#detail { position:sticky; top:12px; font-size:.92rem }
+#contact { color:var(--quiet) }
+#verdict { margin:10px 0 3px; font-size:1.55rem }
+#action { background:var(--soft); border-left:3px solid var(--warn); margin:18px 0; padding:12px; font-size:.93rem }
+#action.clear { border-color:var(--pass) }
+.factLine { display:grid; grid-template-columns:1.5fr 1fr 1fr; column-gap:5px; align-items:center; padding:8px 0 }
+.factLine span:not(:first-child) { text-align:right }
+#facts .factLine { border-top:1px solid var(--rule); font-size:.88rem }
+#rounds { margin-top:10px }
+.proof { margin-top:18px; padding-top:16px }
+code { margin:2px 0 15px; color:var(--ink); font-size:1rem }
+#return { display:none }
+.printOnly { display:none }
+@media(min-width:966px) {
+  .toolbar { padding:14px 0 }
+  .heading { margin:2px 0 6px }
+  #detail { padding:18px 22px }
+  #action { margin:12px 0; padding:10px 12px }
+  #detail .proof { margin-top:12px; padding-top:10px }
+  #detail .actions { gap:8px }
+  #detail button { padding:8px 11px }
+  #detail .factLine { padding:6px 0 }
+}
+@media(max-width:1120px) {
+  .reviewGrid { gap:14px; grid-template-columns:minmax(0,1fr) 335px }
+  .columns { padding:13px 12px; gap:8px; grid-template-columns:1.2fr 1fr .92fr 1.25fr }
+  .entry .score { font-size:.91rem }
+  .legend { font-size:.68rem }
+}
+@media(max-width:965px) {
+  .reviewGrid { grid-template-columns:100% }
+  #detail { position:static }
+  #return { display:inline-block; margin-top:16px; padding:10px 0 }
+  .totals b { font-size:1.65rem }
+}
+@media(max-width:660px) {
+  .columns.legend { display:none }
+  .columns { grid-template-columns:1fr 1fr; padding:15px 16px; gap:12px }
+  .entry { border-radius:0 }
+  .entry:first-child { border:0; border-radius:18px 18px 0 0 }
+  .entry:only-child { border-radius:18px }
+  .entry .choice::before { display:block; content:"Decision"; font-size:.8rem; font-weight:400; color:var(--quiet) }
+  .toolbar select { margin-left:3px; max-width:73vw }
+  .heading { margin:10px 0 }
+  .totals { width:100% }
+}
+@media(prefers-reduced-motion:no-preference) {
+  @keyframes newRow { from { background:color-mix(in srgb,var(--cyan) 22%,var(--panel)) } }
+  .fresh { animation:newRow 2s ease-out }
+}
+@media print {
+  @page { margin:18mm }
+  :root { color-scheme:light; font-size:12pt; --page:white; --panel:white; --soft:white; --rule:#999 }
+  * { color:#111!important; box-shadow:none!important }
+  .navbar,.toolbar,.heading,footer,#return,#accessForm,#error,.reviewGrid > section,button,#contact { display:none!important }
+  main { width:100% }
+  .reviewGrid { display:block }
+  #detail { position:static; border:0; padding:0; break-inside:avoid }
+  #detail::before { content:"Samjho / Review summary"; display:block; margin-bottom:1cm; font:24pt Georgia,serif }
+  .printOnly { display:block; margin-top:2cm; border-top:1px solid #999; padding-top:10pt }
+}

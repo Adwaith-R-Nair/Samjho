@@ -18,3 +18,6 @@ each session and what came out of it. It is the source for the Round 2 "how we u
 In all, 156 spoken instructions (about 9,500 words) from the first idea on 19 Nov to submission day, counted from the session log. None were typed.
 
 On 12 Dec the finale build added configurable call limits for phones sharing the booth network.
+
+On 13 Dec the live stage and review queue added nine labelled synthetic examples, a record edit exercise,
+separate scores and decisions, and a printable summary. These changes do not add to the Round 2 dictation count.

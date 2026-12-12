@@ -1,18 +1,20 @@
 """Samjho web server: serves the one-screen UI and the API it talks to."""
 
 import asyncio
+import hmac
 import json
+import secrets
 import time
 from contextlib import aclosing, asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlparse
 
-from fastapi import FastAPI, HTTPException, Request, WebSocket
+from fastapi import FastAPI, HTTPException, Query, Request, Response, WebSocket
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from app import examples, phone, recording
+from app import examples, phone, recording, records
 from app.config import load_settings
 from app.flow import Session
 from app.record import verify_record
@@ -42,6 +44,7 @@ async def _warm_voice() -> None:
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI):
+    records.seed()
     await _warm_voice()
     yield
 
@@ -71,8 +74,19 @@ def healthz() -> dict:
     return {"ok": True}
 
 
+def _viewer(request: Request, response: Response) -> str:
+    response.headers["Cache-Control"] = "no-store"
+    viewer = request.cookies.get("samjho_viewer")
+    if not viewer:
+        viewer = secrets.token_urlsafe(32)
+        response.set_cookie("samjho_viewer", viewer, httponly=True, samesite="strict",
+                            secure=request.url.scheme == "https")
+    return viewer
+
+
 @app.get("/api/status")
-def status() -> dict:
+def status(request: Request, response: Response) -> dict:
+    _viewer(request, response)
     settings = load_settings()
     result = settings.status()
     demo = phone.demo_number() if settings.judge_token and settings.phone_ready else ""
@@ -88,7 +102,7 @@ STARTS_PER_MINUTE = 30  # per address; a script starting hundreds pushed out oth
 
 
 @app.post("/api/text/start")
-def text_start(body: StartIn, request: Request) -> dict:
+def text_start(body: StartIn, request: Request, response: Response) -> dict:
     _prune()
     now, ip = time.time(), phone.client_ip(request)
     recent = [t for t in _starts.get(ip, []) if now - t < 60]
@@ -98,6 +112,7 @@ def text_start(body: StartIn, request: Request) -> dict:
     for stale in [k for k, ts in _starts.items() if all(now - t >= 60 for t in ts)]:
         del _starts[stale]
     session = Session(lang=body.lang)
+    session.meta["viewer"] = _viewer(request, response)
     _sessions[session.id] = (time.time(), session)
     return {"session_id": session.id, "events": session.start()}
 
@@ -157,6 +172,34 @@ def stage() -> FileResponse:
     return FileResponse(WEB_DIR / "stage.html")
 
 
+@app.get("/lender")
+def lender() -> FileResponse:
+    return FileResponse(WEB_DIR / "lender.html")
+
+
+def _review_scope(request: Request, response: Response) -> str | None:
+    response.headers["Cache-Control"] = "no-store"
+    key = load_settings().judge_token
+    if not key:
+        return request.cookies.get("samjho_viewer", "")
+    if not hmac.compare_digest(request.headers.get("X-Samjho-Key", "").encode(), key.encode()):
+        raise HTTPException(403, "This page needs its access code.")
+    return None
+
+
+@app.get("/api/records")
+def review_queue(request: Request, response: Response, case: str = "", limit: int = Query(100, ge=1, le=500)) -> dict:
+    return records.overview(_review_scope(request, response), case, limit)
+
+
+@app.post("/api/records/{session_id}/verify")
+def review_verify(session_id: str, request: Request, response: Response) -> dict:
+    result = records.verify(session_id, _review_scope(request, response))
+    if result is None:
+        raise HTTPException(404, "This session is unavailable.")
+    return result
+
+
 @app.websocket("/ws/browser")
 async def ws_browser(websocket: WebSocket, lang: str = "hi", record: int = 0) -> None:
     """Browser voice: PCM16 16 kHz audio both ways, UI events as JSON. See app/voice.py."""
@@ -175,7 +218,8 @@ async def ws_browser(websocket: WebSocket, lang: str = "hi", record: int = 0) ->
         return
     from app.voice import run_browser_session  # imported here so text mode starts without loading Pipecat
 
-    await run_browser_session(websocket, lang, key, record=record == 1 and settings.recording_enabled)
+    await run_browser_session(websocket, lang, key, record=record == 1 and settings.recording_enabled,
+                              viewer=websocket.cookies.get("samjho_viewer", ""))
 
 
 class CallIn(BaseModel):
@@ -187,7 +231,7 @@ class CallIn(BaseModel):
 
 
 @app.post("/api/call")
-async def api_call(body: CallIn, request: Request) -> dict:
+async def api_call(body: CallIn, request: Request, response: Response) -> dict:
     """Places one demo call (see app/phone.py for the checks). Returns a watch id for /ws/watch."""
     try:
         return await phone.desk().place(
@@ -197,6 +241,7 @@ async def api_call(body: CallIn, request: Request) -> dict:
             body.k,
             phone.client_ip(request),
             body.record and load_settings().recording_enabled,
+            viewer=_viewer(request, response),
         )
     except phone.CallRefused as e:
         raise HTTPException(e.status, e.message) from None

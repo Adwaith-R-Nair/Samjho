@@ -169,6 +169,7 @@ class Pending:
     created: float
     call_sid: str = ""
     record: bool = False  # the person answering agreed to be saved as a demo replay
+    viewer: str = ""
 
 
 class CallDesk:
@@ -187,7 +188,7 @@ class CallDesk:
         self._sids: dict[str, str] = {}  # watch id -> call sid, so the page that placed a call can end it
 
     async def place(
-        self, number: str, consent: bool, lang: str, k: str, ip: str, record: bool = False
+        self, number: str, consent: bool, lang: str, k: str, ip: str, record: bool = False, *, viewer: str = ""
     ) -> dict:
         s = load_settings()
         if not s.calls_enabled:
@@ -225,7 +226,7 @@ class CallDesk:
         token = secrets.token_urlsafe(24)
         wid = secrets.token_urlsafe(12)
         lang = lang if lang in ("hi", "en") else "hi"
-        pending = Pending(wid, lang, rid, mask(number), self._clock(), record=bool(record))
+        pending = Pending(wid, lang, rid, mask(number), self._clock(), record=bool(record), viewer=viewer)
         self._pending[token] = pending
         self.hub.open(wid)
         twiml = build_twiml(stream_url(s.public_base_url), token)
@@ -332,6 +333,8 @@ class CallDesk:
                 publish=lambda ev: self.hub.publish(wid, ev),
                 time_limit=CALL_TIME_LIMIT,
                 record=pending.record,
+                masked=pending.masked,
+                viewer=pending.viewer,
             )
         except Exception as e:
             logger.exception(f"Phone session {mask_sid(call_sid)} failed: {e.__class__.__name__}")
