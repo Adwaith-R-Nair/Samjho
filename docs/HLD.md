@@ -15,8 +15,8 @@ The voice pipeline is built on Pipecat's LLM-style user aggregator, but its `Bra
 turn to `Session.hear()` and drops the LLM context frame, so no model is asked to judge anything.
 
 ### Gemini may explain, never judge; its numbers are fenced
-The only LLM call in the code is in `app/answer.py`, and only for a question she asks during the explanation
-that our fixed answers do not cover. Gemini (`gemini-3.5-flash-lite`) sees only the loan's facts. Every number in
+The optional LLM in `app/answer.py` handles uncovered requests during explanation, teach-back help and final
+consent. Direct fact checks use fixed answers only. Gemini (`gemini-3.5-flash-lite`) receives her question and the loan facts. Every number in
 its answer must be one of the loan's own numbers (`allowed_numbers`), or the answer is thrown away; "I do not
 know" answers are dropped; a 3 s cut-off is enforced on our side. Without a key, or when Gemini fails, the
 question is noted for the lender. Gemini output never reaches the grader.
@@ -98,7 +98,8 @@ stateDiagram-v2
     [*] --> consent: start()
     consent --> explain: yes
     consent --> done: no (not_started), not now (later), 3 unclear (not_started + CALLBACK)
-    explain --> teachback: next, a statement, or after 5 questions
+    explain --> teachback: grade a detailed early reply immediately
+    explain --> teachback: otherwise prompt after next, a statement, or 5 questions
     explain --> check: a third say it again (one fact at a time)
     teachback --> check: her explanation graded in code
     check --> check: ask, re-explain and recheck, at most 2 rounds per fact, then UNCLEAR + CALLBACK
@@ -147,8 +148,9 @@ sequenceDiagram
     UI->>UI: handleEvent() for each event
 ```
 
-In the `explain` state, `hear()` calls `app/answer.py` instead of the grader (fixed answer, then fenced Gemini,
-then "noted for the lender").
+In `explain`, a reply with at least three facts including a cued cash-in-hand amount or total goes straight
+to normal teach-back grading. Questions and replies that start with a move-on cue stay on the usual path.
+This keeps casual acknowledgements out of the first-answer score.
 
 ### Browser voice
 

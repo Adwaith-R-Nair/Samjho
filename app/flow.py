@@ -14,7 +14,7 @@ import uuid
 
 from app import lines
 from app.answer import answer, fixed_answer, is_repeat_request, warm
-from app.grade import Verdict, grade
+from app.grade import Verdict, assign, grade
 from app.loan import FACTS, SAMPLE_LOAN, Loan
 from app.numwords import english_words, hindi_words, rupees_hi
 from app.record import Ledger
@@ -42,6 +42,7 @@ _MOVE_ON = re.compile(
     r"\b(aage|next|nahi|nahin|no|samajh|samjh|theek|thik|ok|okay|bas|chalo|done)\b|आगे|नहीं|ठीक|समझ|बस",
     re.IGNORECASE,
 )
+_STARTS_MOVE_ON = re.compile(r"^\W*(?:" + _MOVE_ON.pattern + ")", re.IGNORECASE)
 
 
 # A yes-word that is negated is a no: "main sahmat nahi hoon" (I do not agree) was sealed as consent on a friend's
@@ -593,7 +594,21 @@ class Session:
             self._say(lines.not_started())
             self._finish()
 
+    def _early_teachback(self, text: str) -> bool:
+        """Recognise a detailed reply before 'aage' without scoring a question or acknowledgement."""
+        if _QUESTION.search(text) or _STARTS_MOVE_ON.match(text):
+            return False
+        said = {f: ev for f, ev in assign(text, self.loan).items() if f in FACTS}
+        # The loan amount alone can look like cash in hand when assigned by size.
+        return len(said) >= 3 and any(f in said and not said[f].guessed for f in ("cash_in_hand", "total"))
+
     def _on_explain(self, text: str) -> None:
+        if self._early_teachback(text):
+            self.ledger.append("early_teachback")
+            self._state("teachback")
+            self._prompt = lines.teachback()  # repeat this prompt if someone else was answering for her
+            self._on_teachback(text)
+            return
         fixed = fixed_answer(text, self.loan)
         if fixed is None and _MOVE_ON.search(text) and not _QUESTION.search(text):
             self._to_teachback()

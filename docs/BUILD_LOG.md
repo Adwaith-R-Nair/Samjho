@@ -566,3 +566,10 @@ rules and limited repeated listening cues to three attempts. Tested explicit agr
 and questions about timing. The same 60 cases now show zero false consents, six grading false passes, five wrong
 failures and three stalls. These are regression examples chosen to expose weaknesses.
 979 tests passed. The separate synthetic grader eval matched all 71 checks on 53 phrases.
+
+### Grade detailed explanations before "aage"
+The explanation now routes a detailed early answer to the same teach-back checks. It requires three facts
+including a cued cash amount or total. A question, opening acknowledgement or loan amount guessed by size
+does not earn a score. In the three synthetic early replies, cash was correctly marked red and the other four
+facts green. The 60 off-script cases now have zero stalls, six false passes and five wrong failures.
+997 tests passed and the grader eval matched 71 of 71 checks.

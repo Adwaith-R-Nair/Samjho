@@ -22,6 +22,81 @@ def to_teachback(s: Session):
     return s.hear("aage")
 
 
+@pytest.mark.parametrize("text", [
+    "theek hai, har hafte 1095 dena hai",
+    "achha 50000 ka loan hai aur har hafte dena hai",
+    "ok 50,000 loan, 1,000 fee",
+    "achha 50000 ka loan hai, har hafte 1095 dena hai",
+    "अच्छा, पचास हज़ार का लोन है और हर हफ्ते एक हज़ार पचानवे देना है",
+    "theek hai, haath mein 48410 aayenge aur har hafte 1095",
+])
+def test_an_acknowledgement_during_the_explanation_is_never_graded_as_her_teach_back(text):
+    s = Session()
+    s.start()
+    s.hear("haan")
+    events = s.hear(text)
+    assert s.state in ("explain", "teachback")
+    assert not facts(events) and not s.first_answer
+    assert not any(e["kind"] == "early_teachback" for e in s.ledger.entries)
+
+
+@pytest.mark.parametrize("lang, text", [
+    ("hi", "Haath mein pachaas hazaar aayenge, 1,590 kat jayega, har hafte 1,095, kul 56,940."),
+    ("hi", "हाथ में पचास हज़ार आएँगे, 1,590 कट जाएगा, हर हफ्ते 1,095, कुल 56,940।"),
+    ("en", "I get fifty thousand in hand, 1,590 is cut, 1,095 every week, 56,940 in total."),
+])
+def test_a_teach_back_said_before_aage_is_graded_not_answered(lang, text):
+    s = Session(lang=lang)
+    s.start()
+    s.hear("haan")
+    events = s.hear(text)
+    assert facts(events) == s.first_answer == {
+        "cash_in_hand": "red", "deductions": "green", "instalment": "green",
+        "frequency": "green", "total": "green",
+    }
+    assert s.state == "check" and s.target == "cash_in_hand"
+    kinds = [e["kind"] for e in s.ledger.entries]
+    assert kinds.count("early_teachback") == 1 and "answered" not in kinds
+    assert s.questions_asked == 0 and verify(s.ledger.entries, s.ledger.head)
+
+
+@pytest.mark.parametrize("text", [
+    "haath mein pachaas hazaar aayenge", "56940 kaise bana", "har hafte kitna dena hai",
+    "haath mein 48410 aayenge, 1590 katega", "1590 katega, har hafte 1095 dena hai",
+    "Kya haath mein 48410 aayenge aur har hafte 1095 dena hai?",
+])
+def test_one_or_two_facts_or_a_question_before_aage_is_not_a_teach_back(text):
+    s = Session()
+    s.start()
+    s.hear("haan")
+    assert not facts(s.hear(text))
+    assert not s.first_answer
+    assert not any(e["kind"] == "early_teachback" for e in s.ledger.entries)
+
+
+@pytest.mark.parametrize("text, anchor", [
+    ("haath mein 48410 aayenge aur har hafte 1095", "cash_in_hand"),
+    ("har hafte 1095 dena hai, kul 56940", "total"),
+])
+def test_three_facts_with_a_cash_or_total_cue_are_enough_before_aage(text, anchor):
+    s = Session()
+    s.start()
+    s.hear("haan")
+    assert facts(s.hear(text)) == {anchor: "green", "instalment": "green", "frequency": "green"}
+    assert s.state == "check"
+
+
+def test_early_teachback_by_another_speaker_asks_for_her_own_explanation():
+    from app import lines
+
+    s = Session(lang="en")
+    s.start()
+    s.hear("yes")
+    events = s.hear("She will get 48410 in her hand, 1095 every week and 56940 in total")
+    assert s.state == "teachback" and not s.first_answer and not facts(events)
+    assert says(events)[-1]["text"] == lines.teachback()["en"]
+
+
 # ---- yes and no ------------------------------------------------------------------------------
 @pytest.mark.parametrize(
     "text,expected",

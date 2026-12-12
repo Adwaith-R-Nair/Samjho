@@ -36,6 +36,8 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    `pachaas hazaar haath mein aayenge aur har mahine hazaar rupaye bharne hain`.
    Expect: cash in hand **red** ("you said pachaas hazaar"), instalment **amber**, how often **red**; Samjho
    re-explains only those, quoting her words.
+   A detailed explanation can also be graded before `aage`. It needs at least three facts, including cash in hand
+   or the total identified in words. Questions and replies starting with a move-on cue like "okay" are skipped.
 3. Answer its questions right (`48410`, `1590`, `1095`, `har hafte`, `56940`): each chip turns green, with praise.
 4. `haan` (alone), `nahi` (nobody asked for money), `haan, main samajh gayi aur sahmat hoon`: the sealed record
    appears with both scores (right the first time she said it, right after Samjho) and the seal.
@@ -43,7 +45,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements.txt pytest`, then `python -m pytest -q` (979 tests) and `python -m eval.run_eval`
+`pip install -r requirements.txt pytest`, then `python -m pytest -q` (997 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -54,7 +56,7 @@ boot, on every push (`.github/workflows/ci.yml`).
 | Talk in the browser | Speak Hindi, Hinglish or English; Samjho answers in a Hindi or English (India) voice. Sarvam speech-to-text and text-to-speech on Pipecat | `app/voice.py`, `app/browser_serializer.py`, `web/voice.js` |
 | Type instead | The same conversation and the same checks, no microphone, no keys | `POST /api/text/*` in `app/main.py` |
 | Real phone call | Twilio calls any Indian mobile and the same conversation runs at 8 kHz; she can interrupt, is muted only while amounts are read; the requesting browser follows the call live. Rate limits, consent and a kill switch protect a public link. Proven on 15 real calls from a US Twilio number to 4 Indian mobiles (28 to 30 Nov), full sessions to the sealed record; the page that placed a call can end it | `app/phone.py`, `app/limits.py`, `web/phone.js` |
-| Her questions | Asked during the explanation: fixed answers for what borrowers ask (again and slower, how long, cash in hand, total, what else); anything else goes to Gemini fenced to the loan's own facts and numbers, or is noted for the lender | `app/answer.py` |
+| Her questions | Questions can also interrupt teach-back and final consent. Fixed answers cover common requests (again and slower, how long, cash in hand, total, what else); anything else goes to Gemini fenced to the loan's own facts and numbers, or is noted for the lender | `app/answer.py` |
 | The conversation | Consent, the loan in four short lines with up to five questions, "explain it to someone close at home", then for each fact she missed: ask, re-explain with her own words and figures, re-check with a fresh question, with warm praise for each right answer; two rounds, then a human callback (never a block). "Are you alone?" before the private question. At final consent, recognised refusals, delay requests, coaching, listening cues, reluctance and affordability concerns take priority over yes words | `app/flow.py`, `app/lines.py` |
 | Checked in code | Five facts (cash in hand, deductions, instalment, how often, total) judged against the loan with fixed tolerances. A word phone audio often swaps ("pachaas" or "pachpan") triggers a re-ask only when the other reading would change the verdict | `app/grade.py`, `app/loan.py` |
 | Hindi numbers | "adtaalis hazaar chaar sau das", "पंद्रह सौ नब्बे", "dedh hazaar", "₹48,410", "forty eight thousand" | `app/hi_numbers.py` (544 tests) |
@@ -85,7 +87,7 @@ nobody can ring numbers on the demo account). See [docs/ROADMAP.md](docs/ROADMAP
   `docs/BUILD_LOG.md` with a test made from the exact transcript.
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
   to 13 in a day (each remaining one explained).
-- **979 automated tests**, run on every push with a fresh-clone docker boot.
+- **997 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 
