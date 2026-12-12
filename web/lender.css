@@ -27,7 +27,7 @@ h1 { margin:0 0 8px; font-size:clamp(2.4rem,4.1vw,3.6rem) }
 #accessForm { max-width:470px; margin:6vh auto }
 #accessForm input { width:100%; display:block; margin:8px 0 22px; background:var(--page) }
 #accessForm h2 { margin-bottom:20px }
-#detail { position:sticky; top:12px; font-size:.92rem }
+#detail { position:sticky; top:12px; font-size:.92rem; overflow-wrap:anywhere }
 #contact { color:var(--quiet) }
 #verdict { margin:10px 0 3px; font-size:1.55rem }
 #action { background:var(--soft); border-left:3px solid var(--warn); margin:18px 0; padding:12px; font-size:.93rem }

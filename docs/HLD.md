@@ -83,6 +83,7 @@ from 28 to 30 Nov.
 | Settings | `app/config.py` | Optional keys from the environment or `.env`; reports which features are ready and why not, never the key values | Built |
 | Session state machine | `app/flow.py` | consent, explain, teachback, check, alone, private, final_consent, done (diagram below). Applies consent rules. Emits events and writes every step to the ledger | Built |
 | Question answering | `app/answer.py` | Fixed intents, then fenced Gemini, then "noted for the lender" | Built |
+| Statement check | `app/loan.py`, `app/loans.py`, `web/loans.js` | Two fixed samples and up to 50 checked statements in memory. Check the payout, total, supported schedule and number recognition before issuing a random selection token. A pending phone call holds its selected loan through connection. | Built |
 | Grader | `app/grade.py`, `app/loan.py` | Assigns spoken numbers to facts by cue words in the same clause, then judges each against the loan with tolerances | Built |
 | Number parser | `app/hi_numbers.py` | Hindi, Hinglish, Devanagari, English and digit numbers to values with confusion flags and alternatives; schedule, count and duration. Pure functions | Built |
 | Spoken lines | `app/lines.py`, `app/numwords.py` | Every line in Hindi (Devanagari, amounts as words) and English, built from the loan | Built |
@@ -254,7 +255,7 @@ sequenceDiagram
 | Live link | Railway trial | Same Dockerfile, keys as Railway variables. Live since 28 Nov at https://samjho-production.up.railway.app with phone calls switched off | Built (step 8) |
 | Development tunnel | Cloudflare tunnel from the laptop | Gives Twilio a public https address during development (`scripts/call_smoke.py` docstring); the real calls from 28 to 30 Nov ran through a quick tunnel. Use an empty replay directory before sharing the laptop tunnel | Tested phone route |
 
-One uvicorn worker: typing sessions, live voice sessions, pending calls, limits, review queue and watch hub are all
+One uvicorn worker: typing sessions, live voice sessions, pending calls, limits, typed loans, review queue and watch hub are all
 in process memory, and a restart clears them. Consented replays are the only thing written to disk, under
 `replays/` (or `SAMJHO_REPLAY_DIR`). The `Dockerfile` copies `replays/` into the image, so committed replays play on the hosted link; a session recorded
 inside a hosted container is lost on redeploy unless it is committed.
@@ -265,7 +266,7 @@ inside a hosted container is lost on redeploy unless it is committed.
 |---|---|
 | Keys | Read from environment or `.env` (gitignored, excluded by `.dockerignore`). `/api/status` names a missing key, never a value (`test_status_never_echoes_a_key`). Tests never call Gemini (`tests/conftest.py`) |
 | Review access | Both summary and verification routes check the configured judge code on each request. With no code configured, only synthetic records and the current browser's own tests are visible. Browser scope uses a random HTTP-only cookie. The queue never sends transcripts or case descriptions. |
-| Personal data | Synthetic sample loan only. No Aadhaar or account number is asked for. Nothing is written to disk except a consented replay |
+| Personal data | Synthetic loan data only. No Aadhaar or account number is asked for. Nothing is written to disk except a consented replay |
 | Phone numbers | Only `+91[6-9]` plus 9 digits accepted. Kept only as salted HMAC hashes (salt random per process) for the limits; logged masked (`+91XXXXXX1234`) |
 | Data sent to providers | Voice audio to Sarvam; call audio through Twilio; when a Gemini key is set, the text of a question not covered by the fixed answers, with the loan's facts, to Google |
 | Recordings | Only when the consent box is ticked, and said aloud at the start of the session. Saved events have phone numbers masked to the last four digits (a hex seal or an id is not masked); no keys are part of any event. The manifest keeps the exact consent text and her spoken consent; deleting the folder withdraws it. `.gitignore` excludes `*.wav`, `*.mp3`, `recordings/` and `scratch/`, and `replays/*/`. Keep tester recordings private. Synthetic smoke-test replays go under `scratch/` |

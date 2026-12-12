@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/static/stage.css">
   <script defer src="/static/desk.js"></script>
   <script defer src="/static/voice.js"></script>
+  <script defer src="/static/loans.js"></script>
   <script defer src="/static/stage.js"></script>
 </head>
 <body>
@@ -20,6 +21,10 @@
     <div class="toolbar">
       <div class="source"><span class="dot"></span><strong id="mode">Ready</strong><span id="phase">Synthetic loan</span></div>
       <div class="actions">
+        <div id="loanTools" class="actions" hidden>
+          <select aria-label="Synthetic loan" id="loan"></select>
+          <button id="checkKfs" class="accent">Check a KFS</button>
+        </div>
         <label id="langBox">Speak in <select id="language"><option value="hi">हिन्दी</option><option value="en">English</option></select></label>
         <span id="latency"></span>
         <button id="hang" class="danger" hidden>End call</button>
@@ -41,7 +46,7 @@
             <button id="type">Type instead</button>
           </div>
           <p id="availability" class="small">Checking voice services...</p>
-          <div class="try">
+          <div class="try" id="walkthrough">
             <label for="scenario">Synthetic walkthrough</label>
             <div class="actions"><select id="scenario">
               <option value="informed_no">Understands, then declines</option>
@@ -54,6 +59,11 @@
               <option value="affordability_review">Worried about repayment</option>
               <option value="clean_pass">All five right on first try</option>
             </select><button id="play" class="accent">Play example</button></div>
+          </div>
+          <div class="try" id="terms" hidden>
+            <p id="termsTitle" class="eyebrow"></p>
+            <p id="termsPreview"></p>
+            <button id="useDefault" class="subtle">Back to the first loan and walkthroughs</button>
           </div>
         </div>
         <div id="running" hidden>
@@ -77,6 +87,7 @@
         <div id="outcome" hidden>
           <p class="eyebrow" id="decisionTitle">Her decision</p>
           <h1 id="decision"></h1>
+          <p id="statementSeal" class="small" hidden></p>
           <p id="reason"></p>
           <a id="reviewLink" class="button" href="/lender">Open in review queue</a>
           <div class="proof">
@@ -98,8 +109,38 @@
         <div id="why" role="status">Select a fact after she answers to see how the rules checked it.</div>
       </aside>
     </div>
-    <footer><span>Sample loan &nbsp; / &nbsp; ₹50,000 &nbsp; / &nbsp; 52 weeks</span><a href="/#start">Back to Samjho</a></footer>
+    <footer><span id="loanCaption">Sample loan &nbsp; / &nbsp; ₹50,000 &nbsp; / &nbsp; 52 weeks</span><a href="/#start">Back to Samjho</a></footer>
   </main>
+  <dialog id="statement" aria-labelledby="statementTitle">
+    <form id="kfs" autocomplete="off">
+      <p class="eyebrow">Before the call · Synthetic data only</p>
+      <h2 id="statementTitle">Check a Key Fact Statement</h2>
+      <p class="small">Use sample figures only. This checks the arithmetic and whether Samjho can explain the loan. The stated APR is not recalculated.</p>
+      <div class="actions">
+        <button type="button" id="correct">Example KFS</button>
+        <button type="button" id="incorrect" class="accent">Example with one wrong figure</button>
+      </div>
+      <div class="fields">
+        <label>Lender<input name="lender" maxlength="80" required></label>
+        <label>Proposal ID<input name="loan_id" maxlength="40" required></label>
+        <label>Loan amount (₹)<input inputmode="numeric" name="sanctioned" required></label>
+        <label>Paid out (₹)<input inputmode="numeric" name="net_disbursed" required></label>
+        <label>Processing fee (₹)<input inputmode="numeric" name="processing_fee" required></label>
+        <label>Insurance (₹)<input inputmode="numeric" name="insurance" required></label>
+        <label>Weekly payment (₹)<input inputmode="numeric" name="instalment" required></label>
+        <label>Weeks<input inputmode="numeric" name="instalments" required></label>
+        <label>Total to repay (₹)<input inputmode="numeric" name="total_repayable" required></label>
+        <label>Stated APR (%)<input inputmode="decimal" name="apr_percent" required></label>
+      </div>
+      <label id="statementCode" hidden>Access code<input type="password" id="kfsKey" autocomplete="off"></label>
+      <div id="feedback" role="status" hidden></div>
+      <div class="actions">
+        <button type="button" id="closeKfs">Cancel</button>
+        <button id="check" type="submit" class="primary">Check figures</button>
+        <button id="accept" type="button" class="primary" hidden>Use this loan</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="dial">
     <form id="dialForm">
       <h2>Call a phone</h2>

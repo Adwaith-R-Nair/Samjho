@@ -13,7 +13,7 @@ Module by module, as committed. Anything not built is marked **Planned** with it
 | `app/answer.py` | Answers to her questions: fixed intents, fenced Gemini, `warm()` | Built |
 | `app/grade.py` | `assign()`, `_join_split_amounts()`, `judge()`, `_status()`, `grade()`, `Evidence`, `Verdict` | Built |
 | `app/hi_numbers.py` | Number, schedule, count and duration parser | Built |
-| `app/loan.py` | `Loan`, `SAMPLE_LOAN`, `FACTS`, `TOLERANCE`, `truth()` | Built |
+| `app/loan.py`, `app/loans.py` | Loan data, tolerances, checks, two samples and a bounded registry for typed statements | Built |
 | `app/lines.py`, `app/numwords.py` | Every spoken line in Hindi and English; amounts as Hindi words | Built |
 | `app/record.py` | `Ledger`, `verify()`, `verify_record()` | Built |
 | `app/voice.py`, `app/browser_serializer.py` | Pipecat pipeline with browser and phone profiles; browser wire format | Built (phone proven on 15 real calls) |
@@ -22,7 +22,7 @@ Module by module, as committed. Anything not built is marked **Planned** with it
 | `web/` | `index.html`, `app.js`, `voice.js`, `mic-worklet.js`, `phone.js`, `replay.js`, `style.css`, `js/voicefield.js` (thumbprint shader; `attach({samjho, her})` takes AnalyserNodes, idle breathing without them), `js/landing.js` (intro, scroll story, view choreography), `js/livefx.js` (`window.samjhoFx`: fact rings, leaders, the number effect on a 2D canvas, the seal), `js/voicenotes.js` (`window.samjhoNotes`: live waveforms from the analysers in voice.js and replay.js, her live note while the mic is open, the phone print driven from call events), `audio/her-teachback.m4a` (one AI stand-in borrower clip, Sarvam TTS); vanilla JS, no build step | Built |
 | `eval/run_eval.py`, `eval/synthetic.jsonl` | False-pass evaluation over 53 synthetic phrases | Built |
 | `scripts/verify_record.py`, `scripts/voice_smoke.py`, `scripts/call_smoke.py` | Seal checker; live browser-voice smoke test (`--record` also checks a replay written under `scratch/replays`); phone smoke test (live or `--simulate`) | Built (not run in CI: they need keys) |
-| `tests/` | 1085 tests, all passing at the time of writing | Built |
+| `tests/` | 1139 tests, all passing at the time of writing | Built |
 | `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` | Image, one-command start, CI | Built |
 | `replays/` | Consented recorded sessions for the replay tile; `replays/README.md` states the consent rule and what is stored | Built; no consented session published in the repository yet |
 
@@ -36,6 +36,25 @@ Derived: `deductions = processing_fee + insurance`, `cash_in_hand = sanctioned -
 
 `SAMPLE_LOAN` (synthetic): id `SAMPLE-JLG-50000`, sanctioned 50,000, fee 1,000, insurance 590, instalment 1,095,
 weekly, 52 instalments, total 56,940, APR 32.8%.
+
+`SECOND_LOAN` is synthetic too. Its ID is `SAMPLE-JLG-30000`. Fee 600 and insurance 400 leave 29,000.
+Fifty weekly payments of 685 total 34,250. The stated APR is 35.0%. Browser mic and guided examples always
+use the first loan. The stage picker applies to typed and phone sessions.
+
+- `GET /api/loans` lists the two samples. `POST /api/kfs/check` takes fields for a synthetic loan, limited
+  to 16 KiB. A configured judge code is required. Positive whole amounts, payout plus deductions, repayment
+  total and APR presence and range are checked. APR is not recalculated.
+- A schedule outside 48 to 56 weekly payments, a small last-payment difference, repayments no greater than
+  payout, identical spoken figures or unsupported deductions require human review. Deductions must fit the
+  grader's 20% cap and keep the full amount outside the cash tolerance. The four graded amounts must be more
+  than 5% apart relative to the smaller one. Each must pass the grader in Hindi words, English words and digits.
+- Refusal gives reasons, no loan token and no call. A valid statement gets a random token. The oldest of 50
+  typed statements expires on insertion. Only the two built-in loans appear in public listings.
+  `POST /api/text/start` and `POST /api/call` accept a sample ID or token in `loan`. Omission selects
+  the first sample. An unknown selection returns 404. The call desk holds the chosen Loan while the call rings.
+- For the second sample and typed loans the first entry seals the source, statement fields including APR as
+  text, and SHA-256 of the fields. The default entry is unchanged. Typed proposals show a short hash in the
+  review queue so the lender name and proposal ID stay out of the shared view.
 
 `FACTS = ("cash_in_hand", "deductions", "instalment", "frequency", "total")`, also the order in which the flow
 asks about or repairs facts. `truth(loan, fact)` returns the true value (`"total"` maps to `total_repayable`).
@@ -531,7 +550,7 @@ Sarvam-made Hindi answers into a local server over a real WebSocket, prints per-
 `scripts/call_smoke.py` (live call to `MY_PHONE_NUMBER`, or `--simulate`: the real `/api/call`, TwiML,
 `/ws/twilio` and `/ws/watch` with live Sarvam speech, faking only Twilio's dialler and the handset).
 
-## 15. Test map (1085 tests)
+## 15. Test map (1139 tests)
 
 | File | Count | Covers |
 |---|---|---|
@@ -544,6 +563,7 @@ Sarvam-made Hindi answers into a local server over a real WebSocket, prints per-
 | `tests/test_offscript.py` | 29 | Questions, alternatives, pauses, spoken digits, split amounts, contextual schedule and subtraction |
 | `tests/test_stage.py` | 13 | Offline assets, examples, verification, hang-up, protected demo number |
 | `tests/test_lender.py` | 29 | Both scripts, record isolation, access, bounded storage, safe summaries, filtering and print controls |
+| `tests/test_loans.py` | 54 | Input checks, first-sample wording, amounts in both languages, seal, API, queue privacy and fake dialler |
 | `tests/test_eval.py` | 1 | At least 50 phrases, 0 false passes, accuracy at least 95% |
 | `tests/test_source_hygiene.py` | 2 | No control characters and no em dashes in `app/`, `web/`, `tests/`, `docs/` |
 | `tests/conftest.py` | | Clears local provider and call settings for each test |

@@ -21,3 +21,5 @@ On 12 Dec the finale build added configurable call limits for phones sharing the
 
 On 13 Dec the live stage and review queue added nine labelled synthetic examples, a record edit exercise,
 separate scores and decisions, and a printable summary. These changes do not add to the Round 2 dictation count.
+
+The same build added a second synthetic loan and a statement check that shows a missing Rs 500 before a call.

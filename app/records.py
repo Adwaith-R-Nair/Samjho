@@ -64,6 +64,10 @@ def _action(decision, flags, pending, clear):
 
 def row(item):
     rec = item["record"]
+    start = rec["entries"][0]
+    # A typed proposal ID can contain arbitrary text. Display the statement hash instead.
+    proposal = ("Typed KFS · " + start["kfs_sha256"][:12]
+                if start.get("loan_source") == "typed" else "KFS " + rec["loan_id"])
     flags = list(dict.fromkeys(e["case"] for e in rec["entries"] if e["kind"] == "case"))
     decision = _decisions.get(rec["consent"], "INCOMPLETE")
     pending = len(rec["questions_for_lender"])
@@ -71,7 +75,7 @@ def row(item):
     return {
         **{k: item[k] for k in ("label", "channel", "borrower", "at", "scenario")},
         "session_id": rec["session_id"], "seal": rec["seal_sha256"][:16],
-        "proposal": "KFS " + rec["loan_id"],
+        "proposal": proposal,
         "first": rec["right_first_answer"], "after": rec["right_after_samjho"],
         "facts": {k: {"first": rec["first_answer"][k], "status": fact["status"],
                       "rounds": fact["explained_again"]} for k, fact in rec["facts"].items()},

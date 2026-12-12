@@ -88,6 +88,7 @@ function start(mode, title) {
   kind = mode;
   show("start", false);
   show("langBox", false);
+  show("loanTools", false);
   show("outcome", false);
   show("running");
   $("mode").textContent = title;
@@ -171,6 +172,9 @@ function complete(rec) {
   show("outcome");
   $("phase").textContent = "Record sealed";
   $("decision").textContent = decisions[rec.consent] || "Incomplete";
+  const statementHash = rec.entries[0]?.kfs_sha256;
+  show("statementSeal",Boolean(statementHash));
+  $("statementSeal").textContent = statementHash ? "Statement hash · " + statementHash.slice(0,12) : "";
   const example = kind === "example";
   $("reviewLink").href = "/lender#" + (example ? $("scenario").value : rec.session_id);
   $("reviewLink").textContent = example ? "Review matching example" : "Open in review queue";
@@ -221,7 +225,7 @@ $("type").onclick = async () => {
   start("typed","Live test · Typed");
   $("reply").disabled = true;
   try {
-    const data = await api("/api/text/start",{lang:language()});
+    const data = await api("/api/text/start",{lang:language(),loan:loanKey()});
     session = data.session_id;
     data.events.forEach(receive);
     $("reply").disabled = $("hang").disabled = false;
@@ -285,7 +289,7 @@ $("dialForm").onsubmit = async e => {
   $("dial").close();
   start("phone","Live test · Phone");
   try {
-    const request = api("/api/call",{phone,lang:language(),k:access,consent:true,record:false});
+    const request = api("/api/call",{phone,lang:language(),loan:loanKey(),k:access,consent:true,record:false});
     phone = "";
     const data = await request;
     stored("samjho_k",access);
@@ -343,10 +347,10 @@ $("skip").onclick = () => renderTurn(turns.length-1,false);
 $("reset").onclick = () => location.reload();
 api("/api/status").then(data => {
   $("call").disabled = !data.phone.ready;
-  $("mic").disabled = !data.voice.ready;
+  setLoanAvailability(data.voice.ready, data.access_required);
   $("masked").textContent = data.demo_phone.to;
   show("aliasBox",data.demo_phone.ready);
   show("keyBox",data.access_required);
   $("availability").textContent = data.phone.ready ? "Phone calls require consent. Audio recording is off." :
-    data.voice.ready ? "Phone calls are off. You can still speak in the browser." : "Voice is offline. Typing and examples work without keys.";
+    data.voice.ready ? "Phone calls are off. You can speak on the first sample." : "Voice is offline. Typing and examples work without keys.";
 }).catch(() => { $("availability").textContent = "Cannot check voice services. Reload to retry."; });

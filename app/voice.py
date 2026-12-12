@@ -66,6 +66,7 @@ from pipecat.workers.runner import WorkerRunner
 
 from app.browser_serializer import WIRE_RATE, BrowserSerializer
 from app.flow import Session
+from app.loan import SAMPLE_LOAN, Loan
 from app.recording import Recorder
 
 STT_MODEL = "saaras:v4"
@@ -529,6 +530,7 @@ async def run_phone_session(
     record: bool = False,
     masked: str = "",
     viewer: str = "",
+    loan: Loan = SAMPLE_LOAN,
 ) -> Session:
     """Runs one spoken session on a Twilio Media Stream; hangs up when the session ends."""
     from pipecat.serializers.twilio import TwilioFrameSerializer
@@ -542,7 +544,7 @@ async def run_phone_session(
             audio_in_sample_rate=PHONE.sample_rate, audio_out_sample_rate=PHONE.sample_rate, auto_hang_up=True
         ),
     )
-    session = Session(lang=lang if lang in VOICES else "hi", recording=bool(record))
+    session = Session(loan, lang=lang if lang in VOICES else "hi", recording=bool(record))
     session.meta.update(channel="phone", borrower=masked, viewer=viewer)
     recorder = Recorder(session, "phone") if record else None
     worker, _ = build_worker(

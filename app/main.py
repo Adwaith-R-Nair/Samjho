@@ -14,9 +14,10 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from app import examples, phone, recording, records
+from app import examples, loans, phone, recording, records
 from app.config import load_settings
 from app.flow import Session
+from app.loan import KFS_REFUSED, LIMIT_REFUSED, LOANS, SAMPLE_LOAN, Loan, kfs_sha256, public
 from app.record import verify_record
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
@@ -62,6 +63,7 @@ def _prune() -> None:
 
 class StartIn(BaseModel):
     lang: str = "hi"
+    loan: str = ""
 
 
 class SayIn(BaseModel):
@@ -101,8 +103,49 @@ _starts: dict[str, list[float]] = {}
 STARTS_PER_MINUTE = 30  # per address; a script starting hundreds pushed out other people's live sessions
 
 
+def _loan_or_404(key: str) -> Loan:
+    if not key:
+        return SAMPLE_LOAN
+    loan = loans.get(key)
+    if loan is None:
+        raise HTTPException(404, "Loan unavailable. Select a sample or check the statement again.")
+    return loan
+
+
+@app.get("/api/loans")
+def available_loans() -> list[dict]:
+    return [public(loan) for loan in LOANS.values()]
+
+
+@app.post("/api/kfs/check")
+async def check_kfs(request: Request, response: Response) -> dict:
+    response.headers["Cache-Control"] = "no-store"
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > 16_384:
+            raise HTTPException(413, "Statement too large.")
+        body.extend(chunk)
+    try:
+        fields = json.loads(body)
+    except (ValueError, RecursionError):
+        fields = {}
+    if not isinstance(fields, dict):
+        fields = {}
+    key = load_settings().judge_token
+    provided = fields.get("k")
+    if key and (not isinstance(provided, str) or not hmac.compare_digest(
+            key.encode(), provided.encode(errors="surrogatepass"))):
+        raise HTTPException(403, "Enter the demo access code to check a statement.")
+    loan, reasons = loans.from_fields(fields)
+    if loan is None:
+        headline = KFS_REFUSED if any(r["kind"] == "kfs" for r in reasons) else LIMIT_REFUSED
+        return {"ok": False, "headline": headline, "reasons": reasons}
+    return {"ok": True, "loan": loans.put(loan), "facts": public(loan), "kfs_sha256": kfs_sha256(loan)}
+
+
 @app.post("/api/text/start")
 def text_start(body: StartIn, request: Request, response: Response) -> dict:
+    loan = _loan_or_404(body.loan)
     _prune()
     now, ip = time.time(), phone.client_ip(request)
     recent = [t for t in _starts.get(ip, []) if now - t < 60]
@@ -111,10 +154,10 @@ def text_start(body: StartIn, request: Request, response: Response) -> dict:
     _starts[ip] = recent + [now]
     for stale in [k for k, ts in _starts.items() if all(now - t >= 60 for t in ts)]:
         del _starts[stale]
-    session = Session(lang=body.lang)
+    session = Session(loan, lang=body.lang)
     session.meta["viewer"] = _viewer(request, response)
     _sessions[session.id] = (time.time(), session)
-    return {"session_id": session.id, "events": session.start()}
+    return {"session_id": session.id, "events": session.start(), "loan": public(loan)}
 
 
 @app.post("/api/text/say")
@@ -224,6 +267,7 @@ async def ws_browser(websocket: WebSocket, lang: str = "hi", record: int = 0) ->
 
 class CallIn(BaseModel):
     phone: str
+    loan: str = ""
     consent: bool = False
     lang: str = "hi"
     k: str = ""
@@ -242,6 +286,7 @@ async def api_call(body: CallIn, request: Request, response: Response) -> dict:
             phone.client_ip(request),
             body.record and load_settings().recording_enabled,
             viewer=_viewer(request, response),
+            loan=_loan_or_404(body.loan),
         )
     except phone.CallRefused as e:
         raise HTTPException(e.status, e.message) from None

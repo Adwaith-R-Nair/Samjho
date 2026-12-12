@@ -17,7 +17,7 @@ from app import lines, records
 from app.answer import answer, fixed_answer, is_repeat_request, warm
 from app.grade import Verdict, assign, grade
 from app.hi_numbers import parse_numbers
-from app.loan import FACTS, SAMPLE_LOAN, TOLERANCE, Loan, truth
+from app.loan import FACTS, SAMPLE_LOAN, TOLERANCE, Loan, kfs_sha256, loan_fields, truth
 from app.numwords import english_words, hindi_words, rupees_hi
 from app.record import Ledger
 
@@ -457,7 +457,12 @@ class Session:
         return self.state == "done"
 
     def start(self) -> list[dict]:
-        self.ledger.append("session_start", loan_id=self.loan.loan_id, lang=self.lang, recording=self.recording)
+        fields = {}
+        if self.loan is not SAMPLE_LOAN:
+            fields = {"loan_source": self.loan.extra.get("source", "seeded"),
+                      "kfs_sha256": kfs_sha256(self.loan), "loan": loan_fields(self.loan)}
+        self.ledger.append("session_start", loan_id=self.loan.loan_id, lang=self.lang,
+                           recording=self.recording, **fields)
         if not self.synthetic:
             warm()
         self._state("consent")

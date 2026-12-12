@@ -55,7 +55,10 @@ function select(row, move = false) {
   }
   if (move) {
     history.replaceState(null,"","#" + row.session_id);
-    if (matchMedia("(max-width:965px)").matches) $("verdict").focus();
+    if (matchMedia("(max-width:965px)").matches) {
+      $("verdict").focus({preventScroll:true});
+      $("detail").scrollIntoView({block:"start"});
+    }
   }
 }
 

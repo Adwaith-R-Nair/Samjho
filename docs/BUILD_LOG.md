@@ -607,3 +607,18 @@ The original verified, a changed copy failed and the original verified again. 1,
 - Checked all nine synthetic outcomes in both scripts. Added access, privacy, filtering, failure and isolation tests. The queue never returns borrower quotes.
 - Chrome at 1440 by 900 and 390 by 844. A typed five-out-of-five refusal opened its matching record. The original and stored copy verified. Editing a disposable copy failed verification. A dropped typed session appeared at the top without moving keyboard focus.
 - 1085 tests passed. Synthetic eval 71/71. No real phone call or provider test in this change.
+
+### 13 Dec 2026 | Second weekly loan and statement check
+
+Added a second sample and a synthetic statement form. A mismatched payout stops before issuing a loan token.
+A supported selection follows the phone or typed session into the sealed first entry. The queue shows a
+statement hash instead of user-entered names. Browser mic and walkthroughs keep the first sample.
+
+In Chrome a Rs 500 discrepancy was refused. After correction, a typed English session went from 4/5 to 5/5
+and ended in refusal. The stage and review page displayed the same statement hash. The original verified,
+the edited copy failed and the original verified again. A Hindi typed session on the second sample also went
+from 4/5 to 5/5 and ended in agreement. Its browser export passed scripts/verify_record.py.
+
+The original sample still matches the saved wording check across both languages and nine scenarios.
+1,139 tests passed. Synthetic eval 71/71. All 60 synthetic development cases held. The phone test used a
+fake dialler. No real call, routing, APR recalculation or document verification.

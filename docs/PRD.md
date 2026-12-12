@@ -98,7 +98,7 @@ At any point: a demand for money opens HOLD_REVIEW, a worry about paying opens A
 aimed at Samjho to stop or for a person ends the call with a callback, and a dropped call is sealed as incomplete.
 ```
 
-The five facts on the synthetic sample loan (`app/loan.py`):
+The five facts on the first synthetic sample loan (`app/loan.py`):
 
 | Fact | Value | What a classic miss looks like |
 |---|---|---|
@@ -107,6 +107,9 @@ The five facts on the synthetic sample loan (`app/loan.py`):
 | Instalment | Rs 1,095 | "hazaar" (Rs 1,000) |
 | Frequency | weekly, 52 instalments | "har mahine" (monthly) |
 | Total repayable | Rs 56,940 | not knowing it at all |
+
+The other sample pays out Rs 29,000 on Rs 30,000 after deductions of Rs 1,000. It has 50 weekly
+payments of Rs 685 and a total of Rs 34,250. A synthetic typed statement can also be checked before use.
 
 ## 5. Functional requirements
 
@@ -141,6 +144,7 @@ Status: **Built** means present in the code and covered by passing tests. **Plan
 | FR-25 | On the phone, 12 s of silence after Samjho speaks (`IDLE_NUDGE_SECS`) brings a gentle prompt for what the step needs, at most 2 in a row (`MAX_NUDGES`) | Built | `app/voice.py` `Brain`, `Session.nudge`, `lines.still_there` |
 | FR-26 | When she asks for English numbers or says the numbers make no sense, every amount is spoken in English inside the Hindi lines and the loan is explained again | Built | `app/flow.py` `_switch_numbers_to_english` |
 | FR-27 | Separate understanding from the decision, show flags and suggested next steps, and verify the stored record. No automatic routing or deadlines. | Built for the demo | `app/records.py`, `/lender` |
+| FR-28 | Choose either sample or check a typed weekly statement for a typed session or phone call. Block inconsistent payouts and unsupported terms before a call. APR is supplied, never recalculated. | Built for synthetic data | `app/loan.py`, `app/loans.py`, `web/loans.js` |
 
 ## 6. Non-functional requirements
 

@@ -24,6 +24,7 @@ from loguru import logger
 
 from app.config import load_settings
 from app.limits import CallLimiter, limits_from_env
+from app.loan import SAMPLE_LOAN, Loan
 from app.recording import has_replays
 
 PHONE_RE = re.compile(r"^\+91[6-9]\d{9}$")
@@ -170,6 +171,7 @@ class Pending:
     call_sid: str = ""
     record: bool = False  # the person answering agreed to be saved as a demo replay
     viewer: str = ""
+    loan: Loan = SAMPLE_LOAN
 
 
 class CallDesk:
@@ -188,7 +190,8 @@ class CallDesk:
         self._sids: dict[str, str] = {}  # watch id -> call sid, so the page that placed a call can end it
 
     async def place(
-        self, number: str, consent: bool, lang: str, k: str, ip: str, record: bool = False, *, viewer: str = ""
+        self, number: str, consent: bool, lang: str, k: str, ip: str, record: bool = False, *,
+        viewer: str = "", loan: Loan = SAMPLE_LOAN,
     ) -> dict:
         s = load_settings()
         if not s.calls_enabled:
@@ -226,7 +229,7 @@ class CallDesk:
         token = secrets.token_urlsafe(24)
         wid = secrets.token_urlsafe(12)
         lang = lang if lang in ("hi", "en") else "hi"
-        pending = Pending(wid, lang, rid, mask(number), self._clock(), record=bool(record), viewer=viewer)
+        pending = Pending(wid, lang, rid, mask(number), self._clock(), record=bool(record), viewer=viewer, loan=loan)
         self._pending[token] = pending
         self.hub.open(wid)
         twiml = build_twiml(stream_url(s.public_base_url), token)
@@ -335,6 +338,7 @@ class CallDesk:
                 record=pending.record,
                 masked=pending.masked,
                 viewer=pending.viewer,
+                loan=pending.loan,
             )
         except Exception as e:
             logger.exception(f"Phone session {mask_sid(call_sid)} failed: {e.__class__.__name__}")

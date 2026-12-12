@@ -2,7 +2,7 @@
 
 Status words: **Done** (committed and tested), **Partly done**, **Planned** (not built). The build history with
 what broke and how it was fixed is in [BUILD_LOG.md](BUILD_LOG.md). Requirement IDs (FR-n) refer to
-[PRD.md](PRD.md). Test suite at the time of writing: 1085 tests, all passing.
+[PRD.md](PRD.md). Test suite at the time of writing: 1139 tests, all passing.
 
 ## Round 2: 27 to 30 Nov 2026
 
@@ -46,8 +46,8 @@ at the end, and green tolerances tightened to about a rounding (borrower simulat
 ## After Round 2
 
 **Shortlisted for the finale (4 Dec 2026).** Samjho was chosen from entries across India for the in-person
-finale on 13 Dec at Scaler's campus in Electronic City, Bengaluru (check-in from 7:30 am, the build closes at
-8 pm). The table marks completed demo work. Pilot integrations remain planned.
+finale on 13 Dec at Scaler's campus in Electronic City, Bengaluru. The table marks completed demo work.
+Pilot integrations remain planned.
 
 ### Finale build (13 Dec)
 | Item | Why |
@@ -55,7 +55,7 @@ finale on 13 Dec at Scaler's campus in Electronic City, Bengaluru (check-in from
 | Built. Review records at `/lender`, filter three case types, verify the stored copy and print a summary | Separates the five understanding checks from the decision |
 | Planned. Assign cases and track deadlines | Today the queue shows a suggested next step. Nobody is contacted. |
 | SMS recap after the call: the three numbers and the grievance officer's contact, in her language | She keeps what she heard; today the recap is only spoken at the end |
-| Load any KFS into the `Loan` shape (`app/loan.py`) from a file or API | Each borrower's own loan instead of the sample |
+| Built. Two weekly samples and a checked synthetic statement form for typed and phone sessions | Document import and lender integration remain planned |
 | One more language through the same engine | Show the engine is not Hindi-only |
 | Browser barge-in with echo cancellation | The phone already allows interruptions; the browser is half duplex today |
 
