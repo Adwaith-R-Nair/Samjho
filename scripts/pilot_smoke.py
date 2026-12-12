@@ -42,6 +42,24 @@ def check(mode: str, result: dict, key: str) -> bool:
             and verify(final[0]["receipt"], key, record))
 
 
+def diagnostics(result: dict, key: str) -> dict:
+    """Report the synthetic path without provider errors, personal words, audio or keys."""
+    events = result["events"]
+    end = next((e for e in events if e["type"] == "record"), None)
+    report = {
+        "clean_close": result["closed"] == "clean",
+        "heard_turns": sum(e["type"] == "heard" for e in events),
+        "states": [e["state"] for e in events if e["type"] == "state"],
+        "grades": [(e["fact"], e["status"]) for e in events if e["type"] == "fact"],
+        "sealed": end is not None,
+    }
+    if end is not None:
+        record = end["record"]
+        report.update(decision=record["consent"], first=record["right_first_answer"],
+                      final=record["right_after_samjho"], verified=verify(end.get("receipt"), key, record))
+    return report
+
+
 async def run(mode: str) -> bool:
     api_key = load_settings().sarvam_api_key
     if not api_key:
@@ -68,6 +86,8 @@ async def run(mode: str) -> bool:
             result = await asyncio.wait_for(converse(port, prompts, pcm, lang=language,
                                                     guide=mode == "guide", lab=mode == "lab"), timeout=280)
         print("Returned audio seconds", round(len(result["bot_audio"]) / 32000, 2))
+        if mode == "malayalam":
+            print("Synthetic path", diagnostics(result, key))
         return check(mode, result, key)
     finally:
         process.terminate()

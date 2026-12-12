@@ -95,9 +95,11 @@ process or expiring an idle text session can leave no finished record.
 - **Choice.** The private question follows an alone check. A skipped check can leave a callback.
   Recognised extra-money demands and affordability concerns create independent flags. The final
   question accepts a standalone request for a recap of the active loan. It reads the terms and asks
-  again. Hindi and English also have a closing recap on ordinary final decisions. A recognised
+  again. Hindi and English also have a closing recap on ordinary final decisions. A privacy skip disables this recap. A recognised
   refusal, delay, question, listening cue, coached or reluctant reply has its own handling.
-  The positive path checks for a personal choice. Unfamiliar wording can still be misclassified.
+  A positive record requires a personal choice, a completed private check with no demand
+  and no recognised unresolved charge question. Repeating a sensitive prompt requires a new
+  privacy confirmation. Unfamiliar wording can still be misclassified.
 - **Malayalam beta.** `app/malayalam.py` and `app/ml_numbers.py` use a narrower vocabulary,
   one fact at a time, the same numerical judge and a separate decision policy. Only the two sample
   loans are supported. Unresolved facts, privacy problems, coaching, a report or an unknown question
@@ -133,7 +135,7 @@ Browser voice and phone require configured services and are not interchangeable 
 2. **Receipt.** At completion `app/receipts.py` can sign a compact summary using Ed25519.
    It binds the mode, language, decision, both scores and loan figures to the full record seal.
    It omits the transcript, identity and review details. A verified yes may still have unresolved
-   questions or a hold. A signature establishes what the issuer signed under a trusted key.
+   questions or non-grievance follow-up. A signature establishes what the issuer signed under a trusted key.
    It cannot establish identity, transcription accuracy, an unpressured choice or legal consent.
 3. **Trust.** The server generates a temporary key per process unless configured. Retain the
    public key independently to verify after rotation. A bad configuration can disable signing.

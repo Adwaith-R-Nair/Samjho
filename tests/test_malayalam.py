@@ -401,3 +401,43 @@ def test_voice_and_replay_events_are_masked_and_still_verify(start):
         assert report not in str(events)
         assert [e["text"] for e in events if e["type"] == "heard"][-1] == "[private]"
         assert verify_record(events[-1]["record"])
+
+
+@pytest.mark.parametrize("words,value", [
+    ("1000ത്തി. 95 രൂപ.", 1095), ("1,000ത്തി 95", 1095), ("൧൦൦൦ത്തി ൯൫ രൂപ", 1095),
+    ("1000ത്തി. 590 രൂപ", 1590), ("48000ത്തി 410 രൂപ", 48410),
+    ("1000ത്തി 45", 1045), ("1000.95", None), ("1000. 95 രൂപ", None),
+    ("1000 95 രൂപ", None), ("1000ത്തി. 95 അല്ല", None), ("1000ത്തി 95 അല്ലെങ്കിൽ 90", None),
+    ("1000ത്തി 0.95", None), ("1000ത്തി 1095", None), ("1100ത്തി. 95", None),
+])
+def test_mixed_thousands_require_malayalam_linker_and_a_whole_remainder(words, value):
+    assert parse_fact(words, "instalment") == value
+
+
+@pytest.mark.parametrize("instalment", ["1095 രൂപ.", "1000ത്തി. 95 രൂപ."])
+def test_punctuation_and_word_spacing_keep_the_correction_and_refusal(instalment):
+    from app.receipts import public_key, verify
+
+    steps = ["അതെ.", "അടുത്തത്.", "കയ്യിൽ. 50000 രൂപ കിട്ടും.", "48410 രൂപ.",
+             "ആയിരത്തി അഞ്ഞൂറ്റി തൊണ്ണൂറ് രൂപ", instalment, "ആഴ്ച തോറും.", "56940 രൂപ."]
+    s = run(*steps, *example_steps()[8:-1])
+    end = next(e for e in s.hear(example_steps()[-1]) if e["type"] == "record")
+    record = end["record"]
+    assert record["right_first_answer"] == 4 and record["right_after_samjho"] == 5
+    assert record["facts"]["cash_in_hand"]["explained_again"] == 1
+    assert record["consent"] == "declined" and not flags(s)
+    assert verify_record(record) and verify(end["receipt"], public_key(), record)
+
+
+@pytest.mark.parametrize("fact,words,value", [
+    ("frequency", "ആഴ്ച തോറും.", "weekly"),
+    ("frequency", "രണ്ട് ആഴ്ച തോറും.", None),
+    ("frequency", "ആഴ്ച തോറും അല്ല", None),
+    ("frequency", "ആഴ്ച തോറും അല്ലെങ്കിൽ മാസംതോറും", None),
+    ("cash_in_hand", "കയ്യിൽ. 50000 രൂപ കിട്ടും.", 50000),
+    ("cash_in_hand", "കയ്യിൽ. 48410 അല്ല", None),
+    ("cash_in_hand", "കയ്യിൽ. 48410. 50000 രൂപ", None),
+    ("cash_in_hand", "കയ്യിൽ. 48410.75 രൂപ", None),
+])
+def test_speech_boundaries_preserve_a_whole_answer(fact, words, value):
+    assert parse_fact(words, fact) == value

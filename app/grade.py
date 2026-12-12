@@ -16,8 +16,10 @@ from typing import cast
 
 from app.hi_numbers import (
     ParsedNumber,
+    allow_frequency_fallback,
     leading_multiplier,
     parse_digit_run,
+    parse_duration,
     parse_frequency,
     parse_numbers,
 )
@@ -221,6 +223,13 @@ _NEGATED_AFTER = re.compile(
     r"(?!\s+(?:bhar|भर|de\b|दे|chuka|चुका|pa\b|पा|milenge\s+kya|मिलेंगे\s+क्या))",
     re.IGNORECASE,
 )
+# Only remove the denied number. A later correction can still supply an answer.
+_NEGATED_BEFORE = re.compile(
+    r"(?:\b(?:not|never)|\b(?:is|was|will|wo|do|does|did|would|should|can)n['’]?t|\bcannot)"
+    r"\s+(?:(?:be|receive|get|take|pay|repay|deduct|cut|think|it['’]s|it is|exactly|around|even)\s+){0,3}"
+    r"(?:(?:rs\.?|rupees|₹)\s*)?$",
+    re.IGNORECASE,
+)
 # Repeating what Samjho said before saying what she thinks: "aapne bola 48,410 milenge, lekin mere hisaab se pura 50,000".
 _ECHO_BEFORE = re.compile(r"(?:aapne|आपने|aap ne)\s+(?:bola|kaha|बोला|कहा)|you said|you told me|aap bol rahe|आप बोल रहे", re.IGNORECASE)
 # Two different amounts for one fact with no correction ("56940... ya shayad 59640, yaad nahi") are not an answer.
@@ -324,6 +333,22 @@ def _bare_scale(raw: str) -> bool:
     return len(raw.split()) == 1 and leading_multiplier(raw) is not None
 
 
+def _term_conflict(text: str, loan: Loan) -> bool:
+    """Check an explicit duration alongside the weekly answer. Months and years are approximate."""
+    if not re.search(r"\b(?:for|tak)\b|तक", text, re.IGNORECASE):
+        return False
+    duration = parse_duration(text)
+    if not duration:
+        return False
+    count, unit = duration
+    if unit == "week":
+        return count != loan.instalments
+    if unit in ("month", "year"):
+        weeks = count * (52 / 12 if unit == "month" else 52)
+        return abs(weeks - loan.instalments) > 4
+    return False
+
+
 def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Evidence]:
     """Map her words to facts. `target` is the fact Samjho just asked about, if any."""
     found: dict[str, Evidence] = {}
@@ -346,6 +371,7 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
     numbers = [n for n in numbers if not _OUT_OF_AFTER.match(text[n.end :])]
     numbers = [n for n in numbers if not (n.value == loan.sanctioned and _LOAN_BEFORE.search(text[: n.start]))]
     numbers = [n for n in numbers if not _NEGATED_AFTER.match(text[n.end :])]
+    numbers = [n for n in numbers if not _NEGATED_BEFORE.search(text[max(0, n.start - 64) : n.start])]
     numbers = [n for n in numbers if not _ECHO_BEFORE.search(text[max(0, n.start - 40) : n.start])]
     ends: dict[str, int] = {}
     conflicts: set[str] = set()
@@ -360,9 +386,11 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
                 cue = answer_target
             else:
                 cue, guessed = _closest_by_size(loan, n.value), True
-        elif answer_target and cue != answer_target and _gap(loan, answer_target, n.value) < _gap(loan, cue, n.value):
-            # Asked for the total, she says "56,000 kisht": one number, closer to what was asked than to
-            # the fact her loose word points at. It answers the question.
+        elif (answer_target == "total" and cue == "instalment"
+              and re.fullmatch(r"\s*(?:kisht|kist|किस्त|किश्त)[\s.।]*", text[n.end:], re.IGNORECASE)
+              and not text[:n.start].strip() and _gap(loan, "total", n.value) < _gap(loan, cue, n.value)):
+            # Preserve the known shorthand "56,000 kisht" for all payments together.
+            # An explicit different role like "I repay 48410" otherwise takes priority over proximity.
             cue = answer_target
         if cue is None:
             continue
@@ -438,13 +466,17 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
             freq = "weekly"  # "every Monday", "1095/week"
         elif _PER_MONTH.search(text):
             freq = "monthly"
-    if freq is None and target == "frequency":
-        # Asked "if you pay this Monday, when is the next one due?", the natural answer is a day, not a schedule.
-        if _NEXT_WEEK.search(text):
-            freq = "weekly"
-        elif _NEXT_MONTH.search(text):
-            freq = "monthly"
-    if freq:
+        elif target == "frequency":
+            # Only a whole day count can answer the recheck. "17 days" is not "7 days".
+            if any(m.start() == 0 or not text[m.start() - 1].isalnum() for m in _NEXT_WEEK.finditer(text)):
+                freq = "weekly"
+            elif _NEXT_MONTH.search(text):
+                freq = "monthly"
+        if freq and not allow_frequency_fallback(text):
+            freq = None
+    if freq == "weekly" and _term_conflict(text, loan):
+        found["frequency"] = Evidence("frequency", "weekly with a different duration", text)
+    elif freq:
         found["frequency"] = Evidence("frequency", freq, _freq_quote(text, freq))
     return found
 

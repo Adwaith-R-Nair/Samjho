@@ -13,18 +13,14 @@ def L(hi: str, en: str) -> dict:
 
 
 def intro(recording: bool = False) -> dict:
-    if recording:
-        privacy_hi = "यह बातचीत आपकी इजाज़त से डेमो के लिए रिकॉर्ड हो रही है; आप कभी भी रुकवा सकती हैं।"
-        privacy_en = "With your permission, this conversation is being recorded for a demo; you can stop it at any time."
-    else:
-        # Not "this conversation is private": the audio goes to speech services and the lender (field review, 30 Nov).
-        privacy_hi = "यह बातचीत सिर्फ़ इस लोन की जाँच के लिए है और लेंडर के पास रहेगी। ना कहने से आपका कोई नुकसान नहीं होगा, और आप कभी भी 'बंद कीजिए' बोल सकती हैं।"
-        privacy_en = "This conversation is only to check this loan, and the lender keeps it. Saying no costs you nothing, and you can say 'stop' at any time."
+    notice_hi = "आपकी इजाज़त से यह बातचीत डेमो के लिए रिकॉर्ड हो रही है। " if recording else ""
+    notice_en = "With your permission, this conversation is being recorded for a demo. " if recording else ""
     return L(
-        "नमस्ते, मैं समझो हूँ। मैं आपके लोन की बातें आसान भाषा में समझाऊँगी, फिर आपसे आपके शब्दों में सुनूँगी कि आपने क्या समझा। "
-        f"{privacy_hi} क्या शुरू करें? हाँ या ना बोलिए।",
-        "Hello, I am Samjho. I will explain your loan simply, then hear in your own words what you understood. "
-        f"{privacy_en} Shall we start? Say yes or no.",
+        f"नमस्ते, मैं समझो हूँ। {notice_hi}यह लोन सिर्फ़ एक उदाहरण है। मैं समझाऊँगी, फिर आप अपने शब्दों में बताइए। "
+        "आपके जवाब डेमो में दिख सकते हैं। निजी जानकारी मत बताइए। आप मना कर सकती हैं या कभी भी 'बंद कीजिए' बोल सकती हैं। क्या शुरू करें? हाँ या ना बोलिए।",
+        f"Hello, I am Samjho. {notice_en}I will explain a sample loan, then listen to you describe it in your own words. "
+        "Your replies may appear in the demo. Leave out personal details. You can say no or stop at any time. "
+        "Shall we start? Say yes or no.",
     )
 
 
@@ -52,7 +48,7 @@ def explain(loan: Loan) -> list[dict]:
 
 
 def faq(loan: Loan) -> list[tuple[str, dict]]:
-    """Keyword patterns and fixed answers. Unknown questions are passed to the lender, never guessed."""
+    """Keyword patterns and fixed answers. Flag missing terms without promising a reply."""
     return [
         (
             r"bi+ma|bee?ma|insurance|बीमा",
@@ -63,8 +59,9 @@ def faq(loan: Loan) -> list[tuple[str, dict]]:
             )
             if loan.insurance_cover
             else L(
-                f"बीमे का खर्च {rupees_hi(loan.insurance)} है, जो लोन से पहले कटता है। यह किस चीज़ को कवर करता है, यह लेंडर बताएगा; मैंने आपका सवाल नोट कर लिया है।",
-                f"The insurance costs {rupees_en(loan.insurance)}, cut before you get the loan. What it covers, the lender will tell you; I have noted your question.",
+                f"बीमे के {rupees_hi(loan.insurance)} पहले कटते हैं। इस उदाहरण में सिर्फ़ खर्च लिखा है। लेंडर से पूछिए कि बीमा क्या कवर करता है।",
+                f"The insurance costs {rupees_en(loan.insurance)}, taken off at the start. "
+                "This example only gives the cost. Ask the lender what it covers.",
             ),
         ),
         (
@@ -125,10 +122,9 @@ def weekly_not_monthly(loan: Loan) -> dict:
 
 def where_to_pay() -> dict:
     return L(
-        "किस्त कहाँ और किसे जमा करनी है, यह लेंडर आपको लिखकर बताएगा; मैंने आपका सवाल लिख लिया है। हर बार रसीद ज़रूर लीजिए, "
-        "और किसी को भी बिना रसीद पैसे मत दीजिए।",
-        "Where and to whom you pay, the lender will tell you in writing; I have noted your question. Always take a receipt, "
-        "and never give anyone money without one.",
+        "इस उदाहरण में भुगतान की जगह नहीं लिखी है। लेंडर से लिखकर लीजिए कि किस्त कहाँ और किसे देनी है। हर बार रसीद ज़रूर लीजिए।",
+        "This example has no payment instructions. Ask the lender for written details of where and whom to pay. "
+        "Always take a receipt.",
     )
 
 
@@ -159,8 +155,8 @@ def private_explain() -> dict:
 
 def noted_for_lender() -> dict:
     return L(
-        "इसका पक्का जवाब लेंडर देगा, मैंने आपका सवाल लिख लिया है।",
-        "The lender will give you an exact answer to this; I have noted your question.",
+        "मैंने आपका सवाल डेमो में लिख लिया है। यह लेंडर को नहीं भेजा गया है। जवाब के लिए उनसे सीधे पूछिए।",
+        "I have noted your question in the demo. It has not been sent to a lender. Please ask the lender directly.",
     )
 
 
@@ -321,8 +317,8 @@ def threat_is_wrong() -> dict:
 
 def unclear(fact_label_hi: str, fact_label_en: str) -> dict:
     return L(
-        f"कोई बात नहीं। {fact_label_hi} वाली बात लेंडर का एक व्यक्ति आपको फ़ोन पर फिर से समझाएगा।",
-        f"No problem. Someone from the lender will call you to explain the {fact_label_en} again.",
+        f"कोई बात नहीं। {fact_label_hi} वाली बात फिर से समझाने की ज़रूरत है। मैंने इसे डेमो में लिख लिया है।",
+        f"That's all right. I have noted in the demo that the {fact_label_en} needs another explanation.",
     )
 
 
@@ -350,37 +346,41 @@ def alone_check() -> dict:
     )
 
 
+def private_finish() -> dict:
+    """Do not announce sensitive details, request agreement or offer a read-back on a shared phone."""
+    return L(
+        "अभी सहमति दर्ज नहीं होगी। मना करने के लिए 'नहीं' या समय लेने के लिए 'बाद में' बोलिए।",
+        "No agreement will be recorded here. Say no to decline, or later to take more time.",
+    )
+
+
 def private_later() -> dict:
     return L(
-        "कोई बात नहीं। यह सवाल मैं अभी नहीं पूछूँगी। लेंडर का एक व्यक्ति आपसे अकेले में, आपके समय पर, फ़ोन करके पूछेगा।",
-        "That is all right. I will not ask it now. A person from the lender will call and ask you when you are on your own.",
+        "कोई बात नहीं। मैं यह सवाल अभी नहीं पूछूँगी। आप चाहें तो 'बंद कीजिए' बोल सकती हैं।",
+        "That is all right. I will not ask it now. You can say 'stop' if you like.",
     )
 
 
 def report_heard() -> dict:
-    """She mentions a demand for money before the private question ('officer ne 500 rupaye liye'): act on it now."""
+    """A review flag in the demo does not file a complaint with a lender."""
     return L(
-        "रुकिए, आपने जो बताया वह बहुत ज़रूरी है। यह सीधे लेंडर के शिकायत अधिकारी के पास जाएगा, फील्ड अफ़सर के पास नहीं। "
-        "किसी को भी आपसे अलग से पैसे माँगने का हक़ नहीं है।",
-        "One moment, what you said is very important. It goes straight to the lender's grievance officer, not the field "
-        "officer. Nobody has the right to ask you for extra money.",
+        "बताने के लिए शुक्रिया। इस डेमो से शिकायत नहीं भेजी जा सकती। जब आपको सुरक्षित लगे, लेंडर के शिकायत अधिकारी से सीधे बात कीजिए।",
+        "Thank you for telling me. This demo cannot send a complaint. "
+        "When it is safe, speak directly to the lender's grievance officer.",
     )
 
 
 def private_check() -> dict:
     return L(
-        "अब एक ज़रूरी और निजी सवाल। आपका जवाब फील्ड अफ़सर को नहीं जाएगा। क्या किसी ने आपसे इस लोन के लिए अलग से पैसे माँगे, "
+        "अब एक निजी सवाल। कोई नाम मत बताइए। क्या किसी ने आपसे इस लोन के लिए अलग से पैसे माँगे, "
         "या कुछ और वादा किया? हाँ या ना बोलिए।",
-        "Now an important, private question. Your answer will not go to the field officer. Did anyone ask you for "
-        "extra money for this loan, or promise you something different? Say yes or no.",
+        "Please leave out names. Did anyone ask you for extra money for this loan, "
+        "or promise you something different? Say yes or no.",
     )
 
 
 def private_yes() -> dict:
-    return L(
-        "बताने के लिए शुक्रिया। यह बात सीधे लेंडर के शिकायत अधिकारी के पास जाएगी, फील्ड अफ़सर के पास नहीं। लोन आगे बढ़ने से पहले वे आपको खुद फ़ोन करेंगे।",
-        "Thank you for telling me. This goes straight to the lender's grievance officer, not the field officer. They will call you before the loan goes ahead.",
-    )
+    return report_heard()
 
 
 def private_no() -> dict:
@@ -402,52 +402,51 @@ def consent_again() -> dict:
 
 
 def sealed(questions_for_lender: bool = False) -> dict:
-    """Only promise that questions reach the lender when she left some."""
+    """The demo records replies and a choice. Questions stay in the record."""
     if questions_for_lender:
         return L(
-            "शुक्रिया। आपकी समझ और आपकी सहमति का रिकॉर्ड बन गया है। आपके सवाल लेंडर तक पहुँचेंगे। नमस्ते।",
-            "Thank you. A record of what you understood and your consent has been sealed. Your questions will reach the lender. Goodbye.",
+            "शुक्रिया। डेमो में आपके जवाब और फ़ैसला दर्ज हो गए हैं। आपके सवाल लेंडर को नहीं भेजे गए हैं। उनसे सीधे पूछिए। नमस्ते।",
+            "Thank you. Your replies and decision are sealed in the demo. Your questions were not sent to a lender. "
+            "Please ask the lender directly. Goodbye.",
         )
     return L(
-        "शुक्रिया। आपकी समझ और आपकी सहमति का रिकॉर्ड बन गया है। नमस्ते।",
-        "Thank you. A record of what you understood and your consent has been sealed. Goodbye.",
+        "शुक्रिया। डेमो में आपके जवाब और फ़ैसला दर्ज हो गए हैं। नमस्ते।",
+        "Thank you. Your replies and decision are sealed in the demo. Goodbye.",
     )
 
 
 def declined() -> dict:
     return L(
-        "ठीक है। आपने अभी सहमति नहीं दी, यह भी रिकॉर्ड हो गया है। लेंडर आपसे बात करेगा। नमस्ते।",
-        "All right. You have not agreed for now, and that is recorded too. The lender will talk to you. Goodbye.",
+        "ठीक है। आपने लोन के लिए मना किया है। मैंने आपका फ़ैसला डेमो में दर्ज कर लिया है। नमस्ते।",
+        "All right. I have recorded your decision to decline the sample loan. Goodbye.",
     )
 
 
 def not_started() -> dict:
-    return L("ठीक है, जब आप तैयार हों तब बात करेंगे। नमस्ते।", "All right, we can talk when you are ready. Goodbye.")
+    return L("ठीक है, यहीं रुकते हैं। नमस्ते।", "All right, we can stop here. Goodbye.")
 
 
 # ---- consent that fails closed: anything short of a free, clear yes is never sealed -----------------------
 def deferred() -> dict:
     """'Haan theek hai, lekin pati se poochna padega' or 'let me think': the right answer, recorded as such."""
     return L(
-        "बिल्कुल, सोचने का समय लेना ठीक है। अभी कोई सहमति दर्ज नहीं हुई। आप घर पर बात कर लीजिए; लेंडर का एक व्यक्ति आपको फिर फ़ोन करेगा। नमस्ते।",
-        "Of course, taking time to think is right. No consent has been recorded. Talk it over at home; a person from the lender will call you again. Goodbye.",
+        "ज़रूर, सोचने के लिए समय लीजिए। कोई सहमति दर्ज नहीं हुई है। नमस्ते।",
+        "Of course. Take your time to think. No consent has been recorded. Goodbye.",
     )
 
 
 def free_to_say_no() -> dict:
     """Said once when a yes sounds tired, forced or conditional ('chalo chhodo, sahmat hoon', 'majboori hai, haan')."""
     return L(
-        "एक बात साफ़ कर लूँ। ना कहना भी बिल्कुल ठीक है, इससे आपका कोई नुकसान नहीं होगा। अगर आप सच में यह लोन चाहती हैं, "
-        "तो बोलिए: हाँ, मैं समझ गई और सहमत हूँ। नहीं तो ना बोलिए, या बोलिए कि अभी सोचना है।",
-        "Let me be clear about one thing. Saying no is completely fine, and it costs you nothing. If you really want this loan, "
-        "say: yes, I understand and I agree. If not, say no, or say you want to think first.",
+        "ना कहना भी बिल्कुल ठीक है। आप सोचने के लिए समय भी माँग सकती हैं। क्या आप इन शर्तों पर यह लोन लेना चाहती हैं?",
+        "Saying no is completely fine. You can also ask for time to think. Do you want this loan on these terms?",
     )
 
 
 def not_sure_yet() -> dict:
     return L(
-        "ठीक है। लगता है अभी आप पूरी तरह राज़ी नहीं हैं, इसलिए मैं सहमति दर्ज नहीं कर रही। लेंडर का एक व्यक्ति आपसे बात करेगा। नमस्ते।",
-        "All right. It sounds like you are not fully sure yet, so I am not recording consent. A person from the lender will talk to you. Goodbye.",
+        "अभी फ़ैसला करना ज़रूरी नहीं है। कोई सहमति दर्ज नहीं हुई है। नमस्ते।",
+        "You do not have to decide now. No consent has been recorded. Goodbye.",
     )
 
 
@@ -463,23 +462,24 @@ def own_words_consent() -> dict:
 
 def coached_exit() -> dict:
     return L(
-        "ठीक है। लगता है कोई और आपको जवाब बता रहा है, इसलिए मैं अभी सहमति दर्ज नहीं कर रही। लेंडर का एक व्यक्ति आपसे अकेले में बात करेगा। नमस्ते।",
-        "All right. It sounds like someone else is telling you what to say, so I am not recording consent now. "
-        "A person from the lender will talk to you on your own. Goodbye.",
+        "ठीक है। फ़ैसला आपका है। मैं यहीं रुकती हूँ। कोई सहमति दर्ज नहीं हुई है। नमस्ते।",
+        "The choice is yours. I will stop here. No consent has been recorded. Goodbye.",
     )
 
 
 def unclear_exit() -> dict:
     """After the same question three times with no usable answer: stop kindly instead of asking forever."""
     return L(
-        "माफ़ कीजिए, आज हमारी बात ठीक से नहीं हो पा रही। मैं यहीं रोकती हूँ; लेंडर का एक व्यक्ति आपको फिर फ़ोन करेगा। अभी कोई सहमति दर्ज नहीं हुई है। नमस्ते।",
-        "Sorry, we cannot hear each other well today. I will stop here; a person from the lender will call you again. "
-        "No consent has been recorded. Goodbye.",
+        "माफ़ कीजिए, मैं ठीक से समझ नहीं पाई। मैं यहीं रुकती हूँ। कोई सहमति दर्ज नहीं हुई है। नमस्ते।",
+        "Sorry, I could not understand. I will stop here. No consent has been recorded. Goodbye.",
     )
 
 
 def call_later() -> dict:
-    return L("ठीक है, कोई बात नहीं। हम आपको किसी और समय फ़ोन करेंगे। नमस्ते।", "All right, no problem. We will call you at another time. Goodbye.")
+    return L(
+        "ठीक है, अभी यहीं रुकते हैं। इस डेमो में दोबारा कॉल तय नहीं होती। नमस्ते।",
+        "All right, we can stop here. This demo does not schedule a return call. Goodbye.",
+    )
 
 
 _HALF_RULE = (
@@ -491,19 +491,15 @@ _HALF_RULE = (
 def affordability_heard() -> dict:
     """'Itna har hafte nahi bhar paungi', '1095 mushkil se bhar paungi': a worry about paying, never a wrong answer."""
     return L(
-        "यह बहुत ज़रूरी बात है, बताने के लिए शुक्रिया। मैंने लेंडर के लिए लिख लिया है: वे आपकी कमाई और बाकी किस्तें देखकर आपसे बात करेंगे। "
-        + _HALF_RULE[0],
-        "That is very important, thank you for telling me. I have noted it for the lender: they will look at your income "
-        "and other instalments and talk to you. " + _HALF_RULE[1],
+        "बताने के लिए शुक्रिया। आपकी चिंता मैंने डेमो में लिख ली है। " + _HALF_RULE[0],
+        "Thank you for telling me. I have noted your concern in the demo. " + _HALF_RULE[1],
     )
 
 
 def affordability_hold() -> dict:
     return L(
-        "आपने कहा कि किस्त भरना मुश्किल होगा। यह बहुत ज़रूरी है, इसलिए मैं अभी सहमति दर्ज नहीं कर रही। "
-        "लेंडर का एक व्यक्ति आपकी कमाई देखकर आपसे बात करेगा। " + _HALF_RULE[0] + " नमस्ते।",
-        "You said paying the instalment would be hard. That matters, so I am not recording consent now. "
-        "A person from the lender will look at your income and talk to you. " + _HALF_RULE[1] + " Goodbye.",
+        "आपने कहा कि किस्त भरना मुश्किल होगा। मैंने सहमति दर्ज नहीं की है। " + _HALF_RULE[0] + " नमस्ते।",
+        "You said paying the instalment would be hard. No consent has been recorded. " + _HALF_RULE[1] + " Goodbye.",
     )
 
 
@@ -512,43 +508,45 @@ def didnt_catch() -> dict:
 
 
 def still_there(state: str) -> dict:
-    """Said after a long silence on the phone: a quiet "next" can be too soft to hear (English self-test, 30 Nov)."""
-    if state in ("consent",):
-        return L("क्या आप मुझे सुन पा रही हैं? शुरू करें? हाँ या ना बोलिए।", "Can you hear me? Shall we start? Say yes or no.")
+    """Repeat the task. A yes to a presence check could be mistaken for a loan decision."""
+    if state == "consent":
+        return L("क्या लोन का उदाहरण शुरू करें? हाँ या ना बोलिए।", "Shall we start the sample loan? Say yes or no.")
     if state == "explain":
+        return ask_more()
+    if state == "teachback":
+        return teachback_again()
+    if state == "alone":
+        return alone_check()
+    if state == "private":
+        # Someone may have joined since she confirmed she was alone.
         return L(
-            "क्या आप सुन रही हैं? कोई सवाल हो तो पूछिए, नहीं तो थोड़ा ज़ोर से 'आगे' बोलिए।",
-            "Are you there? Ask a question, or say 'next' a little louder to go on.",
+            "अकेली हों तभी पिछले सवाल का जवाब दीजिए। आप 'बंद कीजिए' भी बोल सकती हैं।",
+            "Only answer the last question if you are still alone. You can also say 'stop'.",
         )
-    if state in ("teachback", "check"):
-        return L(
-            "कोई जल्दी नहीं। अपने शब्दों में बताइए, थोड़ा ज़ोर से बोलिए।",
-            "No hurry. Tell me in your own words, a little louder please.",
-        )
-    if state in ("private", "alone"):
-        return L("क्या आप सुन रही हैं? हाँ या ना बोलिए।", "Are you there? Please say yes or no.")
+    if state == "final_consent":
+        return consent()
     return L(
-        "क्या आप सुन रही हैं? लोन चाहिए तो बोलिए: हाँ, मैं समझ गई और सहमत हूँ। नहीं तो ना बोलिए।",
-        "Are you there? If you want the loan, say: yes, I understand and I agree. If not, say no.",
+        "कोई जल्दी नहीं। पिछले सवाल का जवाब अपने शब्दों में दीजिए।",
+        "Take your time. Please answer the last question in your own words.",
     )
 
 
 def stopped_for_callback() -> dict:
     return L(
-        "माफ़ कीजिए, आपका समय लेने के लिए। मैं यहीं रोक रही हूँ। लेंडर का एक व्यक्ति आपको फ़ोन करके सब समझाएगा और आपके सवालों का जवाब देगा। नमस्ते।",
-        "Sorry for taking your time. I will stop here. A person from the lender will call you, explain everything and answer your questions. Goodbye.",
+        "ठीक है, मैं यहीं रुकती हूँ। नमस्ते।",
+        "All right, I will stop here. Goodbye.",
     )
 
 
 def better_loan(loan: Loan) -> dict:
-    """"इससे ज़्यादा अच्छा कोई loan होगा क्या?" (Hindi retest and friend 1): compare, and no costs nothing."""
+    """Suggest comparing the terms without making a recommendation."""
     return L(
         f"यह फ़ैसला आपका है। दूसरे लेंडर से भी उनका लिखा हुआ KFS माँगिए और कुल लौटाने वाली रकम मिलाइए। "
         f"इस लोन में {rupees_hi(loan.sanctioned)} पर कुल {rupees_hi(loan.total_repayable)} लौटाने हैं। "
-        f"अभी ना कहने में आपका कोई नुकसान नहीं है।",
+        "आप मना कर सकती हैं या सोचने के लिए समय माँग सकती हैं।",
         f"That is your choice. Ask any other lender for their written KFS and compare the total you repay. "
         f"On this loan you repay {rupees_en(loan.total_repayable)} for {rupees_en(loan.sanctioned)}. "
-        f"Saying no now costs you nothing.",
+        "You can say no or ask for time.",
     )
 
 
@@ -557,11 +555,11 @@ def longer_plan(loan: Loan) -> dict:
     # RBI's 2022 microfinance rules: the repayment schedule should suit the borrower, and there is no prepayment penalty.
     # "The lender decides" was wrong (field review, 30 Nov).
     return L(
-        f"आप लेंडर से अपनी कमाई के हिसाब से किस्त या समय बदलने को कह सकती हैं, यह आपका हक़ है; मैंने आपकी यह बात लेंडर के लिए "
-        f"लिख ली है। एक बात ध्यान रखिए: ज़्यादा हफ्तों में किस्त छोटी होगी, पर कुल ब्याज ज़्यादा लगेगा। अभी के लोन में "
+        f"आप लेंडर से अपनी कमाई के हिसाब से किस्त या समय बदलने को कह सकती हैं। "
+        f"एक बात ध्यान रखिए: ज़्यादा हफ्तों में किस्त छोटी होगी, पर कुल ब्याज ज़्यादा लगेगा। अभी के लोन में "
         f"{hindi_words(loan.instalments)} हफ्ते हैं। और समय से पहले पूरा लोन चुकाने पर कोई जुर्माना नहीं है।",
-        f"You can ask the lender for an instalment or a length that suits your income; that is your right, and I have noted "
-        f"it for the lender. Remember: more weeks means a smaller instalment but more interest in total. This loan runs "
+        f"You can ask the lender for a repayment plan that suits your income. "
+        f"Usually, more weeks means a smaller instalment but more interest in total. This loan runs "
         f"{loan.instalments} weeks. And there is no penalty for paying it off early.",
     )
 
@@ -629,6 +627,6 @@ def numbers_in_english_ok() -> dict:
 def ask_to_start_again() -> dict:
     """Before anything has started, a confused reply gets the question again, plainly."""
     return L(
-        "माफ़ कीजिए, शायद आवाज़ साफ़ नहीं आई। मैं समझो हूँ, आपका लोन समझाने के लिए फ़ोन किया है। क्या शुरू करें? हाँ या ना बोलिए।",
-        "Sorry, the line may not have been clear. I am Samjho, calling to explain your loan. Shall we start? Say yes or no.",
+        "माफ़ कीजिए, शायद आवाज़ साफ़ नहीं आई। मैं समझो हूँ। यह लोन सिर्फ़ एक उदाहरण है। क्या शुरू करें? हाँ या ना बोलिए।",
+        "Sorry, the line may not have been clear. I am Samjho, here to explain a sample loan. Shall we start? Say yes or no.",
     )

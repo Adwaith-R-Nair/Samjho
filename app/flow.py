@@ -14,7 +14,14 @@ import threading
 import uuid
 
 from app import guide, lines, receipts, records
-from app.answer import answer, fixed_answer, is_repeat_request, warm
+from app.answer import (
+    answer,
+    fixed_answer,
+    is_repeat_request,
+    missing_charge,
+    unpriced_question,
+    warm,
+)
 from app.grade import Verdict, assign, grade
 from app.hi_numbers import parse_numbers
 from app.loan import FACTS, SAMPLE_LOAN, TOLERANCE, Loan, kfs_sha256, loan_fields, truth
@@ -103,6 +110,13 @@ _ENGLISH_ASK = re.compile(
 # Only a request aimed at Samjho stops the call. The first version ended calls on "बेटा परेशान मत करो, मम्मी फ़ोन पर
 # बात कर रही है" (said to her son), "Don't hang up, I'm getting my glasses", "मुझे किसी और से बात नहीं करनी, आप ही
 # बताइए" and "...ab phone rakhti hoon" after a clear yes (simulator and code audit, 30 Nov).
+_WRONG_RECIPIENT = re.compile(
+    r"\bwrong (?:number|person)\b|\bgalat (?:number|no)\b|गलत (?:नंबर|नम्बर)|"
+    r"\bi(?: am|['’]m) (?:his|her|their) (?:brother|sister|son|daughter|husband|wife|relative|friend)\b|"
+    r"\b(?:us|un)(?:ka|ki) (?:bhai|behen|bahan|pati|patni|beta|beti) (?:bol|baat)|"
+    r"(?:उस|उन)(?:का|की) (?:भाई|बहन|बेटा|बेटी|पति|पत्नी) (?:बोल|बात)",
+    re.IGNORECASE,
+)
 _STOP_ASK = re.compile(
     r"(?:अब|आप)\s+(?:ना\s+)?जाइए|ab (?:na )?jaiye|aap (?:na )?jaiye|"
     r"(?:समय\s+बर्बाद|time\s+(?:waste|barbaad)|samay\s+barbaad)(?!\s+(?:\S+\s+)?(?:nahi|nahin|mat|नहीं|मत))|"
@@ -111,7 +125,7 @@ _STOP_ASK = re.compile(
     # imperative only: "phone rakhiye", not her own "phone rakhti hoon" or "phone mat rakhiye"
     r"(?:फ़ोन|फोन|phone)\s+(?:रखिए|रखो|रख\s+दीजिए|रख\s+दो|rakhiye|rakho|rakh\s+do|rakh\s+dijiye)|"
     r"(?:ये|यह|सब|बस|call|phone|फ़ोन|फोन|ye|yeh|sab|bas)\s+(?:बंद\s+करो|band\s+karo|बंद\s+कीजिए|band\s+kijiye)|"
-    r"^\W*(?:बस\s+करो|bas\s+karo|बंद\s+कीजिए|band\s+kijiye)|"
+    r"^\W*(?:बस\s+करो|bas\s+karo|बंद\s+(?:करो|कीजिए)|band\s+(?:karo|kijiye))|"
     r"(?:लेंडर|lender)\S*\s+(?:\S+\s+){0,3}?(?:बात\s+करूँग|baat\s+karung)(?!\S*\s+(?:\S+\s+)?(?:baad|बाद))|"
     # asking for a person: "ek asli insaan ko bhejiye... na ki ek robot" (second round, 30 Nov)
     r"इंसान\s+(?:को\s+)?(?:भेज|ला(?:इए|ओ|ना))|insaan\s+(?:ko\s+)?(?:bhej|la(?:o|iye|ao|aiye|ana)\b)|"
@@ -135,7 +149,10 @@ _KEEP_GOING = re.compile(
 # Telling of a threat, a promise or a demand for money is a yes to the private question, even without "haan".
 _REPORT = re.compile(
     r"धमका|धमकी|वादा|पैसे\s+माँग|पैसे\s+मांग|रिश्वत|कमीशन|dhamka|dhamki|vaada|wada|paise\s+maang|rishwat|commission|"
-    r"threat|promis|bribe|asked\s+(?:me\s+)?for\s+money",
+    r"threat|promis|bribe|asked\s+(?:me\s+)?for\s+money|"
+    r"\b(?:made me|asked (?:me )?to|had to|forced me to|want(?:ed)? me to)\s+(?:pay|give|hand over)\b|"
+    r"\b(?:asked me for|took money|pay me or else)\b|"
+    r"(?:ne ma+ng[aei]|ने म[ांँ]+ग[ाेी])",
     re.IGNORECASE,
 )
 
@@ -204,6 +221,7 @@ _NEGATED_DECISION = re.compile(
 # volunteer call (30 Nov) "बस एक और बात मैं पूछना चाहता हूँ... interest rate कितना है?" was taken as deferral and
 # the call ended without her answer.
 _DEFER = re.compile(
+    r"\b(?:sleep on (?:it|this)|(?:decide|tell you|let you know|answer) tomorrow)\b|"
     r"(?:pati|husband|ghar|family|parivaar|parivar|wife|biwi|bivi|patni|mummy|maa|papa|bhai|beta|bete|saas|"
     r"पति|घर|बेटे|बेटा|सास|परिवार|फैमिली|फ़ैमिली|पत्नी|बीवी|मम्मी|माँ|भाई)\S*\s+(?:\S+\s+){0,4}?"
     r"(?:pooch|puch|पूछ|baat\s+kar|बात\s+कर)|"
@@ -311,23 +329,79 @@ _DEMAND = re.compile(
 )
 # The same, strong enough to act on at any point in the call, before the private question is reached.
 _STRONG_DEMAND = re.compile(
+    r"\bbribe\b|threatened me|i was threatened|धमका|धमकी|dhamka|dhamki|"
     r"chai.?pani|चाय.?पानी|rishwat|रिश्वत|commission|कमीशन|warna|वरना|file\s+charge|फ़ाइल\s+चार्ज|फाइल\s+चार्ज|"
     r"(?:alag\s+se|अलग\s+से|extra|upar\s+se|ऊपर\s+से)\s+(?:\S+\s+){0,3}?(?:paise|पैसे|rupaye|रुपये|money|\d)|"
     r"(?:officer|अफ़सर|अफसर|agent|एजेंट|sahab|साहब|sir)\s+(?:\S+\s+){0,6}?\d[\d,]*\S*\s+(?:\S+\s+){0,3}?"
     r"(?:माँग|मांग|maang|ले\s+लिए|le\s+liye|liye|लिए|asked|took|do\b|दो(?![\u0900-\u0963\u0966-\u097F])|dena|देना|दे\s+दो)",
     re.IGNORECASE,
 )
-_NOBODY = re.compile(
-    r"\bkisi ne\s+(?:\S+\s+){0,4}?(?:nahi|nahin|na)\b|किसी ने\s+(?:\S+\s+){0,4}?(?:नहीं|नही|ना)|\bnobody\b|\bno one\b|"
-    r"\bkoi nahi\b|कोई नहीं",
+# Require the whole answer to be a denial. "No one asked for money, but he
+# threatened me" still needs a hold. A stray "not" in "not sure" answers nothing.
+_PRIVATE_NO = r"(?:no|nope|nahin?|nhi|nai|na|नहीं|नही|ना)"
+_DENIED_PAYMENT = r"(?:a |any )?(?:extra |additional )?(?:money|cash|bribe|payment|anything(?: extra)?|commission)"
+_DENIED_REQUEST = rf"(?: me)?(?: for {_DENIED_PAYMENT}| to pay (?:{_DENIED_PAYMENT}|extra))?"
+_DENIED_ACTION = (
+    rf"(?:asked{_DENIED_REQUEST}|(?:demanded|took) {_DENIED_PAYMENT}|"
+    r"threatened me|promised (?:me )?anything(?: different)?)"
+)
+_DENIED_ITEM = (
+    r"(?:(?:koi|कोई) )?(?:(?:extra|alag se|अलग से|एक्स्ट्रा) )?"
+    r"(?:kuch|paise|paisa|rishwat|commission|dhamki|vaada|wada|कुछ|पैसे|पैसा|रिश्वत|कमीशन|धमकी|वादा)"
+)
+_DENIED_VERB = r"(?:ma+ng[aei]|liya|liye|dhamkaya|di|kiya|म[ांँ]+ग[ाेी]|लिया|लिए|धमकाया|दी|किया)"
+_PRIVATE_DENIAL = re.compile(
+    rf"(?:(?:ji|jee|जी) )?(?:{_PRIVATE_NO} ){{0,2}}(?:"
+    rf"{_PRIVATE_NO}(?: ji| जी| sir| madam)?|no (?:extra money|bribe|commission)|"
+    rf"(?:nobody|no one)(?:(?: has| had)? {_DENIED_ACTION}(?: or {_DENIED_ACTION})?)?|"
+    rf"i (?:was not|wasn't|was never) (?:threatened|asked{_DENIED_REQUEST})|"
+    rf"(?:they|he|she|the (?:field )?(?:agent|officer)) (?:did not|didn't)"
+    rf"(?: ask{_DENIED_REQUEST}| demand {_DENIED_PAYMENT}| threaten me)?|"
+    rf"(?:(?:kisi ne|किसी ने) )?(?:(?:mujhse|mujh se|mujhe|मुझसे|मुझे) (?:(?:kisi ne|किसी ने) )?)?"
+    rf"(?:{_DENIED_ITEM} )?(?:{_PRIVATE_NO} {_DENIED_VERB}|{_DENIED_VERB} {_PRIVATE_NO})"
+    r"(?: tha| thi| the| hai| hain| था| थी| थे| है| हैं)?|"
+    r"(?:koi nahin?|कोई नहीं|aisa kuch nahin?|ऐसा कुछ नहीं|nothing like that|nothing happened)|"
+    r"(?:(?:haan|हाँ|हां|yes) )?(?:(?:ji|जी) )?(?:sab theek|सब ठीक|all good|all fine|everything is fine)"
+    r"(?: hai| है)?(?: koi dikkat nahi| कोई दिक्कत नहीं)?|koi dikkat nahi|कोई दिक्कत नहीं)"
+)
+_PRIVATE_AFFIRM = re.compile(
+    r"(?:(?:ji|जी) )?(?:yes|yeah|yep|haan|haanji|han|हाँ|हां|हाँजी|हांजी)"
+    r"(?: ji| जी| sir| madam| (?:they|he|she|someone) (?:did|asked(?: me)?))?"
+)
+_LOST_PRIVACY = re.compile(
+    r"\b(?:came back|coming back|(?:has |just )?returned|entered (?:the )?room|walked back|joined us)\b|"
+    r"\b(?:alone|by myself|listening|on speaker(?:phone)?|can hear (?:me|us)|beside me|with me|"
+    r"cannot talk|can['’]t talk|not private|not safe|(?:came|walked) in|akel[ia]|sun rah[aei])\b|"
+    r"अकेल|सुन रह|सुन सक|स्पीकर|बात नहीं कर",
     re.IGNORECASE,
 )
-_ALL_FINE = re.compile(
-    r"sab\s+theek|सब\s+ठीक|all\s+(?:good|fine)|everything\s+is\s+fine|कोई\s+दिक्कत\s+नहीं|koi\s+dikkat\s+nahi|"
-    r"ऐसा\s+कुछ\s+नहीं|aisa\s+kuch\s+nahi|nothing\s+like\s+that",
-    re.IGNORECASE,
+_OWN_PROMISE = re.compile(
+    r"^(?:maine (?:vaada|wada) kiya (?:hai )?(?:ki )?time pe bharung[ai]|"
+    r"मैंने वादा किया (?:है )?(?:कि )?समय पर भरूँगी|i promised to (?:re)?pay on time)(?: |$)"
 )
-_OWN_PROMISE = re.compile(r"(?:maine|मैंने|\bI\b)\s+(?:\S+\s+){0,2}?(?:vaada|wada|वादा|promised)", re.IGNORECASE)
+
+
+_EXTRA_REQUEST = re.compile(
+    r"\b(?:agent|officer|he|she|they|someone)\s+(?:wants?|wanted|demanded|took|requested)"
+    r"(?:\s+\S+){0,5}\s+(?:extra|additional|cash|commission|bribe)\b"
+)
+
+
+def _private_answer(text: str) -> bool | None:
+    clean = re.sub(r"[\s,.!।]+", " ", text.lower().replace("’", "'")).strip()
+    # Her own promise to repay is separate from anything offered by an agent.
+    clean = _OWN_PROMISE.sub("", clean)
+    if _PRIVATE_DENIAL.fullmatch(clean):
+        return False
+    if _PRIVATE_AFFIRM.fullmatch(clean):
+        return True
+    if re.fullmatch(r"(?:what do you mean by|what is) (?:extra money|a bribe|a threat|a different promise)\??", clean):
+        return None
+    if _DEMAND.search(clean) or _REPORT.search(clean) or _STRONG_DEMAND.search(clean) or _EXTRA_REQUEST.search(clean):
+        return True
+    return None
+
+
 # Only a complete privacy confirmation can open the private question. A negative
 # word is valid in "nobody else is here" or "कोई नहीं है" but not in "not alone".
 _ALONE_CONFIRMATION = re.compile(
@@ -436,7 +510,7 @@ def _confirmed_alone(text: str) -> bool:
 
 _PERSONAL_CHOICE = re.compile(
     # English, including the prompted "I understand and I agree".
-    r"(?:(?:i )?(?:understand|understood|have understood)(?: (?:it|everything|the terms|these terms))? and )?"
+    r"(?:(?:i )?(?:understand|understood|have understood)(?: (?:it|everything|the terms|these terms|the repayments))? and )?"
     r"(?:(?:i )?(?:(?:do|fully|voluntarily|freely|personally|absolutely) )?(?:agree|agreed|accept)|i consent)"
     r"(?:(?: to)? (?:it|this|(?:these|those|this|the|all|all the) (?:loan|terms|conditions|loan terms|terms and conditions)))?"
     r"(?: now| of my own free will)?|"
@@ -449,7 +523,7 @@ _PERSONAL_CHOICE = re.compile(
     r"(?:(?:main|mai) )?(?:(?:sab )?sam(?:a)?jh (?:gayi|gai|gaya|liya)(?: hoon| hun)? aur (?:main )?)?"
     r"(?:pehle se |apni marzi se )?(?:(?:is loan (?:se|ke liye) |in sharton par )?"
     r"(?:s[ae]hmat|raazi|razi)|(?:ye|yeh) loan lena chaht[ai])(?: hoon| hun| hu)?|"
-    r"mujhe (?:yeh? loan )?manzoor hai"
+    r"(?:maine samajh liya (?:hai )?(?:aur )?)?mujhe (?:yeh? loan )?manzoor hai"
 )
 # These phrases can follow an explicit decision. A later payment and a later
 # decision are different, so never strip an unrestricted "later" or "baad mein".
@@ -512,7 +586,7 @@ class Session:
         self.coached = 0  # times someone else seemed to answer for her at the consent
         self._prompt: dict | None = None  # the last question Samjho asked, to ask again after an interruption
         self.afford_flagged = False
-        self.private_asked: bool | None = None  # False when she was not alone and the private question was skipped
+        self.private_asked: bool | None = None  # False when the private check was skipped or interrupted
         self._english_numbers = _english_number_map(loan)
 
     # ---- events -------------------------------------------------------------------------------
@@ -591,7 +665,10 @@ class Session:
         if self.done:
             return []
         self.ledger.append("nudged", state=self.state)
-        self._say(lines.still_there(self.state))
+        if self.state == "final_consent" and self.private_asked is False:
+            self._say(lines.private_finish())
+        else:
+            self._say(lines.still_there(self.state))
         return self._flush()
 
     def hear(self, text: str) -> list[dict]:
@@ -616,11 +693,45 @@ class Session:
         if not text:
             self._say(lines.didnt_catch())
             return self._flush()
+        # Record a report even if she also asks to stop or repeat the question.
+        if self.state == "private" and _private_answer(text) is True:
+            self._hold("borrower reported a demand for extra money, a threat or a different promise")
+        if _WRONG_RECIPIENT.search(text):
+            # A shared-phone disclosure can happen mid-call. Do not read out the recap.
+            self.consent = "not_started" if self.state == "consent" else "stopped"
+            self._case("CALLBACK", "different speaker or wrong number, verify the recipient before any contact")
+            self._say(lines.stopped_for_callback())
+            self._finish()
+            return self._flush()
         if self._wants_to_stop(text):
             self.consent = "stopped"
             self._case("CALLBACK", "she asked to stop; a person from the lender should call her and answer her questions")
             self._say(lines.stopped_for_callback())
             self._finish()
+            return self._flush()
+        # Someone may have joined after the alone check. Do this before any
+        # repeat or language switch can speak the private question again.
+        if self.state == "private" and (_COACHED_NO.search(text) or _LOST_PRIVACY.search(text)
+                                        or _SOMEONE_NEAR.search(text)):
+            self._private_later("privacy was lost or someone appeared to coach the answer")
+            return self._flush()
+        if self.state == "final_consent" and self.private_asked is False:
+            # No repeat, language switch, account details or recap on a shared phone.
+            if _DEFER.search(text) and not _REFUSE.search(text):
+                self._decide("deferred", text, lines.deferred())
+            elif consent_answer(text) is False:
+                self._decide("declined", text, lines.declined())
+            else:
+                self.ledger.append("agreement_withheld")
+                self._decide("not_given", text, lines.not_sure_yet())
+            return self._flush()
+        if self.state == "private" and (_SAY_AGAIN.search(text) or is_repeat_request(text)
+                                        or _ENGLISH_ASK.search(text)):
+            # The reason for a replay may be a new listener. Check again before speaking.
+            self.ledger.append("privacy_recheck")
+            self.private_asked = False
+            self._state("alone")
+            self._ask(lines.alone_check())
             return self._flush()
         if self.lang == "hi" and not self.numbers_in_english and _ENGLISH_ASK.search(text):
             self._switch_numbers_to_english()
@@ -635,7 +746,8 @@ class Session:
         listening = self.state in ("explain", "teachback", "check", "alone")
         # At the final question too: a demand said there was taken as an unclear answer (docs audit, 30 Nov).
         demand_heard = listening or self.state == "final_consent"
-        if demand_heard and _STRONG_DEMAND.search(text) and not self.extra_money_reported:
+        if (demand_heard and not self.extra_money_reported and _STRONG_DEMAND.search(text)
+                and _private_answer(text) is True):
             # "officer ne 500 rupaye liye, chai pani ke" said during the explanation was dropped (simulator, 30 Nov).
             self._hold("she reported a demand for money or a threat during the call")
             self._say(lines.report_heard())
@@ -651,6 +763,16 @@ class Session:
             if self.state not in ("teachback", "check"):  # there her words may also hold an answer to grade
                 self._ask_again()
                 return self._flush()
+        if (self.state in {"explain", "teachback", "check", "final_consent"}
+                and unpriced_question(text) and _QUESTION.search(text)
+                and not (self.state == "final_consent" and consent_answer(text) is False)):
+            # Known terms cannot settle a proposed penalty. Retain it for review even after an answer.
+            if text not in self.questions:
+                self.questions.append(text)
+                self.ledger.append("question_for_lender", text=text)
+            self._say(missing_charge(text, self.loan))
+            self._ask_again()
+            return self._flush()
         handler = getattr(self, f"_on_{self.state}")
         handler(text)
         return self._flush()
@@ -661,8 +783,10 @@ class Session:
         self.extra_money_reported = True
 
     def _wants_to_stop(self, text: str) -> bool:
-        if self.state == "consent" or not _STOP_ASK.search(text) or _KEEP_GOING.search(text):
+        if not _STOP_ASK.search(text) or _KEEP_GOING.search(text):
             return False
+        if self.state == "consent" and _LATER.search(text):
+            return False  # Preserve an explicit request to be called later.
         # A clear answer to the final question beats the goodbye around it: "haan main sahmat hoon, ab phone rakhti hoon".
         return not (self.state == "final_consent" and consent_answer(text) is not None)
 
@@ -938,29 +1062,19 @@ class Session:
     def _private_later(self, why: str) -> None:
         """Never ask 'did anyone take money?' with the field officer or family listening; ask in private later."""
         self.private_asked = False
-        self.ledger.append("private_skipped", reason=why)
-        self._case("CALLBACK", f"the private question was not asked ({why}); ask her when she is on her own")
+        interrupted = self.state == "private"
+        self.ledger.append("private_interrupted" if interrupted else "private_skipped", reason=why)
+        outcome = "interrupted" if interrupted else "skipped"
+        self._case("CALLBACK", f"Private check {outcome} ({why}). Ask her when she is on her own.")
         self._say(lines.private_later())
         self._to_final_consent()
 
     def _on_private(self, text: str) -> None:
-        if _COACHED_NO.search(text):
-            self._private_later("someone seemed to tell her what to answer")
-            return
-        t = _OWN_PROMISE.sub(" ", text)  # "maine vaada kiya hai ki time pe bharungi" is her promise, not theirs
-        if _DEMAND.search(t):
-            answer = True
-        elif _NOBODY.search(t) or _ALL_FINE.search(t) or _JI_NAHI.search(t):
-            answer = False
-        else:
-            answer = yes_no(t)
-            if _REPORT.search(t) and not _NEGATED_YES.search(t) and not (answer is False and len(t.split()) <= 6):
-                answer = True  # "mere ko dhamkaya ja raha tha aur vaada kiya ki..." is a report, not a "didn't catch"
+        answer = _private_answer(text)
         if answer is None:
             self._unclear(lines.private_explain() if _QUESTION.search(text) else lines.didnt_catch())
             return
         if answer:
-            self._hold("borrower reported a demand for extra money or a different promise")
             self._say(lines.private_yes())
             if _THREAT.search(text):
                 self._say(lines.threat_is_wrong())
@@ -974,7 +1088,7 @@ class Session:
 
     def _to_final_consent(self) -> None:
         self._state("final_consent")
-        self._ask(lines.consent())
+        self._ask(lines.private_finish() if self.private_asked is False else lines.consent())
 
     def _read_terms(self) -> None:
         self.ledger.append("terms_read_back")
@@ -1044,12 +1158,20 @@ class Session:
         if not personal:
             self._unclear(lines.consent_again())
             return
+        # Keep her own words in the private ledger. A portable yes would hide
+        # an outstanding safety check or an unconfirmed repayment condition.
+        if (self.private_asked is not True or self.extra_money_reported is not False
+                or any(unpriced_question(question) for question in self.questions)):
+            self.ledger.append("agreement_withheld")
+            self._decide("not_given", text, lines.not_sure_yet())
+            return
         self._decide("given", text, lines.sealed(bool(self.questions)))
 
     def _decide(self, value: str, words: str, line: dict) -> None:
         self.consent = value
         self.ledger.append("consent", value=value, words=words)
-        self._say(lines.recap(self.loan))
+        if self.private_asked is not False:
+            self._say(lines.recap(self.loan))
         self._say(line)
         self._finish()
 

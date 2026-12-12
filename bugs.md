@@ -27,6 +27,21 @@ testing. The [build log](docs/BUILD_LOG.md) records the sequence of changes. The
 | B17 | A changed final question tripped the spoken-script checksum. | The neutral yes, no, later and recap prompt deliberately changed the script. Reinstating only the old prompt reproduced the original digest. Updated the expected digest and tested read-back separately. | [Wording](tests/test_loans.py), [guide](tests/test_guide.py) |
 | B18 | A microphone request could continue opening after cancellation. | Tie the permission result to the initiating audio context. Stop late tracks and discard stale worklet completion. | [Browser test](scripts/browser_smoke.cjs) and [permission checks](docs/TESTING.md) |
 
+## Independent review fixes
+
+| ID | Failure and cause | Fix and evidence |
+|---|---|---|
+| B19 | Every other week, twice weekly and negated schedules could match a weak weekly cue. | Parse the modifier first. Exclude unclear periods from the fallback. Check obvious contradictions in a stated term. [Schedule checks](tests/test_frequency_safety.py) |
+| B20 | A denied figure or an explicitly labelled repayment could count as cash received. | Exclude prefix negation and keep the speaker's explicit role ahead of amount proximity. [Amount checks](tests/test_amount_safety.py) |
+| B21 | “No, but he threatened me” could be cleared. A complete denial could trigger a false report. | Require a whole denial and preserve reports across stopping, interruption and a later denial. [Private checks](tests/test_private_safety.py) |
+| B22 | Someone joining mid-answer could hear the private prompt again. A held or skipped case could produce a signed yes. | Reconfirm privacy on a repeat. Withhold agreement while preserving explicit refusal. Suppress automatic and requested read-back on a known shared phone. [Decision and interruption checks](tests/test_judge_scenarios.py) |
+| B23 | Silence prompted a presence question whose yes could count as a decision. The voice also promised calls or referrals the demo could not make. | Use task-specific prompts and explain the limits of local review. Recognised wrong recipients end without a recap. [Spoken checks](tests/test_demo_promises.py) |
+| B24 | A bounce charge was answered as a processing fee, a proposed catch-up as a total, and an incorrect equation as just an instalment. | Keep unsupported payment terms unresolved. Compare total repayments to both sanction and cash received. [Question checks](tests/test_judge_scenarios.py) |
+| B25 | A request to stop at the opening could lead to another prompt. Two clear personal choices and an overnight deferral needed a repeat. | Honour an opening stop and expand full positive phrases and time requests with negative controls. [New wording checks](tests/test_judge_scenarios.py) |
+| B26 | A generated Malayalam instalment came back with digits, a native thousands linker and a pause. The unrecognised form caused following answers to arrive at the wrong question. | Read a whole round thousand with the mandatory linker and one whole remainder. Plain decimal points and competing figures still fail. Add phase and grade diagnostics without transcripts. [Parser checks](tests/test_malayalam.py) and [diagnostics](tests/test_pilot_diagnostics.py) |
+| B27 | The walkthrough started a long exchange at the bottom. The outcome hid the focused control. | Show examples from the start, keep live captions at the end and move focus to the decision when the active controls disappear. [Browser checks](scripts/browser_smoke.cjs) |
+| B28 | A pause after the Malayalam cash label hid a wrong amount. A space inside the weekly phrase then led the rehearsal to stop at three facts. | Accept a single stop after the hand label and an optional word boundary in the weekly answer. Require a whole answer and keep contradictory, negative and fractional examples open. [Synthetic full-session checks](tests/test_malayalam.py) passed offline. Live confirmation is pending. |
+
 ## Open risks
 
 | Risk | Current response | What would close it |

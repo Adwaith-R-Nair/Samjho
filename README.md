@@ -8,7 +8,7 @@
 by voice before deciding. It explains which fees come out, asks for the facts in the borrower's own
 words and records the decision separately. It also shows a reviewer which explanation needs work.
 
-A ₹50,000 offer can mean ₹48,410 in hand and ₹56,940 to repay. Our two examples are synthetic.
+A ₹50,000 offer can mean ₹48,410 in hand and ₹56,940 to repay. Our two examples are synthetic arithmetic exercises. They do not represent approved offers or a lender's pricing policy.
 The [NCAER study for MFIN, pp. 84 and 85](https://ncaer.org/wp-content/uploads/2026/04/MFIN-NCAER_Study_2026.pdf#page=84)
 found a striking gap between recall of an instalment and recall of a processing fee. Samjho checks
 combined deductions during the conversation. Later recall and impact on real borrowers remain open.
@@ -44,7 +44,10 @@ her first answer to her sealed consent.
    signature without uploading a file. A saved receipt still reveals the figures and decision.
 4. Try “I was told to say yes” in **Try a reply**, in English. Repeat it. Look for a callback.
    The lab exercises the decision rules and never creates a review row.
-5. In **Review**, open **What to explain again**. Compare checked, missed, corrected and unresolved
+5. In **Try a reply**, enter “They asked for extra money.” Then try “I agree.” The
+   agreement is withheld. Repeat the test with “No” as the second answer. The refusal stands. The lab
+   simulates the flag without creating a formal complaint or sending a message.
+6. In **Review**, open **What to explain again**. Compare checked, missed, corrected and unresolved
    counts. Sample outcomes are interface examples, never field metrics.
 
 ## Start with the live stage
@@ -97,7 +100,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements-dev.txt`, then `python -m pytest -q` (1,804 tests) and `python -m eval.run_eval`
+`pip install -r requirements-dev.txt`, then `python -m pytest -q` (2,113 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -112,7 +115,7 @@ boot, on every push (`.github/workflows/ci.yml`).
 | Hindi and English conversation | Consent, the loan in four short lines with up to five questions, "explain it to someone close at home", then for each fact she missed: ask, re-explain with her own words and figures, re-check with a fresh question, with warm praise for each right answer; two rounds, then a human callback (never a block). "Are you alone?" before the private question. At final consent, recognised refusals, delay requests, coaching, listening cues, reluctance and affordability concerns take priority over yes words | `app/flow.py`, `app/lines.py` |
 | Checked in code | Five facts (cash in hand, deductions, instalment, how often, total) judged against the loan with fixed tolerances. A word phone audio often swaps ("pachaas" or "pachpan") triggers a re-ask only when the other reading would change the verdict | `app/grade.py`, `app/loan.py` |
 | Hindi numbers | "adtaalis hazaar chaar sau das", "पंद्रह सौ नब्बे", "dedh hazaar", "₹48,410", "forty eight thousand" | `app/hi_numbers.py` (544 tests) |
-| Private question | "Did anyone ask you for extra money?" A yes is held for the lender's grievance officer, not the field officer | `Session._on_private` |
+| Private question | Ask only after a privacy check. If interrupted, check again before repeating. A reported demand or unfinished private check withholds agreement, even with five facts right. The demo flags the case locally. | `Session._on_private` |
 | Sealed record | Every turn is hash-chained with SHA-256; the record shows each fact, her words, how often it was re-explained, right on her first answer vs after Samjho, and her consent. Anyone can re-verify a downloaded record with `python scripts/verify_record.py file.json` | `app/record.py`, `Session.record()` |
 | Runs anywhere | `docker compose up` with no keys shows the main screen; features that need a key say which key is not set | `app/config.py`, CI job `fresh-clone-boot` |
 
@@ -120,10 +123,17 @@ boot, on every push (`.github/workflows/ci.yml`).
 nobody can ring numbers on the demo account). See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 
 When she repeats both repayment options, asks about an amount, or gives competing figures, Samjho asks again.
-A passing mention of next week during an amount answer no longer earns schedule credit. Three empty fillers
+A passing mention of next week during an amount answer does not earn schedule credit.
+Every other week and twice a week differ from weekly. A denied amount like “not 48,410”
+does not answer the payout question. The statement supplies no late or bounce charges.
+Questions about these amounts can leave a decision open for follow-up. Three empty fillers
 at a fact check create a callback without using her two chances to correct a real answer.
 
 ## Numbers we measured
+
+- **Off-script review.** A new 35-case synthetic check passed 28 cases on first exposure.
+  It exposed problems with privacy, a contradictory term and natural wording. The same 35
+  passed after fixes. The second result is regression evidence. See [testing](docs/TESTING.md).
 
 - **Synthetic fact evaluation, zero false passes in this set.** A false pass is a fact marked understood when it was not. `eval/run_eval.py` over 53
   answers we wrote (Hindi, Devanagari, Hinglish, English, digits; right and wrong): 71 of 71 checks correct. A
@@ -143,8 +153,8 @@ at a fact check create a callback without using her two chances to correct a rea
   `docs/BUILD_LOG.md` with a test made from the exact transcript.
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
   to 13 in a day (each remaining one explained).
-- **V2 synthetic speech.** Two completed Malayalam runs on the browser audio transport went from 4/5 to 5/5 and ended with a refusal. The record and receipt verified in each. Earlier attempts exposed an amount tokenisation error and a dropped speech connection. The English voice guide compared both loans, answered a missed-week question and stopped. The English voice lab asked again after a coached response and heard a refusal. These were generated voices through live Sarvam services, with no telephone or human participants.
-- **1,804 automated tests**, run on every push with a fresh-clone docker boot.
+- **V2 synthetic speech.** Two completed Malayalam runs on the browser audio transport went from 4/5 to 5/5 and ended with a refusal. The record and receipt verified in each. Earlier attempts exposed an amount tokenisation error and a dropped speech connection. The English voice guide compared both loans, answered a missed-week question and stopped. The English voice lab asked again after a coached response and heard a refusal. These were generated voices through live Sarvam services, with no telephone or human participants. Later rehearsals also failed, including one where the service split a spoken Malayalam instalment. See [the build log](docs/BUILD_LOG.md) for the retest and limits.
+- **2,113 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 

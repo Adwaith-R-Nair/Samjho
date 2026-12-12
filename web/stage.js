@@ -146,7 +146,8 @@ function line(ev) {
   const log = $("dialogue");
   log.classList.remove("compact");
   if (log.scrollHeight > log.clientHeight) log.classList.add("compact");
-  log.scrollTop = log.scrollHeight;
+  // A manual walkthrough starts at the beginning of each exchange. Live captions follow speech.
+  log.scrollTop = kind === "example" ? 0 : log.scrollHeight;
 }
 
 function receive(ev) {
@@ -181,6 +182,7 @@ function receive(ev) {
 window.samjhoHandleEvent = receive;
 
 function complete(rec,receipt) {
+  const followOutcome = document.activeElement === document.body || $("running").contains(document.activeElement);
   record = rec;
   finish("");
   show("running",false);
@@ -205,11 +207,14 @@ function complete(rec,receipt) {
       $("ticketHelp").textContent = "Tab storage blocked. Open the downloaded file in Check a saved receipt below.";
     }
   };
+  const reasons = [...flags];
+  if (rec.questions_for_lender?.length) reasons.push("Open questions");
   $("reason").textContent = rec.right_first_answer + "/5 right first time, " + rec.right_after_samjho +
-    "/5 after Samjho. " + (flags.size ? "Needs a person · " + [...flags].join(" · ") : "No review flags.");
+    "/5 after Samjho. " + (reasons.length ? "Needs a person · " + reasons.join(" · ") : "No review flags.");
   $("digest").textContent = "SHA-256  " + rec.seal_sha256;
   $("verify").disabled = $("edit").disabled = false;
   $("proofNote").textContent = rec.entries.length + " linked entries. Verify the original or change a word in a disposable copy.";
+  if (followOutcome) $("decision").focus();
 }
 
 async function verify(edit) {

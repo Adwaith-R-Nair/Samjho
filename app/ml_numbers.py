@@ -108,7 +108,8 @@ _SPOKEN = {
 _ENGLISH = {english_words(n).replace("-", " "): n for n in _WORDS}
 
 _PREFIX = {
-    "cash_in_hand": r"(?:(?:എനിക്ക്|enikku|enikk) )?(?:കൈയിൽ|കയ്യിൽ|കയ്യില്|കൈയ്യിൽ|കിട്ടുന്നത്|കിട്ടുക|ka[yi]y?il|kittunnath|cash in hand|i get)",
+    "cash_in_hand": (r"(?:(?:എനിക്ക്|enikku|enikk) )?(?:(?:കൈയിൽ|കയ്യിൽ|കയ്യില്|കൈയ്യിൽ)\.?|"
+                     r"കിട്ടുന്നത്|കിട്ടുക|ka[yi]y?il|kittunnath|cash in hand|i get)"),
     "deductions": r"(?:കുറയ്ക്കുന്നത്|കുറയുന്നത്|പിടിക്കുന്നത്|കിഴിവ്|പിടിത്തം|pidikkunnathu?|deductions?|cut)",
     "instalment": r"(?:തവണ|തവണത്തുക|ഓരോ ആഴ്ചയും|ആഴ്ചതോറും|ആഴ്ചയിൽ|ആഴ്ചയിലെ തവണ|ഇഎംഐ|emi|weekly|every week|a+zh?chayil)",
     "total": r"(?:ആകെ|മൊത്തം|ആകെ തിരികെ|ആകെ തിരിച്ചടയ്ക്കുന്നത്|a+ke|mot+ham|total|in total)",
@@ -120,7 +121,7 @@ _SUFFIX = {
     "total": r"(?:തിരിച്ചടയ്ക്കണം|തിരിച്ചടക്കണം|തിരിച്ചു കൊടുക്കണം|thirichadakkanam|in total)",
 }
 _PERIOD = {
-    "weekly": (r"(?:ആഴ്ചതോറും|ആഴ്ചയിൽ(?: ഒരിക്കൽ)?|എല്ലാ ആഴ്ചയും|ഓരോ ആഴ്ചയും|ആഴ്ചയിലൊരിക്കൽ|"
+    "weekly": (r"(?:ആഴ്ച ?തോറും|ആഴ്ചയിൽ(?: ഒരിക്കൽ)?|എല്ലാ ആഴ്ചയും|ഓരോ ആഴ്ചയും|ആഴ്ചയിലൊരിക്കൽ|"
                r"ആഴ്ചയിൽ ഒരുതവണ|ആഴ്ചയ്ക്കൊരിക്കൽ|(?:ഏഴ്|7) ദിവസത്തിലൊരിക്കൽ|വാരത്തിൽ ഒരിക്കൽ|"
                r"(?:ella |oro )?a+zh?cha(?:yil(?: orik+al)?|yum|thorum|yilorik+al)|"
                r"weekly|every week|once a week|every 7 days)"),
@@ -145,6 +146,11 @@ def parse_fact(text: str, fact: str, *, require_label: bool = False) -> int | st
     rest = re.sub(r"(?:(?<=[0-9])\.)? *(?:രൂപ(?:യാണ്| ആണ്)?|rupees?|r[ou]+pa|rs)$", "", rest)
     if re.fullmatch(r"[0-9]{1,8}|[0-9]{1,2},[0-9]{3}", rest):
         return int(rest.replace(",", ""))
+    # STT can keep the Malayalam joining syllable on a digit thousand
+    # ("1000ത്തി. 95"). Without that syllable two amounts stay ambiguous.
+    mixed = re.fullmatch(r"([1-9][0-9]?),?000ത്തി\.? ([1-9][0-9]{0,2})", rest)
+    if mixed:
+        return int(mixed[1]) * 1000 + int(mixed[2])
     if rest.replace("-", " ") in _ENGLISH:
         return _ENGLISH[rest.replace("-", " ")]
     if not re.fullmatch(r"[a-z ഀ-ൿ]{1,100}", rest):

@@ -11,8 +11,8 @@ from fastapi.testclient import TestClient
 from app import examples
 from tests.phone_fakes import call
 
-# The decision prompt now offers no, later and a spoken read-back alongside yes.
-GOLDEN = "f3c0707bf8e7bed45bcbde54b7f78a330b2f8cb390f6a4afc7ee883c08a7cfab"
+# The demo makes no referral promises and withholds agreement on an unresolved private check.
+GOLDEN = "1b0b2c24aa39007a38ce4a094dfd7f09be72fb36cc447eaa0ac9f8ff71c7ff3b"
 
 SECOND_STEPS = ["हाँ", "आगे", "हाथ में तीस हज़ार आएँगे, एक हज़ार कटेगा, हर हफ्ते छह सौ पचासी भरना है, कुल चौंतीस हज़ार दो सौ पचास लौटाना है",
                 "अच्छा, हाथ में उनतीस हज़ार आएँगे", "हाँ, अकेली हूँ", "नहीं, किसी ने नहीं माँगा", "हाँ, सहमत हूँ"]

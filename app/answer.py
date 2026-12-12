@@ -140,6 +140,41 @@ _MISSED = re.compile(
     r"\bmiss(?:ed)?\b|\blate\b|chhut|छूट|\bdefault|(?:agar|अगर|\bif\b).{0,60}?(?:nahi|नहीं|not|na\b|ना(?![ऀ-ॣ०-ॿ]))",
     re.IGNORECASE,
 )
+_UNPRICED = re.compile(
+    r"\bbounc(?:e|ed|ing)\b|\bpenalt(?:y|ies)\b|\b(?:late|missed|default)\s+(?:payment\s+)?(?:fee|charge|cost)|"
+    r"\bskip(?:ped|ping)?\b|बाउंस|जुर्माना|देरी का शुल्क|"
+    r"\b(?:miss|late|default)\b.{0,60}(?:\d|double|twice|charge|fee)",
+    re.IGNORECASE,
+)
+_MULTIPLY = re.compile(r"\d\s*(?:into\b|times\b|multiplied by|[x×*]|गुणा)\s*\d", re.IGNORECASE)
+
+
+def unpriced_question(text: str) -> bool:
+    """A quoted charge or catch-up schedule is not a term in either example."""
+    return bool(_UNPRICED.search(text))
+
+
+def missing_charge(text: str, loan: Loan) -> dict:
+    hi = "इस विवरण में देरी या बाउंस का शुल्क और छूटी किस्त कब भरनी है, यह नहीं लिखा है। फ़ैसले से पहले लेंडर से पूछिए।"
+    en = "Late or bounce charges and catch-up payments are not specified. Ask the lender before deciding."
+    if re.search(r"apr\b|interest|byaaj|byaj|ब्याज|ब्याज़", text, re.IGNORECASE):
+        hi = f"विवरण में सालाना खर्च लगभग {hindi_words(round(loan.apr_percent))} प्रतिशत है। " + hi
+        en = f"The stated APR is {loan.apr_percent} percent. " + en
+    return L(hi, en)
+
+
+def _repayment_math(loan: Loan) -> dict:
+    total = loan.total_repayable
+    above_loan = total - loan.sanctioned
+    above_cash = total - loan.cash_in_hand
+    return L(
+        f"{hindi_words(loan.instalments)} किस्तें, हर किस्त {rupees_hi(loan.instalment)}। कुल {rupees_hi(total)}। "
+        f"यह लोन से {rupees_hi(above_loan)} और हाथ में मिली रकम से {rupees_hi(above_cash)} ज़्यादा है।",
+        f"{loan.instalments} payments of {rupees_en(loan.instalment)} total {rupees_en(total)}. "
+        f"That is {rupees_en(above_loan)} above the loan amount and {rupees_en(above_cash)} above the cash received.",
+    )
+
+
 _FREQ_Q = re.compile(
     r"(?:week|hafte|हफ्ते)\S*\s+(?:or|ya|या)\s+(?:\S+\s+)?(?:month|mahine|महीने)|(?:month|mahine|महीने)\S*\s+(?:or|ya|या)\s+(?:\S+\s+)?"
     r"(?:week|hafte|हफ्ते)|\bmonthly\b|per month|har mahine|हर महीने|mahine (?:ka|ki|mein) kitna|महीने (?:का|की|में) कितना",
@@ -175,6 +210,10 @@ def fixed_answer(text: str, loan: Loan) -> dict | None:
     # just been told; he had to ask a third time. How the total is made comes before what an amount is.
     # First: "is there a better loan?" comes with "I did not understand" in friend 1's long complaint, and the
     # complaint is the question he wanted answered.
+    if unpriced_question(text):
+        return missing_charge(text, loan)
+    if _MULTIPLY.search(text):
+        return _repayment_math(loan)
     if _BETTER.search(text):
         return better_loan(loan)
     if _HOW_MADE.search(text):

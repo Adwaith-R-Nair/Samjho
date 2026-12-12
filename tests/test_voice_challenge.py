@@ -48,7 +48,7 @@ def test_practice_prompt_nudge_and_stop(lang, prompt, stop, finish):
     ("ml", ["What is syntheticMarker?"], "not_given", "ചോദ്യത്തിന്"),
     ("en", ["No"], "declined", "declined"),
     ("en", ["What is the interest rate?", "No"], "declined", "declined"),
-    ("en", ["They asked for extra money.", "I agree"], "given", "private review"),
+    ("en", ["They asked for extra money.", "I agree"], "not_given", "private review"),
     ("en", ["I cannot afford this."], "deferred", "payments"),
     ("en", ["Maybe", "Maybe"], None, "clear decision"),
     ("en", ["They told me to say yes."] * 2, "not_given", "agreement"),

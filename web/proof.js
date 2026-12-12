@@ -6,7 +6,7 @@ const MAX_BYTES = 16 * 1024;
 const encoder = new TextEncoder();
 const choices = {
   given: "Agreed", declined: "Declined", deferred: "Deferred", later: "Call later",
-  not_given: "No clear yes", stopped: "Stopped", incomplete: "Incomplete", not_started: "No decision"
+  not_given: "No agreement recorded", stopped: "Stopped", incomplete: "Incomplete", not_started: "No decision"
 };
 const languages = {hi: "हिन्दी · Hindi", ml: "മലയാളം · Malayalam", en: "English"};
 const figures = ["sanctioned", "fee", "insurance", "cash", "weekly", "weeks", "total"];

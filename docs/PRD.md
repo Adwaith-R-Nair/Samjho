@@ -77,7 +77,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-7 | Grade each fact with fixed tolerances and retain evidence. Display first and latest checks. Green means within tolerance. |
 | FR-8 | Re-explain a missed fact and ask it another way, up to two rounds per fact. Keep correct answers where possible. |
 | FR-9 | Mark unresolved facts for follow-up. Repeated unusable replies can also trigger a callback. The lender makes any operational decision. |
-| FR-10 | Check whether the person is alone before asking about extra money. Skip an unsafe private question and request human follow-up. |
+| FR-10 | Ask about extra money only with privacy confirmed. Recheck privacy before repeating. A recognised wrong recipient ends the session. A skipped, interrupted, unresolved or positive private check prevents affirmative consent. A refusal remains a refusal. |
 | FR-11 | Separate agreement, refusal, deferral and an unclear decision. Recognise questions, hesitation, pressure, listening cues and affordability concerns. Some replies need a second check. |
 | FR-12 | Produce an event chain and sealed summary with first and final scores, decision, open questions and flags. Support verification against the existing seal. |
 | FR-13 | Show a presentation view with subtitles, English glosses where provided, individual checks, end controls and synthetic examples. Alter a copy for a record integrity demonstration. |
@@ -111,7 +111,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | NFR-1 | Aim for p95 from speech end to first response audio below 2 seconds in browser and 2.5 seconds by phone. | A historical phone run on 30 November had a median of 1.35 seconds over 38 turns. This does not establish p95 or V2 latency. See [build log](BUILD_LOG.md). |
 | NFR-2 | Demonstrate the core flow without service credentials. | Typing, text guide, examples and lab support this. Live speech requires providers. |
 | NFR-3 | Aim for zero false passes on labelled critical facts. | `python -m eval.run_eval` reports 71 correct checks across 53 synthetic phrases, zero false positives and zero false negatives. This tests selected text and the first loan. It excludes live recognition and decision safety. |
-| NFR-4 | Keep follow-up separate from choice. | A positive decision may coexist with a hold, an unchecked fact or a question. Only all five green with agreement and no open flags or questions is shown as Clear. Even Clear confers no approval. |
+| NFR-4 | Keep follow-up separate from choice. | Withhold agreement on a reported demand, missing privacy check or recognised unpriced payment question. Other open questions and missed facts still require follow-up even after a yes. Clear requires all five facts, agreement and no open flags or questions. It confers no approval. |
 | NFR-5 | Keep model output away from grades and consent. | Numerical checks constrain optional answers. Incorrect non-numerical advice remains possible. |
 | NFR-6 | Minimise disclosure. | Queue summaries omit speech. Logs suppress selected provider output. Operators, downloads, in-memory records, browser storage, vendors and optional recordings still require protection. |
 | NFR-7 | Keep credentials out of responses, URLs and application logs. | Use environment configuration and header or body access codes. Shared codes and browser cookies do not provide named users or role separation. |

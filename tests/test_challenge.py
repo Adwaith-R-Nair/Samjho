@@ -78,7 +78,9 @@ def test_hold_and_decision_stay_separate():
     assert trial["flags"] == ["HOLD_REVIEW"]
     assert trial["can_follow_up"] and trial["consent"] is None
     trial = challenge.run("en", [line, "I agree"])["trial"]
-    assert trial["consent"] == "given" and trial["flags"] == ["HOLD_REVIEW"]
+    assert trial["consent"] == "not_given" and trial["flags"] == ["HOLD_REVIEW"]
+    refused = challenge.run("en", [line, "No"])["trial"]
+    assert refused["consent"] == "declined" and refused["flags"] == ["HOLD_REVIEW"]
     ml = challenge.run("ml", ["പണം ചോദിച്ചു"])["trial"]
     assert ml["done"] and ml["consent"] == "not_given" and ml["flags"] == ["HOLD_REVIEW"]
 

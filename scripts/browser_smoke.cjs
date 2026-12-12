@@ -44,8 +44,10 @@ async function exercise(browser, width, height) {
   await click("play");
   await click("pause");
   await click("next");
+  assert.equal(await id("dialogue").evaluate(log => log.scrollTop), 0);
   await click("skip");
   await wait("decision", "No");
+  assert(await id("decision").evaluate(node => node === document.activeElement));
   await wait("reason", "4/5");
   await click("verify");
   await wait("verification", "VALID");

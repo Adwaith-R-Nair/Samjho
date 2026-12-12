@@ -203,7 +203,16 @@ _PERIOD = {**{k: "week" for k in _WEEK}, **{k: "month" for k in _MONTH},
 _DURATION = {**_PERIOD, **{k: "year" for k in _YEAR}}
 _HAR = _keys("har every each per prati हर प्रति")
 _NEG = _keys("nahi nahin nai nhi nahee not नहीं नही")
-_NEG_BEFORE = _keys("not")
+_NEG_BEFORE = _keys("not never no")
+_ALTERNATE = _keys("other alternate alternating second dusre dusare dusra दूसरे दूसरा दूसरी")
+_OTHER_ORDINAL = _keys("third fourth fifth sixth seventh eighth ninth tenth rd th teesre chauthe तीसरे चौथे")
+_BIWEEKLY = _keys("bi semi")
+_MULTIPLE = _keys("twice thrice")
+_PAYMENTS = _INST | _TIMES | _keys("times payments")
+_PER = _HAR | _keys("a in mein me में")
+_NEG_LINKS = _INST | _keys("a the my once in on pay paying paid make payments due have to t")
+_NEG_STEMS = _keys("don can won isn doesn didn wouldn shouldn")
+_BLOCK_FALLBACK = _NEG | _BIWEEKLY | _OTHER_ORDINAL | _MULTIPLE | _keys("or ya या")
 _ADJ: dict[str, tuple[str, bool]] = {}  # key -> (frequency, strong)
 for _freq, _strong, _words in (
     ("weekly", True, "weekly haftawar haftavar saptahik साप्ताहिक"),
@@ -542,10 +551,21 @@ def parse_duration(text: str) -> tuple[float, str] | None:
     return None
 
 
+def _negative_prefix(toks: list[_Tok], i: int) -> bool:
+    # An apostrophe separates the final t of a contraction into its own token.
+    return toks[i].key in _NEG_BEFORE or (
+        toks[i].key in _NEG_STEMS and i + 1 < len(toks) and toks[i + 1].key == "t"
+    )
+
+
 def _negated(toks: list[_Tok], first: int, last: int) -> bool:
     p = _prev(toks, first)
-    if p is not None and toks[p].key in _NEG_BEFORE:
-        return True
+    while p is not None:
+        if _negative_prefix(toks, p):
+            return True
+        if toks[p].key not in _NEG_LINKS:
+            break
+        p = _prev(toks, p)
     j: int | None = last
     for _ in range(2):
         j = _next(toks, j)
@@ -554,6 +574,34 @@ def _negated(toks: list[_Tok], first: int, last: int) -> bool:
         if toks[j].key in _NEG:
             return True
     return False
+
+
+def _multiple_payments(toks: list[_Tok], first: int, last: int) -> bool:
+    """Look for a payment count on either side of a week, excluding amounts and loan durations."""
+    def multiple(i: int) -> bool:
+        if i < 0 or i >= len(toks):
+            return False
+        token = toks[i]
+        return token.key in _MULTIPLE or (
+            token.kind == "num" and 2 <= token.value <= 7 and i + 1 < len(toks)
+            and toks[i + 1].key in _PAYMENTS
+        )
+
+    before, after = first - 1, last + 1
+    while before >= 0 and toks[before].key in _PER:
+        before -= 1
+    if before >= 0 and toks[before].key in _PAYMENTS:
+        before -= 1
+    if after < len(toks) and toks[after].key in _PER:
+        after += 1
+    return multiple(before) or multiple(after)
+
+
+def allow_frequency_fallback(text: str) -> bool:
+    """A shortcut such as 'every Monday' must not revive a rejected schedule."""
+    toks = _tokenize(text)
+    return not any(t.key in _BLOCK_FALLBACK or t.key in _ADJ or _negative_prefix(toks, i)
+                   for i, t in enumerate(toks))
 
 
 def parse_digit_run(text: str) -> int | None:
@@ -575,7 +623,7 @@ def parse_digit_run(text: str) -> int | None:
 
 
 def parse_frequency(text: str, *, strong_only: bool = False) -> str | None:
-    """"weekly", "monthly", "fortnightly", "daily" or None.
+    """Return the stated schedule, including multiple payments per week, or None.
 
     Rule when several cues appear:
     1. Drop negated cues: a cue followed within two words by nahi/nahin/not/नहीं, or preceded by
@@ -596,35 +644,44 @@ def parse_frequency(text: str, *, strong_only: bool = False) -> str | None:
         if t.key in _ADJ:
             freq, strong = _ADJ[t.key]
             first = j
-            har = _har_index(toks, j)
-            if har is not None:
-                first, strong = har, True
-            cues.append((toks[first].start, t.end, freq, strong, first, j))
-            continue
-        period = _PERIOD.get(t.key)
-        if period is None:
-            continue
-        p = _prev(toks, j)
-        num = ends.get(p) if p is not None else None
-        first = j
-        if num is not None:
-            value, first = num[0].value, num[1][0]
-            if (value == 2 and period == "week") or (value == 15 and period == "day"):
-                freq = "fortnightly"
-            elif value == 1 and period != "day":
-                freq = _PERIOD_FREQ[period]
-            else:
-                continue
         else:
+            period = _PERIOD.get(t.key)
+            if period is None:
+                continue
+            p = _prev(toks, j)
+            num = ends.get(p) if p is not None else None
+            first, strong = j, False
             freq = _PERIOD_FREQ[period]
+            if period == "week" and p is not None and toks[p].key in _ALTERNATE:
+                first, freq, strong = p, "fortnightly", True
+            elif period == "week" and p is not None and toks[p].key == "nd" and p and toks[p - 1].value == 2:
+                first, freq, strong = p - 1, "fortnightly", True
+            elif period == "week" and p is not None and toks[p].key in _OTHER_ORDINAL:
+                continue
+            elif num is not None:
+                value, first = num[0].value, num[1][0]
+                if (value == 2 and period == "week") or (value in (14, 15) and period == "day"):
+                    freq = "fortnightly"
+                elif value == 7 and period == "day" and _har_index(toks, first) is not None:
+                    freq = "weekly"
+                elif value != 1 or period == "day":
+                    continue
+            elif period == "day" and _har_index(toks, first) is None:
+                continue  # a bare "din" is too vague to be a schedule
         har = _har_index(toks, first)
-        strong = har is not None
         if har is not None:
-            first = har
-        elif num is None and period == "day":
-            continue  # a bare "din" is too vague to be a schedule
+            first, strong = har, True
+        if freq == "weekly":
+            if first and toks[first - 1].key in _BIWEEKLY:
+                continue  # bi-weekly is ambiguous
+            if _multiple_payments(toks, first, j):
+                freq, strong = "multiple times a week", True
         cues.append((toks[first].start, t.end, freq, strong, first, j))
     live = [c for c in cues if not _negated(toks, c[4], c[5])]
+    if live and live[-1][2] == "weekly" and cues[-1][2] == "weekly" and live[-1] != cues[-1]:
+        return None  # "weekly, sorry, not weekly"
+    if any(c[2] == "weekly" for c in live) and any(c[2] in ("fortnightly", "multiple times a week") for c in live):
+        return None  # Contradictory schedules need an explicit correction.
     if strong_only:
         live = [c for c in live if c[3]]
     if not live:

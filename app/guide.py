@@ -69,6 +69,7 @@ _INTENTS = (
     ("private", r"pin\b|otp|पासवर्ड|पिन\b|ओटीपी|password|account number|ആധാർ|ഒടിപി|[0-9]{7}"),
     ("safety", r"bribe|officer|agent|threat|pressure|extra money|demand|धमक|रिश्वत|दबाव|अफसर|കൈക്കൂലി|ഭീഷണി|നിർബന്ധ"),
     ("late", r"miss|late\b|penalt|default|struggle|can.?t pay|cannot pay|skip|shortfall|unable|कम पड़|देर|छूट|चूक|जुर्माना|nahi bhar|വൈകി|മുടങ്ങ|അടച്ചില്ല|അടയ്ക്കാൻ കഴിയില്ല|പിഴ"),
+    ("unknown", r"\bbounce(?:d)?\b|बाउंस|ബൗൺസ്"),
     ("unknown", r"foreclos|prepay|early repay|tax\b|guarant|penal interest|credit score|stock|invest|eligib|माफ|मंजूर|മുൻകൂർ"),
     ("compare", r"compar|other loan|versus|\bvs\b|both|cheaper|differen(?:t loans|ce between)|better|which loan|दोनों|तुलना|कौन सा|सस्ता|dono|sasta|താരതമ്യ|രണ്ടും|രണ്ടു വായ്പ|ഏത്"),
     ("apr", r"\bapr\b|annual rate|interest rate|ब्याज|ब्याज़|दर\b|byaaj|byaj|പലിശ|വാർഷിക"),

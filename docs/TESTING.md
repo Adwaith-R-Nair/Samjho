@@ -23,6 +23,21 @@ Playwright and axe-core. They are development tools and are unnecessary for runn
 For a coverage run install pytest-cov separately and use
 `python -m pytest -q --cov=app --cov-report=term-missing`.
 
+## Off-script review
+
+```sh
+python -m pytest -q tests/test_frequency_safety.py tests/test_amount_safety.py tests/test_private_safety.py tests/test_demo_promises.py tests/test_judge_scenarios.py
+```
+
+The review started from the release at `67d778a`. A targeted 57-case development suite passed
+42 before fixes. A fresh reviewer then froze 35 different turns before trying the revised build.
+It passed 28 initially. Two clear agreements and one deferral needed clarification, one demand
+was missed, a denial triggered a false hold, privacy was lost on a repeat, and a conflicting term
+was overlooked. The last criterion checked an explicit duration conflict as well as frequency.
+After revisions both sets passed on three runs. Repeating deterministic tests does not provide
+independent samples. Treat exposed cases as regression checks. The public tests above cover the
+failure modes and controls. Neither set estimates a population error rate.
+
 ## Local demonstration without keys
 
 Start `python -m uvicorn app.main:app --host 127.0.0.1 --port 7860` with no keys, calls off and
@@ -100,7 +115,7 @@ python -m scripts.pilot_smoke lab --live
 
 A successful Malayalam run requires a clean close, returned audio, a correction from 4/5 to 5/5,
 a refusal and a verified receipt matching the sealed record. The English guide expects compare,
-missed payment and stop. The English lab expects a recheck and then refusal. Report failed runs
+missed payment and stop. The English lab expects a recheck and then refusal. The Malayalam command reports the state path, number of turns, grades, closure and receipt checks. It omits the transcript. Report failed runs
 alongside passes. Synthetic voices do not establish pronunciation quality or human comprehension.
 
 ## Real phone rehearsal

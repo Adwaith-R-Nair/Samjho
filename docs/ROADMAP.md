@@ -13,7 +13,7 @@ person's right to decline. The current app makes no operational lending decision
 | Languages | Hindi and English support a free teach-back. Malayalam beta asks for one fact at a time using a limited number vocabulary and stricter agreement rule. | Test real audio and local phrasing independently before expanding each language. |
 | Decision | Recognise questions, hesitation and safety concerns. Read the active terms again on a standalone request before a decision. `/lab` compares two endings with identical correct answers. | The lab is synthetic. Recognising some phrases cannot identify all pressure, ambiguous speech or transcription errors. |
 | Evidence | Verify a full record against its chain or use `/proof` for an Ed25519 receipt with an optional offline record match. | The default signing key changes on restart. A valid signature cannot prove identity, willingness or review clearance. |
-| Review | `/lender` shows scoped records, case filters, suggested next steps, a printed summary, stored verification and first misses by fact. | No staff assignments, response deadlines, grievance access roles or completed referrals. A yes can still require review. |
+| Review | `/lender` shows scoped records, case filters, suggested next steps, a printed summary, stored verification and first misses by fact. | No staff assignments, response deadlines, grievance access roles or completed referrals. A yes can still require review for unresolved questions or facts. A demand or missing private check prevents an affirmative outcome. |
 | Privacy and reliability | Signed viewer cookies, review codes outside URLs, request limits, selected log filtering, local-only replay access and voice interruption handling. | No durable user accounts, multi-worker controls or production retention policy. Providers and exported files need separate safeguards. |
 
 Nine synthetic examples run without speech keys in Hindi or English. Malayalam has its own walkthrough.
@@ -56,7 +56,7 @@ to pay has been established.
 
 ## Test and release gates
 
-The suite has **1,804 tests**. Run `python -m pytest -q` and `python -m eval.run_eval` in the
+The suite has **2,113 tests**. Run `python -m pytest -q` and `python -m eval.run_eval` in the
 project environment. The current text evaluation has 53 synthetic phrases and 71 checks for the
 first sample. A false green fails it. Maintain separate holdouts for new languages and noisy speech.
 No private recordings or real borrower details belong in the repository or demonstration.

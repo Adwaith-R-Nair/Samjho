@@ -77,7 +77,10 @@ forms including saade, sava, paune, dedh and dhai. Weak words require context. I
 confusions such as fifteen/fifty and pachaas/pachpan with the alternative word. This list cannot
 cover every recognition error.
 
-`parse_frequency` recognises weekly, monthly, fortnightly and daily schedules. It considers
+`parse_frequency` recognises weekly, monthly, fortnightly, daily and multiple payments per week.
+Every other week and twice per week fail the weekly check. Ambiguous or negated periods
+can require clarification. An explicit week count or clearly inconsistent month or year term
+can disqualify a weekly answer. This is a contradiction check, not an additional duration score. It considers
 negations and stronger repeated-period cues. `parse_count` and `parse_duration` separate payment
 counts and durations. A number of weeks alone need not establish a schedule.
 
@@ -90,7 +93,9 @@ counts and durations. A number of weeks alone need not establish a schedule.
    total have separate vocabularies. Correction, negation, echoed words, conflicting alternatives
    and sanctioned-amount context affect which evidence survives.
 3. A single uncued response can answer an amount target. Otherwise `_closest_by_size` can infer
-   a nearby fact within its relative gap bound. Explicit cues can replace a size guess. Two
+   a nearby fact within its relative gap bound. Explicit cues can replace a size guess. A number negated immediately
+   before or after it is excluded. An explicit repayment amount cannot earn cash credit by size.
+   A narrow exception accepts a bare amount followed by the Hindi instalment word at the total prompt. Two
    unlabelled guesses alone do not establish both facts. Conflicts can trigger confirmation.
 4. Sum recognised deduction parts under the 20% cap. Track the number of parts and their quoted
    fragments. Recognised claims of no deductions or full cash can also be assessed.
@@ -162,13 +167,24 @@ decision rules use `consent_answer` plus context checks.
 - Coaching, pressure, conditional language or reluctance can lead to a recheck, then `not_given`
   and a callback. A recognised personal affirmative can give `given`. A simple yes can qualify
   in Hindi or English. Novel wording, missed negation and third-party speech remain risks.
-- `given` can coexist with failed or unasked checks, open questions or a review flag. Only the
+- In Hindi and English, a detected demand or missing private answer prevents `given`.
+  A recognised open question about unpriced payment charges has the same effect. Keep the
+  actual words in the restricted record, append `agreement_withheld` and issue `not_given`.
+  A refusal or request for time keeps its own outcome. The receipt does not reveal the reason.
+- A repeat request at the private step returns to the alone check. A disclosed loss of privacy
+  skips that question. After a skip or interruption the final prompt offers refusal or
+  postponement only. Even a request to repeat the terms cannot read them back here.
+  A recognised wrong recipient ends the session without a recap.
+  Silence prompts refer to the pending task so answering a presence check cannot decide it.
+- `given` can coexist with missed numerical checks, other questions or a review flag. Only the
   queue applies the separate Clear rule. A receipt contains no clearance result.
 
 ### Answers
 
 `app/answer.py` tries fixed intents first. It covers the selected statement, including the
-insurance cost and stated cover where available. For some uncovered questions during explanation,
+insurance cost and stated cover where available. Multiplication questions can compare total
+payments with both sanction and cash received. Recognised late fee, bounce and proposed
+catch-up questions get a fixed uncertainty response and can remain in the local review record. For some uncovered questions during explanation,
 teach-back help or the decision, an enabled Hindi or English session can send a question and loan
 facts to Gemini. A four-thread pool bounds parallel requests. The caller waits at most three seconds.
 The response filter checks parsed numbers against `allowed_numbers` and drops recognised nonanswers.
@@ -178,7 +194,9 @@ the lender. Direct fact checks use fixed replies. Gemini never assigns facts, gr
 ### Malayalam beta
 
 `app/malayalam.py` and `app/ml_numbers.py` support the two built-in loans. They use fixed lines,
-a smaller number vocabulary and a targeted question for each fact. The same numerical judge and
+a smaller number vocabulary and a targeted question for each fact. A digit thousand may
+carry the Malayalam joining syllable before a one to three digit remainder. A full stop without
+that syllable cannot join two digit amounts. The same numerical judge and
 record format apply. A standalone recap repeats the active terms. A bare yes is insufficient at
 the final question. Privacy concerns, detected coaching, extra-money reports, unresolved checks
 or an unanswered question can finish without consent. Private answers and matched reports can be
@@ -438,7 +456,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **1,804 tests** and
+Run `python -m pytest -q` in the project environment for the **2,113 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

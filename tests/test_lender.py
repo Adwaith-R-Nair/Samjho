@@ -30,7 +30,7 @@ def test_queue_seeds_and_filters_without_disclosing_words():
         assert all(row["label"] == "SYNTHETIC" for row in data["rows"])
         assert sum(row["status"] == "Clear" for row in data["rows"]) == 2
         row, = client.get("/api/records?case=HOLD_REVIEW").json()["rows"]
-        assert row["decision"] == "YES" and row["status"] == "Needs a person"
+        assert row["decision"] == "NOT SEALED" and row["status"] == "Needs a person"
         assert row["flag_notes"] == ["Grievance officer only"]
         assert "her_words" not in json.dumps(data) and "entries" not in json.dumps(data)
         assert len(row["facts"]) == 5 and len(row["seal"]) == 16

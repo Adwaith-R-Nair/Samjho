@@ -54,7 +54,7 @@
     },
     {
       "id": "not_alone_callback", "masked": "+91XXXXXX4105", "channel": "phone",
-      "expect": {"consent": "given", "first": 5, "after": 5, "cases": ["CALLBACK"]},
+      "expect": {"consent": "not_given", "first": 5, "after": 5, "cases": ["CALLBACK"]},
       "steps": [
         {"deva": "हाँ", "roman": "haan"},
         {"deva": "आगे", "roman": "aage"},
@@ -65,7 +65,7 @@
     },
     {
       "id": "hold_review", "masked": "+91XXXXXX4106", "channel": "phone",
-      "expect": {"consent": "given", "first": 5, "after": 5, "cases": ["HOLD_REVIEW"]},
+      "expect": {"consent": "not_given", "first": 5, "after": 5, "cases": ["HOLD_REVIEW"]},
       "steps": [
         {"deva": "हाँ", "roman": "haan"},
         {"deva": "आगे", "roman": "aage"},

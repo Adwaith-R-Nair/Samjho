@@ -646,3 +646,56 @@ fake dialler. No real call, routing, APR recalculation or document verification.
 - Two complete Malayalam synthetic audio sessions on the live speech service scored 4/5 then 5/5, declined, and verified against the signed receipt. The guide handled comparison, a missed week and stop. The lab rechecked a coached reply and accepted a refusal. No physical mic, real phone call or recording was involved in these V2 runs.
 - Checked 31 main browser states across 390x844, 1366x768 and 1440x900, plus denied permissions, cancellation, failed requests, an empty verifier, an incomplete session, a ₹500 statement mismatch and retry. All 30 clips decoded in Chromium. The sample receipt fit one A4 page. An edited file failed and the original still passed. Selected automated accessibility checks found no violations on the tested screens.
 - The dependency scan reported no known vulnerabilities in 88 installed packages after the update. The [security notes](SECURITY.md) describe controls, remaining risks and the work needed before a pilot. Real carrier testing, a local Docker build and independent native-speaker validation remain outstanding.
+
+## 13 Dec 2026 | Off-script review and borrower safety
+
+### What the new checks found
+
+The older 71 text checks and 60 adversarial examples all passed while new tests still found
+unsafe answers. The first targeted review passed 42 of 57 cases. A separate reviewer later froze
+35 fresh turns and saw 28 pass. After repairs the same suites passed 57/57 and 35/35 on each
+of three runs. Cases used to fix the build are now regression cases. See the
+[test guide](TESTING.md) and [bugs B19 to B28](../bugs.md).
+
+### What changed
+
+- Rejected negated amounts, conflicting labels, twice-weekly payments, alternating weeks and
+  obvious duration conflicts. Kept controls for corrections, regular weekly payments and
+  honest affirmative answers. Two differently worded agreements and an overnight delay now work.
+- Corrected a missed threat after a denial and the false hold caused by an explicit denial.
+  A repeat at the private step now checks privacy again. With lost privacy there is no automatic
+  or requested read-back. Do not issue a signed agreement for a held or skipped private check.
+  A refusal is still recorded. The matching examples, lab and queue tests changed with the rule.
+- Stopped on a recognised wrong recipient or an opening request to stop. Reworded silence
+  prompts to avoid interpreting a presence check as agreement. Removed spoken promises of real
+  delivery and callbacks. Reviewed the changed scripted outputs and updated their checksum.
+- Corrected repayment multiplication questions and distinguished the difference over the loan
+  from the difference over cash received. Leave recognised unknown late charges or catch-up
+  terms for review. Avoid presenting the processing fee as a penalty.
+- Labelled the stage walkthrough as text, kept the start of long examples visible, moved keyboard
+  focus to a newly revealed decision and showed open questions alongside flags.
+
+### Verification
+
+2,113 tests passed with seven upstream deprecation warnings. The separate synthetic evaluation
+passed 71/71 with zero false passes or false failures. All 60 earlier synthetic challenge cases
+held. Ruff and Pyright were clean. The repeatable browser checks passed three times at all
+three viewport sizes after the focus changes.
+
+The synthetic live English reply lab passed. Two generated Malayalam speech rehearsals then
+failed the full acceptance check. The first did not capture a detailed cause. Added diagnostics
+for states, grades, closure and signature status without printing words. The second showed the
+service splitting a spoken instalment into a digit thousand with a Malayalam joining syllable
+and a remainder. The subsequent turns were out of step. The refusal and signature survived,
+but the score was only 1/5 then 2/5. Added support for that specific number construction and
+14 checks including ambiguous alternatives and decimals. Live speech is still a beta path.
+No real telephone or human participant was used for these checks.
+
+A further generated Malayalam trial stopped with a runtime error. The last live retry heard
+nine replies, verified the receipt at 3/5 and closed without agreement. Replaying the same
+synthetic inputs offline showed that a pause after the payout label hid the initial mistake
+and a space in the weekly phrase stalled the schedule check. Four of ten new tests failed
+before the fix. Accepted these two word boundaries in complete answers only. All ten checks
+then passed three times, including a full correction, refusal and receipt with each instalment
+format. All 164 Malayalam module tests passed. No further live run after that repair. Prefer
+the English mic and the Malayalam text walkthrough until the live route is rehearsed.

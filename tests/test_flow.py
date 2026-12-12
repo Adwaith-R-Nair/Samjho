@@ -499,10 +499,11 @@ def test_a_day_alone_is_not_a_schedule_when_nobody_asked():
     assert "frequency" not in {k for k, v in grade("अगले सोमवार", SAMPLE_LOAN, None).items() if v.status != "grey"}
 
 
-def test_goodbye_only_promises_questions_reach_the_lender_when_there_are_some():
+def test_clean_goodbye_never_promises_to_send_questions():
     s = Session()
     to_teachback(s)
     s.hear("adtaalis hazaar chaar sau das haath mein, pandrah sau nabbe kategi, har hafte ek hazaar pachaanve, kul chhappan hazaar nau sau chaalees")
+    s.hear("हाँ, अकेली हूँ")
     s.hear("नहीं")
     ev = s.hear("हाँ, मैं समझ गई और सहमत हूँ")
     bye = " ".join(e["en"] for e in says(ev))
@@ -517,7 +518,7 @@ def test_insurance_cover_is_described_only_when_the_loan_states_it():
     stated = fixed_answer("बीमा क्या है?", SAMPLE_LOAN)
     assert "pays off the rest of the loan" in stated["en"] and "590" in stated["en"]
     bare = fixed_answer("बीमा क्या है?", dataclasses.replace(SAMPLE_LOAN, insurance_cover=None))
-    assert "pays off" not in bare["en"] and "lender will tell you" in bare["en"] and "590" in bare["en"]
+    assert "pays off" not in bare["en"] and "Ask the lender what it covers" in bare["en"] and "590" in bare["en"]
 
 
 # ---- a confused question is never a no (friend's test call, 29 Nov) ---------------------------
@@ -920,7 +921,7 @@ def to_final_consent(s: Session) -> None:
     "text, expect",
     [
         ("हाँ मैं समझ गई और सहमत हूँ लेकिन एक और बार इसके बारे में बताओगे?", "48,410"),
-        ("नहीं, मैं पूछ रहा था। इससे ज़्यादा अच्छा कोई loan होगा क्या?", "costs you nothing"),
+        ("नहीं, मैं पूछ रहा था। इससे ज़्यादा अच्छा कोई loan होगा क्या?", "ask for time"),
     ],
 )
 def test_a_question_at_consent_is_answered_and_consent_asked_again(text, expect):
@@ -1065,7 +1066,7 @@ def test_an_upset_question_at_consent_is_heard_answered_and_asked_again():
         "क्या आप इससे अच्छा loan मेरे को नहीं दे सकते? यह बहुत गंदा loan है। आपने जो समझाया वो मेरे को एक तो समझ नहीं आया।"
     ))
     assert out[0]["en"].startswith("I hear you, and you are right to ask.") and "do you want this loan" in out[-1]["en"]
-    assert "costs you nothing" in out[0]["en"]  # the better-loan question he asked, not only the explanation again
+    assert "ask for time" in out[0]["en"]  # the better-loan question he asked, not only the explanation again
     assert s.consent is None
 
 
@@ -1404,7 +1405,7 @@ def test_a_demand_mentioned_during_the_explanation_is_held_at_once():
     s.start()
     s.hear("yes")
     out = says(s.hear("officer ne 500 rupaye liye, chai pani ke liye"))
-    assert "goes straight to the lender's grievance officer" in out[0]["en"]
+    assert "This demo cannot send a complaint." in out[0]["en"]
     assert out[-1]["en"] == "Any other question? Otherwise say 'next'."  # then the same question again
     assert s.extra_money_reported is True and s.state == "explain"
 
@@ -1571,7 +1572,7 @@ def test_every_ending_of_the_final_question_leaves_her_the_numbers():
 
 def test_the_intro_does_not_promise_a_private_conversation():
     out = says(Session(lang="en").start())[0]["en"]
-    assert "private" not in out and "Saying no costs you nothing" in out
+    assert "private" not in out and "You can say no or stop at any time" in out
 
 
 def test_a_count_of_weeks_after_a_full_stop_is_not_an_amount():
@@ -1605,7 +1606,7 @@ def test_a_demand_said_at_the_final_question_is_held_and_consent_asked_again():
     to_final_consent(s)
     out = says(s.hear("officer ne 500 rupaye liye the, chai pani ke liye"))
     assert s.extra_money_reported is True and any(c["case"] == "HOLD_REVIEW" for c in _cases(s))
-    assert "goes straight to the lender's grievance officer" in out[0]["en"] and s.consent is None
+    assert "This demo cannot send a complaint." in out[0]["en"] and s.consent is None
 
 
 def test_a_bug_in_one_turn_asks_her_to_say_it_again_instead_of_crashing(monkeypatch):

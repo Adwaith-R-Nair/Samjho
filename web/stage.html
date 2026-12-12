@@ -47,7 +47,7 @@
           </div>
           <p id="availability" class="small">Checking voice services...</p>
           <div class="try" id="walkthrough">
-            <label for="scenario">Synthetic walkthrough</label>
+            <label for="scenario">Synthetic walkthrough · Text only</label>
             <div class="actions"><select id="scenario">
               <option value="informed_no">Understands, then declines</option>
               <option value="repair_then_pass">Corrects the cash amount</option>
@@ -86,7 +86,7 @@
         </div>
         <div id="outcome" hidden>
           <p class="eyebrow" id="decisionTitle">Her decision</p>
-          <h1 id="decision"></h1>
+          <h1 id="decision" tabindex="-1" aria-describedby="reason"></h1>
           <p id="statementSeal" class="small" hidden></p>
           <p id="reason"></p>
           <div class="actions">

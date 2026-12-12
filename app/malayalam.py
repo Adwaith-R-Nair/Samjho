@@ -3,7 +3,7 @@
 import re
 
 from app import guide
-from app.flow import MAX_QUESTIONS, MAX_ROUNDS, MAX_UNCLEAR, Session
+from app.flow import _WRONG_RECIPIENT, MAX_QUESTIONS, MAX_ROUNDS, MAX_UNCLEAR, Session
 from app.grade import Evidence, Verdict, judge
 from app.loan import FACTS, SAMPLE_LOAN, SECOND_LOAN, Loan, kfs_sha256, loan_fields
 from app.ml_numbers import normalize, parse_fact, words
@@ -45,12 +45,14 @@ _ALONE = _line("ഇനി ഒരു സ്വകാര്യ ചോദ്യം 
                "I have a private question. Are you alone right now? Say yes or no.")
 _PRIVATE = _line("പറഞ്ഞ തുകയ്ക്ക് പുറമെ ആരെങ്കിലും നിങ്ങളോട് പണം ചോദിച്ചോ?",
                  "Did anyone ask you for extra money beyond the stated amounts?")
+_PRIVATE_REMINDER = _line("ഇപ്പോഴും തനിച്ചാണെങ്കിൽ മാത്രം കഴിഞ്ഞ ചോദ്യത്തിന് മറുപടി പറയൂ. നിർത്തൂ എന്നും പറയാം.",
+                          "Only answer the last question if you are still alone. You can also say stop.")
 _FINAL = _line("ഈ വ്യവസ്ഥകളിൽ വായ്പ എടുക്കാൻ നിങ്ങൾക്ക് സമ്മതമാണോ? സമ്മതിക്കുന്നു എന്നോ വേണ്ട എന്നോ പറയാം. "
                "സമയവും ചോദിക്കാം. തുകകൾ വീണ്ടും കേൾക്കാൻ ചുരുക്കം എന്ന് പറയൂ.",
                "Do you agree to these terms? Say I agree, no, or ask for time. Say recap to hear the figures.")
 _AGAIN = _line("വ്യക്തമായില്ല. ഒന്നുകൂടി പറയാമോ?", "I could not tell. Could you say that again?")
-_REVIEW = _line("സമ്മതം രേഖപ്പെടുത്തിയിട്ടില്ല. ഒരാളോട് തനിച്ച് സംസാരിക്കാൻ നിങ്ങളുടെ കാര്യം കുറിച്ചുവച്ചു.",
-                "No consent was recorded. I noted the need for a private conversation with a person.")
+_REVIEW = _line("സമ്മതം രേഖപ്പെടുത്തിയിട്ടില്ല. ഇത് ഡെമോയിൽ കുറിച്ചുവച്ചു. തിരികെ വിളിക്കാൻ സമയം നിശ്ചയിച്ചിട്ടില്ല.",
+                "No consent was recorded. I made a note in the demo. No return call was scheduled.")
 _DECLINED = _line("വായ്പ വേണ്ടെന്ന നിങ്ങളുടെ തീരുമാനം രേഖപ്പെടുത്തി. നന്ദി.",
                   "I recorded your decision to decline the loan. Thank you.")
 _NOT_STARTED = _line("ശരി, നമുക്ക് ഇവിടെ നിർത്താം.", "All right, we can stop here.")
@@ -109,6 +111,11 @@ _COACHED = re.compile(r"പറയാൻ പറ|നിർബന്ധി|വേ�
                       r"parayan par|nirbandh|say yes|say no|no choice|told me to|forcing me")
 _NOT_ALONE = re.compile(r"തനിച്ചല്ല|ഒറ്റയ്ക്കല്ല|ഒറ്റക്കല്ല|ആളുണ്ട്|കൂടെയുണ്ട്|അടുത്തുണ്ട്|കേൾക്കുന്നുണ്ട്|"
                         r"thanichalla|ottakkalla|not alone|someone is here")
+_ML_WRONG_RECIPIENT = re.compile(
+    r"(?:തെറ്റായ|റോങ്|റോങ്ങ്|റോംഗ്|wrong) ?നമ്പ|നമ്പർ തെറ്റി|(?:ആൾ|ആള്|ആളു) മാറി|"
+    r"(?:ഞാൻ|ഇത്) (?:അവളുടെ|അവന്റെ|അവരുടെ) (?:ഭർത്താ|ഭാര്യ|സഹോദര|മക[ൻൾന]|അച്ഛ|അമ്മ)|"
+    r"\b(?:number thetti|aal maari|aalu maari)\b"
+)
 _REPORT = re.compile(r"ഭീഷണി|കൈക്കൂലി|കമ്മീഷൻ|(?:പണം|കാശ്|രൂപ) (?:ചോദിച്ചു|വാങ്ങി|ആവശ്യപ്പെട്ടു)|"
                      r"kaikkooli|bheeshani|bribe|threat|asked for extra money")
 _CANT_PAY = re.compile(r"(?:അടയ്ക്കാൻ|അടക്കാൻ|കൊടുക്കാൻ|തിരിച്ചടയ്ക്കാൻ) (?:കഴിയില്ല|പറ്റില്ല|ബുദ്ധിമുട്ട്|വയ്യ)|"
@@ -156,9 +163,9 @@ class MalayalamSession(Session):
                            kfs_sha256=kfs_sha256(self.loan))
         self._state("consent")
         self._say(_line("നമസ്കാരം, ഞാൻ സമ്ഝോ. ഇത് ഒരു മാതൃകാ വായ്പയാണ്. ഞാൻ വിവരങ്ങൾ പറയാം. "
-                        "പിന്നെ നിങ്ങൾക്ക് മനസ്സിലായത് കേൾക്കാം. വ്യക്തിവിവരങ്ങൾ പറയേണ്ട.",
+                        "പിന്നെ നിങ്ങൾക്ക് മനസ്സിലായത് കേൾക്കാം. നിങ്ങളുടെ മറുപടികൾ ഡെമോയിൽ കാണാം. വ്യക്തിവിവരങ്ങൾ പറയേണ്ട.",
                         "Hello, I am Samjho. I will explain a sample loan, then listen to what you understood. "
-                        "Please leave out personal details."))
+                        "Your replies may appear in the demo. Please leave out personal details."))
         if self.recording:
             self._say(_line("നിങ്ങളുടെ അനുമതിയോടെ ഈ സംഭാഷണം ഡെമോയ്ക്കായി റെക്കോർഡ് ചെയ്യുന്നു.",
                             "With your permission this conversation is being recorded for a demo."))
@@ -171,7 +178,7 @@ class MalayalamSession(Session):
             return []
         self.ledger.append("nudged", state=self.state)
         if self.state == "private":
-            self._say(_AGAIN)
+            self._say(_PRIVATE_REMINDER)
         else:
             self._ask_again()
         return self._flush()
@@ -231,13 +238,20 @@ class MalayalamSession(Session):
         if not text or len(text) > 500 or sum(c.isdecimal() for c in text) >= 10:
             text = ""
         clean = normalize(text)
+        wrong_recipient = _WRONG_RECIPIENT.search(clean) or _ML_WRONG_RECIPIENT.search(clean)
         # Redact before the ledger, live browser and replay event stream.
         # This is text redaction only. A consented audio recording is separate.
-        shown = "[private]" if self.state == "private" or _REPORT.search(clean) else text.strip()
+        shown = "[private]" if self.state == "private" or wrong_recipient or _REPORT.search(clean) else text.strip()
         self.ledger.append("heard", text=shown, state=self.state, target=self.target)
         self._out.append({"type": "heard", "text": shown})
         try:
-            self._respond(shown, clean)
+            if wrong_recipient:
+                if _REPORT.search(clean):
+                    self._hold("possible demand for extra money or a threat")
+                self._end("not_started" if self.state == "consent" else "stopped", "", _NOT_STARTED,
+                          "different speaker or wrong number, verify the recipient before any contact")
+            else:
+                self._respond(shown, clean)
         except Exception:  # noqa: BLE001 - Fail closed on any turn fault without logging private text.
             if not self.done:
                 self.ledger.append("error", state=self.state)
@@ -351,8 +365,12 @@ class MalayalamSession(Session):
 
     def _report(self) -> None:
         self._hold("possible demand for extra money or a threat")
-        self._end("not_given", "", _line("നന്ദി. ഇത് സ്വകാര്യമായി പരിശോധിക്കാൻ മാറ്റിവച്ചു. സമ്മതം രേഖപ്പെടുത്തിയിട്ടില്ല.",
-                                        "Thank you. I flagged this for private review. No consent was recorded."))
+        self._end("not_given", "", _line(
+            "പറഞ്ഞതിന് നന്ദി. ഈ ഡെമോ വഴി പരാതി അയയ്ക്കാൻ കഴിയില്ല. സുരക്ഷിതമായപ്പോൾ വായ്പ നൽകിയ സ്ഥാപനത്തിലെ "
+            "പരാതി പരിഹാര ഉദ്യോഗസ്ഥനോട് നേരിട്ട് സംസാരിക്കൂ. സമ്മതം രേഖപ്പെടുത്തിയിട്ടില്ല.",
+            "Thank you for telling me. This demo cannot send a complaint. When it is safe, speak directly to "
+            "the lender's grievance officer. No consent was recorded.",
+        ))
 
     def _private(self, clean: str) -> None:
         if clean in _YES | {"ചോദിച്ചു", "അതെ ചോദിച്ചു", "chodichu", "yes they did"}:
