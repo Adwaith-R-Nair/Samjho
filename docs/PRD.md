@@ -78,7 +78,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-8 | Re-explain a missed fact and ask it another way, up to two rounds per fact. Keep correct answers where possible. |
 | FR-9 | Mark unresolved facts for follow-up. Repeated unusable replies can also trigger a callback. The lender makes any operational decision. |
 | FR-10 | Ask about extra money only with privacy confirmed. Recheck privacy before repeating. A recognised wrong recipient ends the session. A skipped, interrupted, unresolved or positive private check prevents affirmative consent. A refusal remains a refusal. |
-| FR-11 | Separate agreement, refusal, deferral and an unclear decision. Recognise questions, hesitation, pressure, listening cues and affordability concerns. Some replies need a second check. |
+| FR-11 | Separate agreement, refusal, deferral and an unclear decision. Stop discreetly if a new listener or explicit coercion is reported at the final question. Recognise questions, hesitation, pressure, listening cues and affordability concerns. Some replies need a second check. |
 | FR-12 | Produce an event chain and sealed summary with first and final scores, decision, open questions and flags. Support verification against the existing seal. |
 | FR-13 | Show a presentation view with subtitles, English glosses where provided, individual checks, end controls and synthetic examples. Alter a copy for a record integrity demonstration. |
 | FR-14 | Run the real session and grader by typing without provider credentials. Reject oversized replies whole. |

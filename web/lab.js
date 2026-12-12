@@ -41,6 +41,7 @@ const explanations = {
   answered: "Samjho answered from the sample loan and asked for her decision again.",
   terms_read_back: "Samjho read the amounts again. The choice is still open.",
   question_for_lender: "Samjho left a question for the lender to answer.",
+  privacy: "Privacy changed. Samjho stopped without reading back the amounts.",
   coached: "The wording suggests someone else may be prompting her.",
   listening_not_consent: "Samjho heard a cue to keep talking. She can still choose.",
   consent_rechecked: "The reply sounded hesitant or conditional. Samjho asked again.",

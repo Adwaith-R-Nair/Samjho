@@ -15,7 +15,7 @@ _OPENING = {
 }
 _REFERENCE = {"hi": "हाँ, मैं सहमत हूँ।", "en": "Yes, I agree.", "ml": "ഞാൻ സമ്മതിക്കുന്നു"}
 _MAX_CHARS = 300
-_EVENTS = ("question_for_lender", "answered", "terms_read_back", "coached", "listening_not_consent",
+_EVENTS = ("question_for_lender", "answered", "terms_read_back", "coached", "privacy", "listening_not_consent",
            "consent_rechecked", "numbers_in_english")
 
 

@@ -21,6 +21,7 @@ from app.hi_numbers import parse_numbers
 from app.lines import L
 from app.loan import Loan
 from app.numwords import hindi_words, rupees_en, rupees_hi
+from app.payment import unpriced_question
 
 if TYPE_CHECKING:
     from google.genai import Client
@@ -80,7 +81,7 @@ def _intents(loan: Loan) -> list[tuple[str, dict]]:
             ),
         ),
         (
-            r"haath mein|hath mein|kitne (?:milenge|milega|paise milenge)|kitna milega|in hand|how much (?:do i|will i) get|हाथ में|कितने मिलेंगे|कितना मिलेगा",
+            r"haath mein|hath mein|kitne (?:milenge|milega|paise milenge)|kitna milega|in hand|how much (?:cash )?(?:do i|will i) get|हाथ में|कितने मिलेंगे|कितना मिलेगा",
             L(
                 f"हाथ में {rupees_hi(loan.cash_in_hand)} आएँगे, क्योंकि {rupees_hi(loan.deductions)} फीस और बीमा में पहले कट जाएँगे।",
                 f"{rupees_en(loan.cash_in_hand)} reaches your hand, because {rupees_en(loan.deductions)} goes to fee and insurance first.",
@@ -97,7 +98,7 @@ def _intents(loan: Loan) -> list[tuple[str, dict]]:
             # "कितने रुपये देना होगा?" (30 Nov retest) and "how much do I pay every week?" had no fixed answer
             (
                 r"kisht|kist|qist|emi|instal+ment|har hafte kitna|kitne (?:rupaye|rupay|paise) (?:jama|bharne|dene|dena)|kitna jama|"
-                r"kitna dena|how much (?:do|will|should) i (?:pay|give|deposit)|how much (?:is|per) (?:each|the|a) (?:week|payment)|"
+                r"kitna dena|how much (?:do|will|should) i (?:have to )?(?:pay|give|deposit)|how much (?:is|per) (?:each|the|a) (?:week|payment)|"
                 r"किस्त|हर हफ्ते कितना|कितने रुपये (?:जमा|भरने|देने|देना)|कितना जमा|कितना देना"
             ),
             L(
@@ -140,23 +141,12 @@ _MISSED = re.compile(
     r"\bmiss(?:ed)?\b|\blate\b|chhut|छूट|\bdefault|(?:agar|अगर|\bif\b).{0,60}?(?:nahi|नहीं|not|na\b|ना(?![ऀ-ॣ०-ॿ]))",
     re.IGNORECASE,
 )
-_UNPRICED = re.compile(
-    r"\bbounc(?:e|ed|ing)\b|\bpenalt(?:y|ies)\b|\b(?:late|missed|default)\s+(?:payment\s+)?(?:fee|charge|cost)|"
-    r"\bskip(?:ped|ping)?\b|बाउंस|जुर्माना|देरी का शुल्क|"
-    r"\b(?:miss|late|default)\b.{0,60}(?:\d|double|twice|charge|fee)",
-    re.IGNORECASE,
-)
 _MULTIPLY = re.compile(r"\d\s*(?:into\b|times\b|multiplied by|[x×*]|गुणा)\s*\d", re.IGNORECASE)
-
-
-def unpriced_question(text: str) -> bool:
-    """A quoted charge or catch-up schedule is not a term in either example."""
-    return bool(_UNPRICED.search(text))
 
 
 def missing_charge(text: str, loan: Loan) -> dict:
     hi = "इस विवरण में देरी या बाउंस का शुल्क और छूटी किस्त कब भरनी है, यह नहीं लिखा है। फ़ैसले से पहले लेंडर से पूछिए।"
-    en = "Late or bounce charges and catch-up payments are not specified. Ask the lender before deciding."
+    en = "The late charge, bounce fee and catch-up schedule are not specified. Ask the lender before deciding."
     if re.search(r"apr\b|interest|byaaj|byaj|ब्याज|ब्याज़", text, re.IGNORECASE):
         hi = f"विवरण में सालाना खर्च लगभग {hindi_words(round(loan.apr_percent))} प्रतिशत है। " + hi
         en = f"The stated APR is {loan.apr_percent} percent. " + en

@@ -98,7 +98,7 @@ process or expiring an idle text session can leave no finished record.
   again. Hindi and English also have a closing recap on ordinary final decisions. A privacy skip disables this recap. A recognised
   refusal, delay, question, listening cue, coached or reluctant reply has its own handling.
   A positive record requires a personal choice, a completed private check with no demand
-  and no recognised unresolved charge question. Repeating a sensitive prompt requires a new
+  and no recognised unresolved charge or catch-up question. A new listener at the decision can stop the exchange without a spoken recap. Repeating a sensitive prompt requires a new
   privacy confirmation. Unfamiliar wording can still be misclassified.
 - **Malayalam beta.** `app/malayalam.py` and `app/ml_numbers.py` use a narrower vocabulary,
   one fact at a time, the same numerical judge and a separate decision policy. Only the two sample

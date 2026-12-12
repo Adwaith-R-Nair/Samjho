@@ -19,10 +19,10 @@ from app.answer import (
     fixed_answer,
     is_repeat_request,
     missing_charge,
-    unpriced_question,
     warm,
 )
 from app.grade import Verdict, assign, grade
+from app.payment import unpriced_question
 from app.hi_numbers import parse_numbers
 from app.loan import FACTS, SAMPLE_LOAN, TOLERANCE, Loan, kfs_sha256, loan_fields, truth
 from app.numwords import english_words, hindi_words, rupees_hi
@@ -375,6 +375,22 @@ _LOST_PRIVACY = re.compile(
     r"अकेल|सुन रह|सुन सक|स्पीकर|बात नहीं कर",
     re.IGNORECASE,
 )
+# Keep "I'm listening" separate from a warning about another listener.
+_PRIVACY_CHANGED = re.compile(
+    r"\b(?:not alone|no longer alone|not private|on speaker(?:phone)?|"
+    r"(?:someone|somebody|another person|others?|he|she) (?:can hear|is listening|are listening)|"
+    r"(?:came|walked) (?:back )?in(?:to)? the room|akel[ia] nahin?)\b|"
+    r"अकेल[ीा] नहीं|कोई .{0,32}सुन रह|पास में कोई",
+    re.IGNORECASE,
+)
+_FORCED_CHOICE = re.compile(
+    r"\b(?:forcing|making|coercing|pressuring) me (?:to )?(?:say yes|agree|accept|consent)\b",
+    re.IGNORECASE,
+)
+_RETURN_LATER = re.compile(
+    r"call\s+(?:me\s+)?(?:back\s+)?later|baad\s+mein\s+(?:phone|call)\s+kar|बाद\s+में\s+(?:फ़ोन|फोन|कॉल)\s+कर",
+    re.IGNORECASE,
+)
 _OWN_PROMISE = re.compile(
     r"^(?:maine (?:vaada|wada) kiya (?:hai )?(?:ki )?time pe bharung[ai]|"
     r"मैंने वादा किया (?:है )?(?:कि )?समय पर भरूँगी|i promised to (?:re)?pay on time)(?: |$)"
@@ -715,6 +731,22 @@ class Session:
                                         or _SOMEONE_NEAR.search(text)):
             self._private_later("privacy was lost or someone appeared to coach the answer")
             return self._flush()
+        if self.state == "final_consent" and (_PRIVACY_CHANGED.search(text) or _FORCED_CHOICE.search(text)):
+            # Do not read facts, the allegation or even the reason for stopping to a listener.
+            self.ledger.append("coached" if _FORCED_CHOICE.search(text) else "privacy")
+            if _STRONG_DEMAND.search(text) and _private_answer(text) is True:
+                self._hold("review a reported demand privately")
+            self._case("CALLBACK", "verify privacy before any further conversation")
+            if _REFUSE.search(text) or consent_answer(text) is False:
+                self.consent = "declined"
+            elif _DEFER.search(text):
+                self.consent = "deferred"
+            else:
+                self.consent = "not_given"
+            self.ledger.append("consent", value=self.consent, words=text)
+            self._say(lines.stopped_for_callback())
+            self._finish()
+            return self._flush()
         if self.state == "final_consent" and self.private_asked is False:
             # No repeat, language switch, account details or recap on a shared phone.
             if _DEFER.search(text) and not _REFUSE.search(text):
@@ -764,7 +796,7 @@ class Session:
                 self._ask_again()
                 return self._flush()
         if (self.state in {"explain", "teachback", "check", "final_consent"}
-                and unpriced_question(text) and _QUESTION.search(text)
+                and unpriced_question(text)
                 and not (self.state == "final_consent" and consent_answer(text) is False)):
             # Known terms cannot settle a proposed penalty. Retain it for review even after an answer.
             if text not in self.questions:
@@ -787,6 +819,9 @@ class Session:
             return False
         if self.state == "consent" and _LATER.search(text):
             return False  # Preserve an explicit request to be called later.
+        if (self.state == "final_consent" and _DEFER.search(text) and _RETURN_LATER.search(text)
+                and not _STOP_ASK.search(_RETURN_LATER.sub("", text))):
+            return False  # A separate request to stop still wins.
         # A clear answer to the final question beats the goodbye around it: "haan main sahmat hoon, ab phone rakhti hoon".
         return not (self.state == "final_consent" and consent_answer(text) is not None)
 

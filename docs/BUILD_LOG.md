@@ -699,3 +699,26 @@ before the fix. Accepted these two word boundaries in complete answers only. All
 then passed three times, including a full correction, refusal and receipt with each instalment
 format. All 164 Malayalam module tests passed. No further live run after that repair. Prefer
 the English mic and the Malayalam text walkthrough until the live route is rehearsed.
+
+## 13 December | Missing payment terms and changes in privacy
+
+### Findings
+
+Four of 26 synthetic checks cleared an unanswered cost or timing question after a yes.
+A separate set of 48 English, Hindi and mixed-language checks passed 25 at baseline and
+40 after the first fix. Eighteen unsafe agreements fell to three, then zero. The final
+repairs covered a Hindi charge, paying a shortfall later, a changed listener, pressure
+and a request to decide later. The first new test runs caught 50 and 15 failures respectively.
+
+### Changes and verification
+
+- One shared missing-term rule keeps a fine or a proposed make-up payment open for review.
+  Spoken answers need no question mark. A known fee or payment can still be answered.
+- Stop discreetly when a new listener or coercion is reported at the final choice. Preserve
+  explicit refusals and requests for time. Both synthetic sets passed three repeats, 26/26
+  and 48/48. They are regression cases now. The 60 earlier challenges held.
+- Temporary release extractions had duplicated pytest modules. Limit automatic discovery
+  to the repository test directory. A prior check for late charge wording caught a change
+  in the response. Restored the clear label while retaining the missing-term warning.
+- The application suite has 2,223 tests. The separate evaluation has 71 checks on 53
+  synthetic answers. No live caller or lender participated.
