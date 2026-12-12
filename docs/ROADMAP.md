@@ -2,7 +2,7 @@
 
 Status words: **Done** (committed and tested), **Partly done**, **Planned** (not built). The build history with
 what broke and how it was fixed is in [BUILD_LOG.md](BUILD_LOG.md). Requirement IDs (FR-n) refer to
-[PRD.md](PRD.md). Test suite at the time of writing: 997 tests, all passing.
+[PRD.md](PRD.md). Test suite at the time of writing: 998 tests, all passing.
 
 ## Round 2: 27 to 30 Nov 2026
 

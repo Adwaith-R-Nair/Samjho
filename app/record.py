@@ -29,7 +29,11 @@ class Ledger:
         return self.hashes[-1] if self.hashes else GENESIS
 
     def append(self, kind: str, **data) -> dict:
-        entry = {"seq": len(self.entries), "t": round(time.time(), 3), "kind": kind, **data}
+        timestamp = round(time.time(), 3)
+        # A whole second loses its .0 in browser JSON. Offset that case by 1 ms before hashing.
+        if timestamp == int(timestamp):
+            timestamp += 0.001
+        entry = {"seq": len(self.entries), "t": timestamp, "kind": kind, **data}
         self.entries.append(entry)
         self.hashes.append(_link(self.head, entry))
         return entry

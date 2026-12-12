@@ -152,7 +152,7 @@ Status: **Built** means present in the code and covered by passing tests. **Plan
 | NFR-5 LLM never decides | Green, amber and red come only from `app/grade.py`. Gemini may explain, never judge: it is used only to answer her questions, and every number in its answer must be one of the loan's own numbers or the answer is discarded | Built |
 | NFR-6 Privacy | Sessions live in memory only; no audio, transcript or phone number is written to disk, except a session the person speaking has consented to save as a demo replay (`replays/<date>_<id>/`, phone numbers masked in its events, withdrawn by deleting the folder); phone numbers are kept only as salted hashes and logged masked; synthetic loan only; no Aadhaar asked or stored. Data sent to providers: audio to Sarvam (voice), call audio through Twilio (phone), and, when a Gemini key is set, the text of a question not covered by the fixed answers plus the loan's facts to Google | Built |
 | NFR-7 Secrets | Keys only from environment or `.env` (gitignored); never echoed by the API (tested) | Built |
-| NFR-8 Tamper evidence | Editing or removing any log entry breaks the seal (tested); a browser-written copy still verifies (tested) | Built |
+| NFR-8 Tamper evidence | A browser download verifies even at a whole-second boundary. Changing a timestamp, decision or fact invalidates the record (tested) | Built |
 | NFR-9 Cost and abuse | Phone calls off unless `CALLS_ENABLED=true` (read on every request); call limits as in FR-20; at most 4 live browser voice sessions | Built |
 | NFR-10 Responsiveness | A question that waits on Gemini never blocks audio: `Session.hear()` runs in a worker thread and Gemini has a 3 s cut-off | Built |
 

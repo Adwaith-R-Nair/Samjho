@@ -573,3 +573,9 @@ including a cued cash amount or total. A question, opening acknowledgement or lo
 does not earn a score. In the three synthetic early replies, cash was correctly marked red and the other four
 facts green. The 60 off-script cases now have zero stalls, six false passes and five wrong failures.
 997 tests passed and the grader eval matched 71 of 71 checks.
+
+### Preserve the seal through browser downloads
+A timestamp ending in `.0` could lose those two characters when the browser saved the record, producing a
+false tamper warning. New entries add one millisecond only when rounding lands on a whole second. Existing
+records and the verifier are unchanged. A JavaScript JSON round trip kept all four synthetic records valid.
+Changing one timestamp in each invalidated all four. 998 tests passed and the grader eval matched 71 of 71 checks.

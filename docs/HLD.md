@@ -270,7 +270,7 @@ inside a hosted container is lost on redeploy unless it is committed.
 | Abuse limits | Per number 1 call per 30 min and 3 per day; per IP 3 per hour; 2 calls at once and 40 per day overall; owner numbers skip only the per-number and per-IP limits; at most 4 live browser voice sessions, each up to 8 minutes |
 | Client IP | Taken from the socket; `CF-Connecting-IP` or `X-Forwarded-For` are trusted only when the request comes from loopback (a local tunnel) |
 | Input handling | Typed text truncated to 500 characters. The UI inserts user text with `textContent` or an HTML escape |
-| Integrity | Hash-chained ledger; tampering breaks the seal; a browser-written copy still verifies |
+| Integrity | The ledger hashes timestamps after rounding to milliseconds and adding 1 ms on exact seconds. Browser JSON round trips preserve the hash |
 | API surface | FastAPI's `/docs` and `/redoc` are turned off. Replay ids must match `^[A-Za-z0-9_-]{1,80}$`, only `events.jsonl`, `audio.wav` and `manifest.json` can be served, and the resolved path must sit directly inside the replay folder |
 
 The private extra-money answer is written to the record as a `HOLD_REVIEW` case and shown on the panel. Routing it

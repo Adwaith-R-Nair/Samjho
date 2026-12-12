@@ -430,6 +430,27 @@ def test_an_untouched_record_verifies_after_a_json_round_trip():
     assert verify_record(rec)
 
 
+def test_a_record_sealed_on_a_whole_second_survives_a_browser_round_trip(monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    from app.record import verify_record
+
+    monkeypatch.setattr("app.record.time", SimpleNamespace(time=lambda: 1765600000.0004))
+    record = _sealed_record()
+    assert verify_record(record)
+
+    # JSON.stringify drops the trailing .0 on whole numbers.
+    def browser_number(token):
+        value = float(token)
+        return int(value) if value.is_integer() else value
+
+    downloaded = json.loads(json.dumps(record), parse_float=browser_number)
+    assert verify_record(downloaded)
+    downloaded["entries"][0]["t"] += 0.001
+    assert not verify_record(downloaded)
+
+
 @pytest.mark.parametrize(
     "edit",
     [

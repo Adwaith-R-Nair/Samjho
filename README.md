@@ -45,7 +45,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements.txt pytest`, then `python -m pytest -q` (997 tests) and `python -m eval.run_eval`
+`pip install -r requirements.txt pytest`, then `python -m pytest -q` (998 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -87,7 +87,7 @@ nobody can ring numbers on the demo account). See [docs/ROADMAP.md](docs/ROADMAP
   `docs/BUILD_LOG.md` with a test made from the exact transcript.
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
   to 13 in a day (each remaining one explained).
-- **997 automated tests**, run on every push with a fresh-clone docker boot.
+- **998 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 
@@ -141,7 +141,8 @@ explained to a regulator. Design docs: [PRD](docs/PRD.md), [high-level design](d
 - Vendors already read loan terms aloud and record a "yes". What Samjho adds is evidence of what she could
   explain back at that moment: her own words, numbers checked in code, and only her gaps re-explained. We do not
   claim to be first at teach-back.
-- The seal shows the record was not changed after it was sealed: edit any value and verification fails. It does not
+- New records add one millisecond to timestamps rounded to a whole second so browser downloads retain the same
+  JSON number format. The seal detects edits to entries and summary fields. It does not
   prove the transcript is what she said (speech to text can mishear), and anyone who recomputes the whole chain can
   forge a self-consistent record, so in production the lender stores each seal on its side when it is made.
 - Consent uses Hindi and English phrase rules. Unseen wording can still fool them. A callback or review can
