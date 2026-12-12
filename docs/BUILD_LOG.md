@@ -759,3 +759,14 @@ Stop discreetly on a recognised speakerphone or additional listener. Leave unset
 transfer charges for review. The report change passed 699 focused isolated checks. The
 combined suite contains 2,394 tests. These examples are synthetic. A rule can still miss an
 unfamiliar expression.
+
+## 13 December | Meaning around the amount
+
+A new synthetic reviewer checked 20 replies after four other correct facts. Seven of ten
+deliberately incorrect replies earned green. One valid weekly answer needed a repeat. The
+fix checks who an amount belongs to, fractions, costs stated separately and schedules that
+change over time. Preserve genuine itemised sums and explicit corrections. Added 73 checks.
+The first 47 caught 30 failures. A further 19 caught 14, including a schedule fallback.
+Seven controls cover additions and legitimate total statements. Rechecked private grade
+counts against the earlier V2 build without printing or sharing any utterances. No
+classification changed on that comparison. The integrated suite has 2,467 tests.

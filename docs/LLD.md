@@ -93,14 +93,14 @@ counts and durations. A number of weeks alone need not establish a schedule.
    total have separate vocabularies. Correction, negation, echoed words, conflicting alternatives
    and sanctioned-amount context affect which evidence survives.
 3. A single uncued response can answer an amount target. Otherwise `_closest_by_size` can infer
-   a nearby fact within its relative gap bound. Explicit cues can replace a size guess. A number negated immediately
+   a nearby fact within its relative gap bound. Explicit cues can replace a size guess. Fractions, other borrowers' figures and totals stated before extra costs are filtered using the surrounding words. Explicitly itemised amounts can still be added. A number negated immediately
    before or after it is excluded. An explicit repayment amount cannot earn cash credit by size.
    A narrow exception accepts a bare amount followed by the Hindi instalment word at the total prompt. Two
    unlabelled guesses alone do not establish both facts. Conflicts can trigger confirmation.
 4. Sum recognised deduction parts under the 20% cap. Track the number of parts and their quoted
    fragments. Recognised claims of no deductions or full cash can also be assessed.
 5. During another amount question require a strong schedule cue. A frequency target also accepts
-   supported descriptions of the next due date. A correction can replace an earlier schedule.
+   supported descriptions of the next due date. A correction can replace an earlier schedule. A switch between weekly and monthly during the term cannot count as a fixed weekly schedule.
 
 `Evidence` carries the parsed value, quote, confidence, alternatives, assignment by size, number
 of parts and a conflict flag. `grade` returns a `Verdict` per assigned fact plus a grey verdict
@@ -468,7 +468,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **2,394 tests** and
+Run `python -m pytest -q` in the project environment for the **2,467 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

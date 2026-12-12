@@ -73,7 +73,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-3 | Prefer fixed answers. For supported uncovered questions allow optional, bounded Gemini help. Track questions that need the lender. |
 | FR-4 | Accept detailed early teach-back and partial replies. Prompt missing facts separately. |
 | FR-5 | Recognise Hindi, mixed Hindi and English, Devanagari, English words, digit groups and schedule cues. Preserve known possible alternative readings. |
-| FR-6 | Prompt on conflicts, weak context or ambiguity that changes a grade. Keep correction attempts separate from filler. |
+| FR-6 | Prompt on conflicts, weak context or ambiguity that changes a grade. Reject recognised fractional bases, changed schedules and other borrowers' figures. Keep correction attempts separate from filler. |
 | FR-7 | Grade each fact with fixed tolerances and retain evidence. Display first and latest checks. Green means within tolerance. |
 | FR-8 | Re-explain a missed fact and ask it another way, up to two rounds per fact. Keep correct answers where possible. |
 | FR-9 | Mark unresolved facts for follow-up. Repeated unusable replies can also trigger a callback. The lender makes any operational decision. |

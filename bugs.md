@@ -47,6 +47,7 @@ testing. The [build log](docs/BUILD_LOG.md) records the sequence of changes. The
 | B32 | An interrupted worker could repeat a private question after a listener arrived, accept a reply to an unheard prompt, lose the sealed refusal or stay silent after noise. | Discard stale private speech, recheck privacy, deliver the finished decision once and rearm idle reminders. [Worker checks](tests/test_voice_recovery.py) |
 | B33 | A failed browser connection could leave the mic running or an old callback could close a replacement session. | Stop on missing audio or lost device. Scope callbacks to one connection and release both audio and input. [Browser tests](tests/browser_voice.test.cjs) |
 | B34 | Four indirect payment requests could end clear after a yes. Two late listener disclosures led to spoken recaps. A delayed transfer question got the weekly figure. | Retain a demand before stopping, protect a newly shared call and leave missing settlement costs open. [Payment reports](tests/test_reporting_phrases.py) and [listener checks](tests/test_recheck_choice.py) |
+| B35 | Seven incorrect answers in a fresh review reached 5/5 by quoting the right figure in the wrong context or changing the schedule. | Recheck fractions, ownership, extra charges and changing schedules. Preserve explicit corrections and separate component amounts. [Fact context](tests/test_fact_context.py) |
 
 ## Open risks
 

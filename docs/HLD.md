@@ -85,7 +85,7 @@ process or expiring an idle text session can leave no finished record.
 
 - **Facts.** `app/grade.py` assigns amounts to net cash, combined deductions, instalment, frequency
   and total. `app/hi_numbers.py` handles digits, English, Hindi and mixed forms. The schedule must
-  match. Amount tolerances are in `app/loan.py`. A conflicting or ambiguous amount can prompt
+  match throughout the term. A quoted base for a fraction or a total before additional interest is insufficient. Amount tolerances are in `app/loan.py`. A conflicting or ambiguous amount can prompt
   a recheck. Each fact gets up to two explanations after an attempt. Unresolved facts or repeated
   filler can trigger a callback. The system measures immediate replies within those tolerances.
 - **Questions.** Fixed answers come first. For some uncovered Hindi or English questions,

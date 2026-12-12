@@ -33,6 +33,10 @@ CUES = {
     "total": r"\bkul\b|total|milakar|mila ke|wapas|waapas|vapas|lauta|return|repay|कुल|वापस|लौटा|मिलाकर",
 }
 _CUE_RE = {fact: re.compile(pattern, re.IGNORECASE) for fact, pattern in CUES.items()}
+_COMBINED_DEDUCTION = re.compile(
+    r"total\s+(?:of\s+)?(?:the\s+)?(?:fees?\s+(?:and|plus|\+)\s+insurance|insurance\s+(?:and|plus|\+)\s+fees?)\b",
+    re.IGNORECASE,
+)
 _WEAK_CUE = re.compile(r"ke baad|baaki|के बाद|बाकी", re.IGNORECASE)
 # A number directly followed by these is a count of weeks/months/instalments, not rupees.
 _COUNT_AFTER = re.compile(
@@ -132,6 +136,8 @@ def _nearest_cue(text: str, n: ParsedNumber) -> str | None:
                 dist += 4
             if dist < best_dist:
                 best, best_dist = fact, dist
+                if fact == "total" and _COMBINED_DEDUCTION.match(text, m.start(), c_hi):
+                    best = "deductions"
     return best
 
 
@@ -232,9 +238,59 @@ _NEGATED_BEFORE = re.compile(
 )
 # Repeating what Samjho said before saying what she thinks: "aapne bola 48,410 milenge, lekin mere hisaab se pura 50,000".
 _ECHO_BEFORE = re.compile(r"(?:aapne|आपने|aap ne)\s+(?:bola|kaha|बोला|कहा)|you said|you told me|aap bol rahe|आप बोल रहे", re.IGNORECASE)
+# An amount can be the basis of a calculation, a component, or someone else's
+# figure. Do not infer what she herself owes from any of these. Match next to
+# the number so a new amount following a correction remains usable.
+_OTHER = r"(?:she|he|(?:my |the )?(?:sister|brother|neighbou?r|friend|other borrower))"
+_OTHER_ACTION = r"(?:(?:will|would|should|is to|has to)\s+)?(?:gets?|receive[sd]?|pays?|repays?|paid|got)"
+_RECIPIENT = r"(?:didi|behen|bhai|usko|unko|दीदी|बहन|भाई|उसको|उनको)(?:\s+(?:ko|को))?"
+_COST = r"(?:interest|insurance|fees?|bya+j|bi+ma|beema|ब्याज|ब्याज़|बीमा|फीस)"
+_FRACTION = r"(?:half|quarter|double|twice|\d+\s*/\s*\d+)"
+_BASIS_BEFORE = re.compile(
+    rf"(?:\b{_OTHER}\s+{_OTHER_ACTION}|"
+    rf"{_RECIPIENT}|\b{_FRACTION}(?:\s+of)?|"
+    rf"(?:before|excluding|without)\s+{_COST}(?:\s+is)?)\s+(?:(?:rs\.?|rupees|₹)\s*)?$",
+    re.IGNORECASE,
+)
+_BASIS_AFTER = re.compile(
+    rf"^\s*(?:(?:rupees|rupaye|रुपये|रुपए)\s+)?(?:"
+    rf"(?:(?:is\s+)?what\s+)?{_OTHER}\s+{_OTHER_ACTION}\b|"
+    r"(?:is\s+)?(?:her|his|their)\s+(?:payout|loan|instal{1,2}ment|payment|amount|total)\b|"
+    rf"{_RECIPIENT}\s+(?:mil|मिल|bhar|भर|den|दे)|"
+    r"divided\s+by\b|(?:ka|ki|kaa|का|की)\s*(?:aa?dh[ai]|आध[ाी]|chauthai|चौथाई))",
+    re.IGNORECASE,
+)
+_ADDITIONAL_COST = re.compile(
+    # The separate component may be in the next sentence. Only accept a short
+    # bridge of label words, never jump over another amount or a correction.
+    r"^\s*(?:(?:rupees|rupaye|रुपये|रुपए|is|was|the|in|for|का|तो)\s+){0,4}"
+    rf"(?:(?:base|{_COST})(?:\s+(?:hai|है))?)?[\s,.।]*(?:(?:and|then|और)\s+)?"
+    rf"(?:(?:before|excluding|excludes|without|plus|\+|extra|के ऊपर|ke upar)\s+(?:(?:the|extra)\s+)?{_COST}|"
+    rf"{_COST}\s+(?:(?:is|will be|भी)\s+)?(?:extra\b|separate\b|on top\b|alag\b|अलग))",
+    re.IGNORECASE,
+)
+
+
+def _only_a_basis(text: str, number: ParsedNumber, following: ParsedNumber | None) -> bool:
+    before = text[max(0, number.start - 80):number.start]
+    after = text[number.end:number.end + 80]
+    if _BASIS_BEFORE.search(before) or _BASIS_AFTER.match(after):
+        return True
+    extra = _ADDITIONAL_COST.match(after)
+    if not extra:
+        return False
+    if following and re.search(r"(?:\bplus|\+)\s+(?:the )?(?:insurance|fees?)$", extra[0], re.IGNORECASE):
+        # "1000 fee plus insurance of 590" supplies both components. Leave
+        # them for normal cue assignment and addition, including wrong sums.
+        link = text[number.end + extra.end():following.start]
+        if re.fullmatch(r"\s*(?:of|is)?\s*(?:rs\.?|₹)?\s*", link, re.IGNORECASE):
+            return False
+    return True
+
+
 # Two different amounts for one fact with no correction ("56940... ya shayad 59640, yaad nahi") are not an answer.
 _WEEKDAY = re.compile(
-    r"every\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|"
+    r"\b(?:every|each)\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|"
     r"har\s+(?:somvar|mangalvar|budhvar|guruvar|shukravar|shanivar|ravivar)|"
     r"हर\s+(?:सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार)|/\s*week\b|\bper\s+week\b|\ba\s+week\b|"
     r"har\s+saat\s+din|हर\s+सात\s+दिन|every\s+(?:seven|7)\s+days|(?:सात|7)\s+दिन\s+में",
@@ -373,6 +429,8 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
     numbers = [n for n in numbers if not _NEGATED_AFTER.match(text[n.end :])]
     numbers = [n for n in numbers if not _NEGATED_BEFORE.search(text[max(0, n.start - 64) : n.start])]
     numbers = [n for n in numbers if not _ECHO_BEFORE.search(text[max(0, n.start - 40) : n.start])]
+    numbers = [n for i, n in enumerate(numbers)
+               if not _only_a_basis(text, n, numbers[i + 1] if i + 1 < len(numbers) else None)]
     ends: dict[str, int] = {}
     conflicts: set[str] = set()
 

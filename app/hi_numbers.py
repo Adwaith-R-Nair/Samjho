@@ -213,6 +213,10 @@ _PER = _HAR | _keys("a in mein me में")
 _NEG_LINKS = _INST | _keys("a the my once in on pay paying paid make payments due have to t")
 _NEG_STEMS = _keys("don can won isn doesn didn wouldn shouldn")
 _BLOCK_FALLBACK = _NEG | _BIWEEKLY | _OTHER_ORDINAL | _MULTIPLE | _keys("or ya या")
+_SCHEDULE_CHANGE = re.compile(
+    r"\b(?:then|afterwards|later|thereafter|and once|phir|fir|baad mein)\b|फिर|बाद में",
+    re.IGNORECASE,
+)
 _ADJ: dict[str, tuple[str, bool]] = {}  # key -> (frequency, strong)
 for _freq, _strong, _words in (
     ("weekly", True, "weekly haftawar haftavar saptahik साप्ताहिक"),
@@ -600,6 +604,8 @@ def _multiple_payments(toks: list[_Tok], first: int, last: int) -> bool:
 def allow_frequency_fallback(text: str) -> bool:
     """A shortcut such as 'every Monday' must not revive a rejected schedule."""
     toks = _tokenize(text)
+    if _SCHEDULE_CHANGE.search(text) and len({_PERIOD[t.key] for t in toks if t.key in _PERIOD}) > 1:
+        return False
     return not any(t.key in _BLOCK_FALLBACK or t.key in _ADJ or _negative_prefix(toks, i)
                    for i, t in enumerate(toks))
 
@@ -682,6 +688,9 @@ def parse_frequency(text: str, *, strong_only: bool = False) -> str | None:
         return None  # "weekly, sorry, not weekly"
     if any(c[2] == "weekly" for c in live) and any(c[2] in ("fortnightly", "multiple times a week") for c in live):
         return None  # Contradictory schedules need an explicit correction.
+    if (any(c[2] == "weekly" for c in live) and any(c[2] in ("monthly", "daily") for c in live)
+            and _SCHEDULE_CHANGE.search(text, live[0][1], live[-1][0])):
+        return None  # A changing schedule is not one payment every week throughout.
     if strong_only:
         live = [c for c in live if c[3]]
     if not live:
