@@ -676,6 +676,24 @@ class Session:
         self._say(lines.intro(self.recording))
         return self._flush()
 
+    def interrupted_prompt(self, text: str) -> list[dict] | None:
+        """A reply arrived before the previous turn reached the speaker.
+
+        Reconfirm privacy before asking anything sensitive. A short reply to
+        the previous question cannot answer one she never heard. Explicit
+        reports, refusals and requests to stop still go through hear().
+        """
+        if self.state == "private" and (not text or _confirmed_alone(text) or _private_answer(text) is False):
+            self.ledger.append("privacy_recheck")
+            self.private_asked = False
+            self._state("alone")
+            self._ask(lines.alone_check())
+            return self._flush()
+        if ((self.state == "alone" and _confirmed_alone(text))
+                or (self.state == "final_consent" and _personal_choice(text))):
+            return self.nudge()
+        return None
+
     def nudge(self) -> list[dict]:
         """She has been silent for a while after Samjho spoke: ask again, gently, for what this step needs."""
         if self.done:

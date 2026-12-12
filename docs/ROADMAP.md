@@ -56,7 +56,7 @@ to pay has been established.
 
 ## Test and release gates
 
-The suite has **2,274 tests**. Run `python -m pytest -q` and `python -m eval.run_eval` in the
+The suite has **2,305 tests**. Run `python -m pytest -q` and `python -m eval.run_eval` in the
 project environment. The current text evaluation has 53 synthetic phrases and 71 checks for the
 first sample. A false green fails it. Maintain separate holdouts for new languages and noisy speech.
 No private recordings or real borrower details belong in the repository or demonstration.

@@ -733,3 +733,18 @@ The status does not prove that a person reviewed a case.
 
 The isolated receipt run passed 127 focused tests. Browser checks at three widths covered
 compatibility and edited copies. Integrated suite target 2,274 tests and 71 evaluation checks.
+
+## 13 December | Speech interruptions and recovery
+
+The worker could catch up on an interrupted turn by playing an old private question, or
+lose a refusal already recorded in the background. The browser could wait after an audio
+failure without releasing its microphone. Added privacy rechecks on short answers to
+unheard prompts, suppressed stale private speech and protected completed records. Added
+bounded audio waits, cleanup and voice diagnostics. The browser still takes turns.
+
+The isolated run passed 709 focused tests. Six Node lifecycle checks passed. Three generated
+English reply lab rehearsals passed on the live speech service with recording and phone
+disabled. First audio from socket startup took 5,859, 5,719 and 5,282 ms. The slowest replies
+in each run took 812, 875 and 1,000 ms measured from the last input frame. These are six
+synthetic replies on this setup. They cannot establish real caller latency. The suite now
+contains 2,305 tests alongside the separate 71 evaluation checks.

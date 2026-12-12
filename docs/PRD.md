@@ -86,7 +86,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-16 | Expose readiness and missing configuration names without returning secret values. |
 | FR-17 | Support half-duplex browser voice on both built-in samples. Pause input during playback and handle microphone failure. |
 | FR-18 | Keep amount assignment and grading deterministic. The earlier model-assisted assignment idea is out of scope. |
-| FR-19 | Support outbound Indian mobile calls via Twilio with live monitoring. Allow interruption outside protected read-outs. |
+| FR-19 | Support outbound Indian mobile calls via Twilio with live monitoring. Allow interruption outside protected read-outs. Avoid replaying a stale private prompt after an interruption. A missed question cannot provide an affirmative decision. |
 | FR-20 | Require explicit permission to call, enablement, credentials, number validation and call limits. Require the judge code when configured. |
 | FR-21 | Save audio only with recording enabled and explicit opt-in. Restrict playback to direct local access to a separate demo directory. |
 | FR-22 | Run a labelled synthetic phrase evaluation. Fail the evaluation on a false green. Measure false negatives too. |

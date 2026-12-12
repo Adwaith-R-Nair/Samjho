@@ -283,6 +283,14 @@ Sarvam TTS and transport output. `Brain` calls `session.hear` in a worker thread
 reply's spoken lines. A shielded turn can finish before a later turn uses the same session.
 An optional audio buffer collects mixed mono for consented recording.
 
+Interrupted turns finish in order. For a pending privacy or decision prompt, the worker drops
+stale speech. The session can recheck privacy after a short answer or repeat a choice question
+that was never sent. Reports and refusals remain actionable. An interrupted completed decision
+can be published once without a recap. A broken connection can still prevent delivery.
+Browser startup and reply audio have a 25 second wait limit, independent of thinking time.
+A failed setup, lost device or expired wait releases the mic. The phone can rearm its reminder
+after a voice detection without a transcript.
+
 | Parameter | Browser including guide | Phone |
 |---|---|---|
 | Audio | PCM16 mono at 16 kHz via `BrowserSerializer` | Twilio Media Streams at 8 kHz via `TwilioFrameSerializer` |
@@ -460,7 +468,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **2,274 tests** and
+Run `python -m pytest -q` in the project environment for the **2,305 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

@@ -39,6 +39,7 @@ USER_VOICE = "rahul_hi_conversational"
 TURNS = ["हाँ जी, शुरू कीजिए।", "आगे बढ़िए।", "पचास हज़ार हाथ में आएँगे।"]
 DECLINE = ["नहीं, अभी नहीं करना।"]
 QUIET_SECS = 1.5  # bot audio silent this long = bot finished talking
+AUDIO_WAIT_SECS = 25.0  # maximum wait for the first packet of the greeting or a reply
 
 
 def synthesise(text: str, key: str, language: str = "hi-IN") -> bytes:
@@ -78,10 +79,12 @@ async def converse(port: int, texts: list[str], utterances: list[bytes], record:
                    *, lang: str = "hi", guide: bool = False, lab: bool = False) -> dict:
     events: list[dict] = []
     bot_audio = bytearray()
-    st = {"last_audio": 0.0, "speech_end": None, "client_latency": [], "audio_after_record": 0, "closed": None}
+    st = {"last_audio": 0.0, "speech_end": None, "client_latency": [], "audio_after_record": 0,
+          "closed": None, "first_audio_ms": None, "attempted_turns": 0, "failure": None}
     outbox: asyncio.Queue[bytes] = asyncio.Queue()
 
     url = f"ws://127.0.0.1:{port}/ws/browser?lang={lang}&record={int(record)}&guide={int(guide)}&lab={int(lab)}"
+    started = time.monotonic()
     async with websockets.connect(url, max_size=None) as ws:
 
         async def mic() -> None:
@@ -93,7 +96,7 @@ async def converse(port: int, texts: list[str], utterances: list[bytes], record:
                 if not outbox.empty():
                     data = outbox.get_nowait()
                     if outbox.empty():
-                        st["speech_end"] = time.monotonic() + 0.02
+                        st["speech_end"] = time.monotonic()
                 await ws.send(data)
                 next_t += 0.02
                 await asyncio.sleep(max(0.0, next_t - time.monotonic()))
@@ -102,7 +105,11 @@ async def converse(port: int, texts: list[str], utterances: list[bytes], record:
             try:
                 async for msg in ws:
                     if isinstance(msg, bytes):
+                        if not msg:
+                            continue
                         now = time.monotonic()
+                        if st["first_audio_ms"] is None:
+                            st["first_audio_ms"] = round((now - started) * 1000)
                         if st["speech_end"] is not None:
                             st["client_latency"].append(round((now - st["speech_end"]) * 1000))
                             st["speech_end"] = None
@@ -116,44 +123,60 @@ async def converse(port: int, texts: list[str], utterances: list[bytes], record:
                         show = ev.get("text") or ev.get("state") or ev.get("fact") or ev.get("ms") or ev.get("case") or ""
                         print(f"  <- {ev['type']}: {str(show)[:90]}")
                 st["closed"] = "clean"
-            except websockets.ConnectionClosed as e:
-                st["closed"] = f"error {e}"
+            except websockets.ConnectionClosed:
+                st["closed"] = "error"
 
         mic_task = asyncio.create_task(mic())
         spk_task = asyncio.create_task(speaker())
 
-        async def bot_finished(timeout: float = 120) -> None:
+        async def bot_finished() -> bool:
             start = time.monotonic()
-            while time.monotonic() - start < timeout:
+            while time.monotonic() - start < 120:
                 await asyncio.sleep(0.1)
-                if spk_task.done():
-                    return
+                if spk_task.done() or mic_task.done():
+                    return False
                 if st["last_audio"] and time.monotonic() - st["last_audio"] > QUIET_SECS:
-                    return
-            raise RuntimeError("bot never finished speaking")
+                    return True
+                if not st["last_audio"] and time.monotonic() - start >= AUDIO_WAIT_SECS:
+                    st["failure"] = "reply timeout" if st["attempted_turns"] else "greeting timeout"
+                    return False
+            st["failure"] = "playback timeout"
+            return False
 
         try:
-            await bot_finished()
+            ready = await bot_finished()
             for text, pcm in zip(texts, utterances):
-                if spk_task.done():
+                if not ready or spk_task.done() or mic_task.done():
                     break
                 print(f"-> user: {text} ({len(pcm) / 2 / RATE:.2f} s of speech)")
+                st["attempted_turns"] += 1
                 st["last_audio"] = 0.0
                 for k in range(0, len(pcm), CHUNK):
                     outbox.put_nowait(pcm[k : k + CHUNK].ljust(CHUNK, b"\0"))
-                while not outbox.empty():
+                deadline = time.monotonic() + len(pcm) / (2 * RATE) + 5
+                while not outbox.empty() and not spk_task.done() and not mic_task.done():
+                    if time.monotonic() >= deadline:
+                        st["failure"] = "send timeout"
+                        break
                     await asyncio.sleep(0.05)
-                await bot_finished()
-            await asyncio.sleep(1.0)
+                if st["failure"]:
+                    break
+                ready = await bot_finished()
+            if ready:
+                await asyncio.sleep(1.0)
         finally:
             mic_task.cancel()
             if not spk_task.done():
                 spk_task.cancel()
+            await asyncio.gather(mic_task, spk_task, return_exceptions=True)
 
     return {
         "events": events,
         "bot_audio": bytes(bot_audio),
         "client_latency": st["client_latency"],
+        "first_audio_ms": st["first_audio_ms"],
+        "attempted_turns": st["attempted_turns"],
+        "failure": st["failure"],
         "audio_after_record_secs": st["audio_after_record"] / 2 / RATE,
         "closed": st["closed"],
     }
@@ -256,6 +279,9 @@ async def main() -> int:
             w.writeframes(one["bot_audio"])
 
     problems = check_replay(before) if args.record else []
+    for index, result in enumerate((one, two), 1):
+        if result["failure"]:
+            problems.append(f"session {index}: {result['failure']}")
     if kinds.count("say") < 3:
         problems.append("expected say events")
     if len(heard) < len(TURNS):

@@ -117,7 +117,7 @@ process or expiring an idle text session can leave no finished record.
 | Examples | Nine synthetic scenarios support the Hindi and English presentation. Malayalam has a separate walkthrough. Scripted examples use fixed answers and run without provider keys. The review queue seeds the nine standard examples independently. |
 
 The audio worker uses Pipecat, Sarvam STT, turn detection, a `Brain` processor and Sarvam TTS.
-A worker thread handles the reply. Phone callers can interrupt noncritical speech. Recognised
+A worker thread handles the reply. If an interruption cancels delivery of a private question, the worker discards stale speech. It can recheck privacy or deliver a completed outcome once. Phone callers can interrupt noncritical speech. Recognised
 amount read-outs mute input. After 12 seconds of phone silence the worker can prompt twice.
 
 `app/voice_failure.py` discards the next transcript and requests another turn on a transient

@@ -24,7 +24,9 @@ from scripts.voice_smoke import converse, synthesise, wait_for_server
 
 def check(mode: str, result: dict, key: str) -> bool:
     events = result["events"]
-    if not result["bot_audio"] or result["closed"] != "clean":
+    if not result["bot_audio"] or result["closed"] != "clean" or result.get("failure"):
+        return False
+    if "attempted_turns" in result and result["attempted_turns"] != len(result["client_latency"]):
         return False
     if mode == "guide":
         intents = [e["intent"] for e in events if e["type"] == "guide"]
@@ -53,6 +55,11 @@ def diagnostics(result: dict, key: str) -> dict:
         "grades": [(e["fact"], e["status"]) for e in events if e["type"] == "fact"],
         "sealed": end is not None,
     }
+    if "attempted_turns" in result:
+        replies = result["client_latency"]
+        report.update(first_audio_ms=result["first_audio_ms"], attempted_turns=result["attempted_turns"],
+                      reply_audio_count=len(replies), slowest_reply_ms=max(replies, default=None),
+                      failure=result.get("failure"))
     if end is not None:
         record = end["record"]
         report.update(decision=record["consent"], first=record["right_first_answer"],
@@ -86,8 +93,7 @@ async def run(mode: str) -> bool:
             result = await asyncio.wait_for(converse(port, prompts, pcm, lang=language,
                                                     guide=mode == "guide", lab=mode == "lab"), timeout=280)
         print("Returned audio seconds", round(len(result["bot_audio"]) / 32000, 2))
-        if mode == "malayalam":
-            print("Synthetic path", diagnostics(result, key))
+        print("Synthetic path", diagnostics(result, key))
         return check(mode, result, key)
     finally:
         process.terminate()

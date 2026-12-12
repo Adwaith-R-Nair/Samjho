@@ -173,6 +173,20 @@ class MalayalamSession(Session):
                         "You can say stop at any time. Shall we start? Say yes or no."))
         return self._flush()
 
+    def interrupted_prompt(self, text: str) -> list[dict] | None:
+        """Recognise only the pilot's own vocabulary after a missed prompt."""
+        clean = normalize(text).replace(", ", " ")
+        if self.state == "private" and (not clean or clean in _ALONE_YES or clean in _NO_DEMAND):
+            self.ledger.append("privacy_recheck")
+            self.private_asked = False
+            self._state("alone")
+            self._ask(_ALONE)
+            return self._flush()
+        if ((self.state == "alone" and clean in _ALONE_YES)
+                or (self.state == "final_consent" and re.sub(r"^(?:അതെ|athe|yes) +", "", clean) in _AGREE)):
+            return self.nudge()
+        return None
+
     def nudge(self) -> list[dict]:
         if self.done:
             return []

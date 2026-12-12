@@ -48,6 +48,7 @@ from pipecat.frames.frames import (
     TTSSpeakFrame,
     UserStartedSpeakingFrame,
     VADUserStartedSpeakingFrame,
+    VADUserStoppedSpeakingFrame,
 )
 from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
@@ -256,7 +257,9 @@ class Brain(FrameProcessor):
 
     async def process_frame(self, frame: Frame, direction: FrameDirection) -> None:
         await super().process_frame(frame, direction)
-        if isinstance(frame, BotStoppedSpeakingFrame):
+        if isinstance(frame, (BotStoppedSpeakingFrame, VADUserStoppedSpeakingFrame)):
+            # A brief noise can start VAD without yielding a transcript. Re-arm the
+            # phone's bounded reminder even when no user turn reaches the brain.
             self._arm_idle()
             await self.push_frame(frame, direction)
         elif isinstance(frame, (BotStartedSpeakingFrame, UserStartedSpeakingFrame, VADUserStartedSpeakingFrame)):
@@ -289,7 +292,8 @@ class Brain(FrameProcessor):
         await asyncio.sleep(secs)
         # Cleared before speaking, so the nudge's own BotStartedSpeakingFrame does not cancel this task mid-reply.
         self._idle_task = None
-        if self.session.done or self._ending or self.nudges >= MAX_NUDGES:
+        if (self.session.done or self._ending or self.nudges >= MAX_NUDGES
+                or (self.failures and self.failures.blocked) or (self._work and not self._work.done())):
             return
         self.nudges += 1
         logger.info(f"Samjho nudge {self.nudges} [{self.session.state}] after {secs:.0f} s of silence")
@@ -300,7 +304,10 @@ class Brain(FrameProcessor):
         await super().cleanup()
 
     async def _on_turn(self, text: str) -> None:
-        if self.session.done or self._ending or (self.failures and self.failures.blocked):
+        if self._ending or (self.failures and self.failures.blocked):
+            return
+        await self._cancel_idle()
+        if self.session.done and not self._interrupted:
             return
         self.nudges = 0
         self.turn += 1
@@ -312,9 +319,23 @@ class Brain(FrameProcessor):
         # never spoken. The reply is kept and spoken with the next one.
         # The interrupted turn finishes first: Session is not safe to use from two threads at once.
         earlier = await self._take_interrupted()
+        if self.session.done:
+            # A refusal can finish in the thread after the publisher was cancelled.
+            # Forward its sealed outcome once without replaying a private recap.
+            await self._emit([event for event in earlier if event["type"] != "say"])
+            return
         if self.failures and self.failures.blocked:
             return
-        if self.failures and self.failures.retry_turn():
+        retry = self.failures and self.failures.retry_turn()
+        if earlier and isinstance(self.session, Session) and self.session.state in ("alone", "private", "final_consent"):
+            # She interrupted before this question was even sent to speech. A new
+            # listener may be present. Never prepend the old private prompt.
+            earlier = [event for event in earlier if event["type"] != "say"]
+            repair = self.session.interrupted_prompt("" if retry else text)
+            if repair is not None:
+                await self._emit(earlier + repair)
+                return
+        if retry:
             await self._emit(earlier + self.session.nudge())
             return
         work = asyncio.ensure_future(asyncio.to_thread(self.session.hear, text))
@@ -324,6 +345,8 @@ class Brain(FrameProcessor):
         except asyncio.CancelledError:
             self._interrupted.append(work)
             raise
+        if self.session.done:
+            earlier = [event for event in earlier if event["type"] != "say"]
         await self._emit(earlier + events)
 
     async def _take_interrupted(self) -> list[dict]:
@@ -352,7 +375,10 @@ class Brain(FrameProcessor):
                     await asyncio.wait_for(asyncio.shield(work), 4)
                 except Exception as exc:  # noqa: BLE001 - a failed task must still seal an interrupted call
                     logger.warning(f"Samjho lost a call during a turn: {type(exc).__name__}")
-        for ev in self.session.abandon(reason):
+        pending = []
+        if self.session.done and self._interrupted and all(work.done() for work in self._interrupted):
+            pending = [ev for ev in await self._take_interrupted() if ev["type"] != "say"]
+        for ev in pending + self.session.abandon(reason):
             try:
                 await self.send_event(ev)
             except Exception as exc:  # noqa: BLE001 - custom publishers must not prevent hangup
