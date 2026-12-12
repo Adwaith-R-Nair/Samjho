@@ -45,7 +45,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements.txt pytest`, then `python -m pytest -q` (998 tests) and `python -m eval.run_eval`
+`pip install -r requirements.txt pytest`, then `python -m pytest -q` (1014 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -87,7 +87,7 @@ nobody can ring numbers on the demo account). See [docs/ROADMAP.md](docs/ROADMAP
   `docs/BUILD_LOG.md` with a test made from the exact transcript.
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
   to 13 in a day (each remaining one explained).
-- **998 automated tests**, run on every push with a fresh-clone docker boot.
+- **1014 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 
@@ -120,6 +120,10 @@ faking only the dialler. Saving consented sessions as demo replays is off unless
 If something goes wrong: port 7860 in use, pick another (`--port 7861` without Docker, or change the left side of
 `ports` in `docker-compose.yml`); Docker not running, start Docker Desktop first; anything else,
 `docker compose logs app`.
+
+Call limits are read once when the call desk starts. Restart after changing them. Defaults allow one call per
+number every 30 minutes, three per number per day, three per IP per hour and 40 per day overall. See
+`.env.example` for the four optional overrides. Two concurrent calls remain the maximum.
 
 ## How it works
 

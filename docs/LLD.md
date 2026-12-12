@@ -22,7 +22,7 @@ Module by module, as committed. Anything not built is marked **Planned** with it
 | `web/` | `index.html`, `app.js`, `voice.js`, `mic-worklet.js`, `phone.js`, `replay.js`, `style.css`, `js/voicefield.js` (thumbprint shader; `attach({samjho, her})` takes AnalyserNodes, idle breathing without them), `js/landing.js` (intro, scroll story, view choreography), `js/livefx.js` (`window.samjhoFx`: fact rings, leaders, the number effect on a 2D canvas, the seal), `js/voicenotes.js` (`window.samjhoNotes`: live waveforms from the analysers in voice.js and replay.js, her live note while the mic is open, the phone print driven from call events), `audio/her-teachback.m4a` (one AI stand-in borrower clip, Sarvam TTS); vanilla JS, no build step | Built |
 | `eval/run_eval.py`, `eval/synthetic.jsonl` | False-pass evaluation over 53 synthetic phrases | Built |
 | `scripts/verify_record.py`, `scripts/voice_smoke.py`, `scripts/call_smoke.py` | Seal checker; live browser-voice smoke test (`--record` also checks a replay written under `scratch/replays`); phone smoke test (live or `--simulate`) | Built (not run in CI: they need keys) |
-| `tests/` | 998 tests, all passing at the time of writing | Built |
+| `tests/` | 1014 tests, all passing at the time of writing | Built |
 | `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` | Image, one-command start, CI | Built |
 | `replays/` | Consented recorded sessions for the replay tile; `replays/README.md` states the consent rule and what is stored | Built; no consented session published in the repository yet |
 
@@ -455,14 +455,19 @@ hour.
 `client_ip(request)`: the socket address; `CF-Connecting-IP` or `X-Forwarded-For` only when the request comes
 from loopback (a local tunnel).
 
-`CallLimiter` (all in memory, reset on restart):
+`CallLimiter` tracks rolling windows in memory using a salted HMAC of each number. The call desk reads
+`limits_from_env()` once when first used. A restart picks up changes and clears counters.
+An invalid setting logs its name and falls back to its own default.
 
-| Limit | Value |
-|---|---|
-| Per number | 1 call per 30 min, 3 per 24 h, keyed by an HMAC-SHA256 of the number with a random per-process salt |
-| Per IP | 3 calls per hour |
-| Global | 2 calls at once (a ringing call holds its slot 90 s; a connected call holds it for the call), 40 per 24 h |
-| Owner numbers | `MY_PHONE_NUMBER`, `SUPERVISOR_PHONE_NUMBER` skip the per-number and per-IP limits, not the global ones |
+| Limit | Env name | Default | Inclusive range |
+|---|---|---:|---|
+| Seconds between calls to a number | `LIMIT_NUMBER_COOLDOWN_SECS` | 1800 | 60 to 86400 |
+| Calls per number in 24 h | `LIMIT_NUMBER_PER_DAY` | 3 | 1 to 20 |
+| Calls per IP in 1 h | `LIMIT_IP_PER_HOUR` | 3 | 1 to 100 |
+| Calls overall in 24 h | `LIMIT_GLOBAL_PER_DAY` | 40 | 1 to 200 |
+
+Two calls can run at once. Ringing holds a slot for 90 seconds. Owner numbers skip the per-number and
+per-IP checks and still count toward global limits.
 
 Logs show numbers masked (`+91XXXXXX1234`) and call SIDs shortened.
 
@@ -520,13 +525,13 @@ Sarvam-made Hindi answers into a local server over a real WebSocket, prints per-
 `scripts/call_smoke.py` (live call to `MY_PHONE_NUMBER`, or `--simulate`: the real `/api/call`, TwiML,
 `/ws/twilio` and `/ws/watch` with live Sarvam speech, faking only Twilio's dialler and the handset).
 
-## 15. Test map (998 tests)
+## 15. Test map (1014 tests)
 
 | File | Count | Covers |
 |---|---|---|
 | `tests/test_hi_numbers.py` | 544 | Every word 0 to 99 in both scripts; spelling variants; composition; separating adjacent numbers; fail closed; confusion flags; spans; code-mixed sentences; frequency, count, duration; `normalize`; round trip with `app/numwords.py`; no em dashes |
 | `tests/test_flow.py` | 364 | Yes/no (12 cases); classic miss red; correct teach-back all green; bare number answers the asked fact; one deduction amber; "52 hafte" not rupees; "aur" splits clauses; schedule quoted in her words; happy path seals a verifiable record; repair quotes her words and rechecks; two failed rounds give UNCLEAR and CALLBACK; HOLD_REVIEW; FAQ answer; unknown question noted for the lender; "no" at the start; English mode; tampering breaks the seal; integer amounts so a browser copy verifies; first-answer and after-Samjho counts; real questions get real answers (6 cases from the first real-mic test); move on after five questions; Gemini answers may only use the loan's numbers; a recorded session says so aloud first; from the two real calls: an amount cut at a pause read as one, a comma is a list, a small number before a round one not joined, one number answers the question despite a loose word, a fact handed to a callback not graded or announced again, the loan amount said first does not block her cash-in-hand answer, a cued wrong amount still counts, "how much to deposit" gets the fixed instalment answer; from the 29 and 30 Nov real calls and the hardening pass, each from the exact words: consent rules (listening cues, negated, deferred, coached, tired, conditional and unaffordable yeses, polite "na", "no no, I agree"), stop requests aimed only at Samjho, the alone check and the private question, demands and worries about paying heard anywhere, self-corrections, negated and echoed numbers and someone else's answer not graded, numbers in English, say it again, questions at the check, teach-back and final consent, colloquial and Indian-English amounts, the recap, the tighter bands |
-| `tests/test_phone.py` | 43 | Number rule and masking; TwiML; per-number, per-IP, concurrency, daily and owner limits; salted hashes; refusal without keys; kill switch per request; access code; consent; call placed with limits and watch id; Twilio error releases the slot; 429; token claimed once, for its own call, and expiry; bad token rejected; watch hub backlog and live events; `/ws/watch`; `Brain` publishes to the hub and flags amount replies; read-out mute and quiet VAD start; phone pipeline builds offline at 8 kHz; refusals offer replay only when one exists; the page that placed a call can end it and an unknown watch id cannot; the phone nudges after silence at most twice (the browser never); a dropped line publishes a sealed incomplete record; a reply cancelled by her next words is spoken with the next one |
+| `tests/test_phone.py` | 59 | Number rule and masking; TwiML; bounded environment settings, fourth booth call with a fake dialler, per-number, per-IP, concurrency, daily and owner limits, salted hashes; refusal without keys; kill switch per request; access code; consent; call placed with limits and watch id; Twilio error releases the slot; 429; token claimed once, for its own call, and expiry; bad token rejected; watch hub backlog and live events; `/ws/watch`; `Brain` publishes to the hub and flags amount replies; read-out mute and quiet VAD start; phone pipeline builds offline at 8 kHz; refusals offer replay only when one exists; the page that placed a call can end it and an unknown watch id cannot; the phone nudges after silence at most twice (the browser never); a dropped line publishes a sealed incomplete record; a reply cancelled by her next words is spoken with the next one |
 | `tests/test_voice.py` | 7 | Serializer in and out; `/ws/browser` refuses politely without a key; turn timeout follows the session state; `Brain` speaks one utterance per reply and ends when done; a latency reading older than the turn is dropped |
 | `tests/test_replay.py` | 30 | Phone numbers masked in many formats, amounts, ids and hashes not masked, masking reaches nested record entries; event times from the start and restarted with the audio; save writes events, audio and manifest; nothing saved when she never spoke; the status gate needs a manifest; listing, events and audio over the API; unknown and unsafe ids rejected; `replay_file` is path safe; `Brain` records every event it sends; a phone call carries the recording choice |
 | `tests/test_app.py` | 7 | No-keys start and main screen; status names missing keys; status never echoes a key |

@@ -1,5 +1,6 @@
 """Call limits for the public demo link: protect strangers' phones, the caller ID and the budget.
 
+Defaults below. Four limits can be set from the environment when the call desk starts.
 Per number: 1 call per 30 min and 3 per 24 h, keyed by a salted hash (the raw number is never stored).
 Per IP: 3 calls per hour. Global: 2 calls at once and 40 per 24 h. The owner's own numbers skip the per number
 and per IP limits (they still count toward the global ones). All state is in memory: a restart resets it.
@@ -7,6 +8,7 @@ and per IP limits (they still count toward the global ones). All state is in mem
 
 import hashlib
 import hmac
+import logging
 import os
 import secrets
 import threading
@@ -16,6 +18,31 @@ from collections.abc import Callable, Iterable
 
 HOUR = 3600
 DAY = 24 * HOUR
+NUMBER_COOLDOWN = 30 * 60
+NUMBER_PER_DAY = 3
+IP_PER_HOUR = 3
+GLOBAL_PER_DAY = 40
+
+# Environment name, constructor argument, default, inclusive bounds.
+_LIMITS = (
+    ("LIMIT_NUMBER_COOLDOWN_SECS", "number_cooldown", NUMBER_COOLDOWN, 60, DAY),
+    ("LIMIT_NUMBER_PER_DAY", "number_per_day", NUMBER_PER_DAY, 1, 20),
+    ("LIMIT_IP_PER_HOUR", "ip_per_hour", IP_PER_HOUR, 1, 100),
+    ("LIMIT_GLOBAL_PER_DAY", "global_per_day", GLOBAL_PER_DAY, 1, 200),
+)
+
+
+def limits_from_env() -> dict[str, int]:
+    """A bad setting affects only that limit. Never log the supplied text."""
+    result = {}
+    for name, argument, default, low, high in _LIMITS:
+        raw = os.getenv(name, str(default)).strip()
+        value = int(raw) if raw.isdecimal() and len(raw) <= len(str(high)) else 0
+        if not low <= value <= high:
+            logging.getLogger(__name__).warning("Invalid %s, using default %d", name, default)
+            value = default
+        result[argument] = value
+    return result
 
 
 class CallLimiter:
@@ -25,11 +52,11 @@ class CallLimiter:
         owner_numbers: Iterable[str] = (),
         salt: bytes | None = None,
         clock: Callable[[], float] = time.time,
-        number_cooldown: float = 30 * 60,
-        number_per_day: int = 3,
-        ip_per_hour: int = 3,
+        number_cooldown: float = NUMBER_COOLDOWN,
+        number_per_day: int = NUMBER_PER_DAY,
+        ip_per_hour: int = IP_PER_HOUR,
         max_concurrent: int = 2,
-        global_per_day: int = 40,
+        global_per_day: int = GLOBAL_PER_DAY,
         ring_hold_secs: float = 90,
     ) -> None:
         self._salt = salt or os.urandom(16)

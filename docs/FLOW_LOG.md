@@ -16,3 +16,5 @@ each session and what came out of it. It is the source for the Round 2 "how we u
 | 30 Nov, midday | "We can tighten it"; "make the deck in such a way that we'll be getting the first position" | Tighter grading bands; the pitch deck, reviewed by a judge agent, ChatGPT and Gemini |
 
 In all, 156 spoken instructions (about 9,500 words) from the first idea on 19 Nov to submission day, counted from the session log. None were typed.
+
+On 12 Dec the finale build added configurable call limits for phones sharing the booth network.

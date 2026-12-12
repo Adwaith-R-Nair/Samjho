@@ -579,3 +579,9 @@ A timestamp ending in `.0` could lose those two characters when the browser save
 false tamper warning. New entries add one millisecond only when rounding lands on a whole second. Existing
 records and the verifier are unchanged. A JavaScript JSON round trip kept all four synthetic records valid.
 Changing one timestamp in each invalidated all four. 998 tests passed and the grader eval matched 71 of 71 checks.
+
+### Set bounded call limits for a shared network
+The first call desk reads four optional environment values. Invalid inputs fall back independently. Owner checks,
+the two-call ceiling and the eight-minute call cap remain unchanged. With a fake dialler, a fourth call from one
+network reached the dialler. A fake clock test allowed 20 calls and refused the 21st at a configured limit of 20.
+No real calls were placed for these checks. 1,014 tests passed and the grader eval matched 71 of 71 checks.

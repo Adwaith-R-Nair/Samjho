@@ -23,7 +23,7 @@ from fastapi import Request, WebSocket
 from loguru import logger
 
 from app.config import load_settings
-from app.limits import CallLimiter
+from app.limits import CallLimiter, limits_from_env
 from app.recording import has_replays
 
 PHONE_RE = re.compile(r"^\+91[6-9]\d{9}$")
@@ -340,5 +340,5 @@ def owner_numbers() -> list[str]:
 def desk() -> CallDesk:
     global _desk
     if _desk is None:
-        _desk = CallDesk(CallLimiter(owner_numbers=owner_numbers()), WatchHub())
+        _desk = CallDesk(CallLimiter(owner_numbers=owner_numbers(), **limits_from_env()), WatchHub())
     return _desk

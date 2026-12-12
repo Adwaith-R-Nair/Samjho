@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
-from app import phone
+from app import limits, phone
 from app.limits import CallLimiter
 from app.main import app
 
@@ -183,6 +183,79 @@ def test_numbers_are_stored_only_as_salted_hashes():
     lim.reserve(GOOD, "1.1.1.1")
     assert GOOD not in repr(lim.__dict__)
     assert CallLimiter().key(GOOD) != lim.key(GOOD)  # salt differs per instance
+
+
+def test_limits_keep_todays_values_when_the_env_is_empty():
+    lim = CallLimiter(**limits.limits_from_env())
+    assert (lim.number_cooldown, lim.number_per_day, lim.ip_per_hour, lim.global_per_day) == (1800, 3, 3, 40)
+    assert lim.max_concurrent == 2 and lim.ring_hold_secs == 90
+
+
+def test_limits_are_read_from_the_env(monkeypatch):
+    monkeypatch.setenv("LIMIT_NUMBER_COOLDOWN_SECS", "300")
+    monkeypatch.setenv("LIMIT_NUMBER_PER_DAY", "5")
+    monkeypatch.setenv("LIMIT_IP_PER_HOUR", "20")
+    clock = Clock()
+    lim = CallLimiter(clock=clock, **limits.limits_from_env())
+    assert (lim.number_cooldown, lim.number_per_day, lim.ip_per_hour, lim.global_per_day) == (300, 5, 20, 40)
+    # End each call before starting the next, as on a single booth laptop.
+    for i in range(20):
+        rid, _ = lim.reserve(f"+9198765400{i:02d}", "booth")
+        assert rid
+        lim.release(rid)
+    rid, reason = lim.reserve(GOOD, "booth")
+    assert not rid and "network" in reason
+    clock.t += 3600
+    assert lim.reserve(GOOD, "booth")[0]
+
+
+@pytest.mark.parametrize("bad", ["abc", "", "0", "-5", "2.5", "999999", "101", "1_5"])
+def test_a_bad_limit_value_falls_back_to_its_default(monkeypatch, caplog, bad):
+    monkeypatch.setenv("LIMIT_IP_PER_HOUR", bad)
+    monkeypatch.setenv("LIMIT_NUMBER_PER_DAY", "5")
+    monkeypatch.setenv("LIMIT_NUMBER_COOLDOWN_SECS", "300")
+    monkeypatch.setenv("LIMIT_GLOBAL_PER_DAY", "55")
+    lim = CallLimiter(**limits.limits_from_env())
+    assert (lim.number_cooldown, lim.number_per_day, lim.ip_per_hour, lim.global_per_day) == (300, 5, 3, 55)
+    assert len(caplog.records) == 1 and "LIMIT_IP_PER_HOUR" in caplog.messages[0]
+    assert bad != "abc" or bad not in caplog.text
+
+
+@pytest.mark.parametrize("values, expected", [
+    ((60, 1, 1, 1), (60, 1, 1, 1)),
+    ((86400, 20, 100, 200), (86400, 20, 100, 200)),
+    ((59, 0, 0, 0), (1800, 3, 3, 40)),
+    ((86401, 21, 101, 201), (1800, 3, 3, 40)),
+])
+def test_limit_bounds_are_inclusive(monkeypatch, values, expected):
+    names = ("LIMIT_NUMBER_COOLDOWN_SECS", "LIMIT_NUMBER_PER_DAY", "LIMIT_IP_PER_HOUR", "LIMIT_GLOBAL_PER_DAY")
+    for name, value in zip(names, values):
+        monkeypatch.setenv(name, str(value))
+    lim = CallLimiter(**limits.limits_from_env())
+    assert (lim.number_cooldown, lim.number_per_day, lim.ip_per_hour, lim.global_per_day) == expected
+
+
+def test_the_desk_builds_its_limiter_from_the_env(monkeypatch):
+    monkeypatch.setattr(phone, "_desk", None)
+    monkeypatch.setenv("MY_PHONE_NUMBER", OWNER)
+    monkeypatch.setenv("LIMIT_IP_PER_HOUR", "20")
+    lim = phone.desk().limiter
+    assert lim.ip_per_hour == 20 and lim.is_owner(OWNER)
+    monkeypatch.setenv("LIMIT_IP_PER_HOUR", "7")
+    assert phone.desk().limiter is lim and lim.ip_per_hour == 20
+
+
+def test_fourth_booth_call_reaches_the_fake_dialler(env):
+    twilio = FakeTwilio()
+    env.setattr(phone, "twilio_client", twilio)
+    env.setattr(phone, "_desk", None)
+    env.setenv("LIMIT_IP_PER_HOUR", "20")
+    client = TestClient(app)
+    for i in range(4):
+        assert call(client, phone=f"+91987654321{i}").status_code == 200
+        desk = phone.desk()
+        desk._expire(next(iter(desk._pending)))
+    assert len(twilio.made) == 4
 
 
 # ---- /api/call ------------------------------------------------------------------------------------------

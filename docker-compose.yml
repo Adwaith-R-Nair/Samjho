@@ -20,4 +20,8 @@ services:
       # Your own numbers: not held to the per-number call limit (see README)
       MY_PHONE_NUMBER: ${MY_PHONE_NUMBER:-}
       SUPERVISOR_PHONE_NUMBER: ${SUPERVISOR_PHONE_NUMBER:-}
+      LIMIT_NUMBER_COOLDOWN_SECS: ${LIMIT_NUMBER_COOLDOWN_SECS:-1800}
+      LIMIT_NUMBER_PER_DAY: ${LIMIT_NUMBER_PER_DAY:-3}
+      LIMIT_IP_PER_HOUR: ${LIMIT_IP_PER_HOUR:-3}
+      LIMIT_GLOBAL_PER_DAY: ${LIMIT_GLOBAL_PER_DAY:-40}
     restart: unless-stopped
