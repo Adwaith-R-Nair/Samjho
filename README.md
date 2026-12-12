@@ -100,7 +100,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements-dev.txt`, then `python -m pytest -q` (2,305 tests) and `python -m eval.run_eval`
+`pip install -r requirements-dev.txt`, then `python -m pytest -q` (2,394 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -125,7 +125,7 @@ nobody can ring numbers on the demo account). See [docs/ROADMAP.md](docs/ROADMAP
 When she repeats both repayment options, asks about an amount, or gives competing figures, Samjho asks again.
 A passing mention of next week during an amount answer does not earn schedule credit.
 Every other week and twice a week differ from weekly. A denied amount like “not 48,410”
-does not answer the payout question. The statement supplies no late or bounce charges. A recognised question about a fine or a catch-up date stays open even if the borrower later says yes. A refusal still stands.
+does not answer the payout question. The statement supplies no late or bounce charges. A recognised question about a fine or a catch-up date stays open even if the borrower later says yes. A refusal still stands. Reports of unofficial payments can also be flagged when the speaker asks to stop in the same turn.
 Questions about these amounts can leave a decision open for follow-up. Three empty fillers
 at a fact check create a callback without using her two chances to correct a real answer.
 
@@ -154,7 +154,7 @@ at a fact check create a callback without using her two chances to correct a rea
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
   to 13 in a day (each remaining one explained).
 - **V2 synthetic speech.** Two completed Malayalam runs on the browser audio transport went from 4/5 to 5/5 and ended with a refusal. The record and receipt verified in each. Earlier attempts exposed an amount tokenisation error and a dropped speech connection. The English voice guide compared both loans, answered a missed-week question and stopped. The English voice lab asked again after a coached response and heard a refusal. These were generated voices through live Sarvam services, with no telephone or human participants. Later rehearsals also failed, including one where the service split a spoken Malayalam instalment. See [the build log](docs/BUILD_LOG.md) for the retest and limits.
-- **2,305 automated tests**, run on every push with a fresh-clone docker boot.
+- **2,394 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 

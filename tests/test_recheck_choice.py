@@ -22,6 +22,13 @@ def ready():
     "Another person is listening. I agree.",
     "They are forcing me to say yes.",
     "The officer is making me agree.",
+    "Yes, the loan officer is listening in on the other line.",
+    "हाँ, अब फोन स्पीकर पर है और सब सुन रहे हैं।",
+    "अब मेरे पति भी सुन रहे हैं",
+    "Abhi phone speaker pe hai",
+    "The collector can hear us now. I agree.",
+    "You're on speakerphone now",
+    "The person next to me is listening too.",
 ])
 def test_finish_discreetly_if_the_setting_changes_after_the_private_question(message):
     s = ready()
@@ -53,6 +60,10 @@ def test_clear_choices_are_not_lost(message, expected):
     "Agar abhi paise kam pade to baaki kisht somvaar ko bhar du kya?",
     "अगर इस बार पैसे कम पड़ गए तो बाकी किस्त सोमवार को भर सकती हूँ क्या?",
     "Can I pay the rest next Tuesday if I'm short this week?",
+    "If my payment takes ten days to reach you, what do you add to the 685?",
+    "Do I owe more if my instalment reaches you two days after the due date?",
+    "How much extra if it takes several days for my payment to clear?",
+    "How much do you add if it takes a week for my transfer to arrive?",
 ])
 def test_alternative_payment_arrangements_stay_open(question):
     result = challenge.run("en", [question, "yes"])["trial"]

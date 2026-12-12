@@ -183,7 +183,7 @@ decision rules use `consent_answer` plus context checks.
 
 `app/answer.py` tries fixed intents first. It covers the selected statement, including the
 insurance cost and stated cover where available. Multiplication questions can compare total
-payments with both sanction and cash received. `app/payment.py` recognises missing fees and catch-up terms across the guide, Hindi and English, including turns without a question mark. The session keeps that question for human review and withholds agreement. At the final choice a recognised new listener or force stops the exchange without a recap. An explicit refusal stands. For some uncovered questions during explanation,
+payments with both sanction and cash received. `app/payment.py` recognises missing fees and catch-up terms across the guide, Hindi and English, including turns without a question mark. The session keeps that question for human review and withholds agreement. The Hindi and English session can retain a recognised unofficial payment report before acting on a stop, refusal or privacy change. At the final choice a recognised new listener or force stops the exchange without a recap. An explicit refusal stands. For some uncovered questions during explanation,
 teach-back help or the decision, an enabled Hindi or English session can send a question and loan
 facts to Gemini. A four-thread pool bounds parallel requests. The caller waits at most three seconds.
 The response filter checks parsed numbers against `allowed_numbers` and drops recognised nonanswers.
@@ -468,7 +468,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **2,305 tests** and
+Run `python -m pytest -q` in the project environment for the **2,394 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

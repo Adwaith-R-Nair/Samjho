@@ -91,7 +91,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-21 | Save audio only with recording enabled and explicit opt-in. Restrict playback to direct local access to a separate demo directory. |
 | FR-22 | Run a labelled synthetic phrase evaluation. Fail the evaluation on a false green. Measure false negatives too. |
 | FR-23 | Print the selected review summary without a phone number or transcript. |
-| FR-24 | Recognised demands for extra money can open `HOLD_REVIEW` outside the private step. Suggest grievance review. No external handoff occurs. |
+| FR-24 | Recognised demands, including personal payments requested by an intermediary, can open `HOLD_REVIEW` outside the private step. Suggest grievance review. No external handoff occurs. |
 | FR-25 | After 12 seconds of phone silence allow up to two prompts for the current step. |
 | FR-26 | In Hindi support a request to hear amounts in English. |
 | FR-27 | Show separate decisions, open cases, unanswered question counts and suggested actions. Verify a visible stored record. |

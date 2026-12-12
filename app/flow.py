@@ -22,10 +22,10 @@ from app.answer import (
     warm,
 )
 from app.grade import Verdict, assign, grade
-from app.payment import unpriced_question
 from app.hi_numbers import parse_numbers
 from app.loan import FACTS, SAMPLE_LOAN, TOLERANCE, Loan, kfs_sha256, loan_fields, truth
 from app.numwords import english_words, hindi_words, rupees_hi
+from app.payment import unpriced_question
 from app.record import Ledger
 
 MAX_ROUNDS = 2
@@ -339,7 +339,9 @@ _STRONG_DEMAND = re.compile(
 # Require the whole answer to be a denial. "No one asked for money, but he
 # threatened me" still needs a hold. A stray "not" in "not sure" answers nothing.
 _PRIVATE_NO = r"(?:no|nope|nahin?|nhi|nai|na|नहीं|नही|ना)"
-_DENIED_PAYMENT = r"(?:a |any )?(?:extra |additional )?(?:money|cash|bribe|payment|anything(?: extra)?|commission)"
+_DENIED_PAYMENT = (
+    r"(?:a |any )?(?:extra |additional )?(?:money|cash|bribe|payment|anything(?: extra)?|commission|(?:cash )?tip|gift)"
+)
 _DENIED_REQUEST = rf"(?: me)?(?: for {_DENIED_PAYMENT}| to pay (?:{_DENIED_PAYMENT}|extra))?"
 _DENIED_ACTION = (
     rf"(?:asked{_DENIED_REQUEST}|(?:demanded|took) {_DENIED_PAYMENT}|"
@@ -355,7 +357,7 @@ _PRIVATE_DENIAL = re.compile(
     rf"{_PRIVATE_NO}(?: ji| जी| sir| madam)?|no (?:extra money|bribe|commission)|"
     rf"(?:nobody|no one)(?:(?: has| had)? {_DENIED_ACTION}(?: or {_DENIED_ACTION})?)?|"
     rf"i (?:was not|wasn't|was never) (?:threatened|asked{_DENIED_REQUEST})|"
-    rf"(?:they|he|she|the (?:field )?(?:agent|officer)) (?:did not|didn't)"
+    rf"(?:they|he|she|the (?:field )?(?:agent|officer|collector)) (?:did not|didn't)"
     rf"(?: ask{_DENIED_REQUEST}| demand {_DENIED_PAYMENT}| threaten me)?|"
     rf"(?:(?:kisi ne|किसी ने) )?(?:(?:mujhse|mujh se|mujhe|मुझसे|मुझे) (?:(?:kisi ne|किसी ने) )?)?"
     rf"(?:{_DENIED_ITEM} )?(?:{_PRIVATE_NO} {_DENIED_VERB}|{_DENIED_VERB} {_PRIVATE_NO})"
@@ -379,8 +381,12 @@ _LOST_PRIVACY = re.compile(
 _PRIVACY_CHANGED = re.compile(
     r"\b(?:not alone|no longer alone|not private|on speaker(?:phone)?|"
     r"(?:someone|somebody|another person|others?|he|she) (?:can hear|is listening|are listening)|"
+    r"(?:is|are) (?:also )?(?:listening in|listening too|on the other line)|"
+    r"(?:officer|agent|collector|husband|wife|person|family|they|people|everyone) "
+    r"(?:(?:is|are) )?(?:also )?(?:listening|can hear (?:me|us))|"
+    r"(?:phone |call )?speaker(?:phone)? (?:pe|par)|(?:sab|koi|bhi) sun rah[aei]|"
     r"(?:came|walked) (?:back )?in(?:to)? the room|akel[ia] nahin?)\b|"
-    r"अकेल[ीा] नहीं|कोई .{0,32}सुन रह|पास में कोई",
+    r"अकेल[ीा] नहीं|(?:कोई|सब|भी|वह|वो|लोग).{0,32}सुन रह|पास में कोई|स्पीकर (?:पे|पर)",
     re.IGNORECASE,
 )
 _FORCED_CHOICE = re.compile(
@@ -402,18 +408,58 @@ _EXTRA_REQUEST = re.compile(
     r"(?:\s+\S+){0,5}\s+(?:extra|additional|cash|commission|bribe)\b"
 )
 
+# A gratuity requested by a collector, an additional amount in number words,
+# or a personal payment to the intermediary. Ordinary instalments and fees do
+# not qualify. Keep both the actor and the request in the same short clause.
+_INTERMEDIARY = r"(?:\b(?:collector|officer|agent|sir|sah[ai]b|didi|madam)\b|साहब|सर|दीदी|मैडम|एजेंट|अफ़?सर)"
+_CASH_UNIT = r"(?:\d[\d,]*|सौ|हज़?ार|रुपये|रुपए|sau|haza+r|rupaye|rupees?)"
+_DENIED_SURCHARGE = re.compile(
+    rf"{_INTERMEDIARY} (?:ने |ne )?(?:\S+ )?{_CASH_UNIT} (?:और|aur) "
+    rf"(?:{_PRIVATE_NO} {_DENIED_VERB}|(?:माँग|मांग|ma+ng) {_PRIVATE_NO} (?:रह[ेी]|rah[ei]))"
+    r"(?: हैं| है| hain?)?"
+)
+_HYPOTHETICAL_REQUEST = re.compile(
+    rf"(?:what (?:should i do )?)?if (?:the |an? )?(?:field )?{_INTERMEDIARY} "
+    r"(?:asks? for|demands?|wants?|needs?) (?:an? )?(?:cash tip|gift|tip|extra money|bribe)"
+    r"(?:[, ]+what (?:do|should) i do)?[?.! ]*",
+    re.IGNORECASE,
+)
+_PERSONAL_PAYMENT = re.compile(
+    rf"{_INTERMEDIARY}\s+(?:"
+    r"(?:needs?|needed|wants?|wanted|demands?|demanded|asks?|asked|requests?|requested|took)"
+    r"(?: (?:me|for|a|an|cash|small|of|₹?\d+|rupees?)){0,6} (?:tip|gift)\b|"
+    rf"(?:\S+ ){{0,5}}{_CASH_UNIT} (?:रुपये |रुपए |rupaye |rupees? )?(?:और|अधिक|ऊपर से|aur|extra) "
+    r"(?:माँग|मांग|ma+ng)(?! (?:नहीं|नही|nahin?))|"
+    rf"(?:\S+ ){{0,8}}(?:उनको|उन्हें|मुझे|उसको|unko|unhe|mujhe|usko) (?:भी|bhi) (?:\S+ ){{0,3}}"
+    rf"{_CASH_UNIT} (?:रुपये |रुपए |rupaye |rupees? )?(?:देना|देने|दे दो|dena|dene|de do))",
+    re.IGNORECASE,
+)
+
+
+def _personal_payment_report(text: str) -> bool:
+    # Do not suppress a report because of a condition after the demand.
+    for clause in re.split(r"[.!?।]|\bbut\b|लेकिन", text, flags=re.IGNORECASE):
+        clause = " ".join(clause.split())
+        report = _PERSONAL_PAYMENT.search(clause)
+        if report and not _IF.search(clause, 0, report.start()):
+            return True
+    return False
+
 
 def _private_answer(text: str) -> bool | None:
     clean = re.sub(r"[\s,.!।]+", " ", text.lower().replace("’", "'")).strip()
     # Her own promise to repay is separate from anything offered by an agent.
     clean = _OWN_PROMISE.sub("", clean)
-    if _PRIVATE_DENIAL.fullmatch(clean):
+    if _PRIVATE_DENIAL.fullmatch(clean) or _DENIED_SURCHARGE.fullmatch(clean):
         return False
+    if _HYPOTHETICAL_REQUEST.fullmatch(clean):
+        return None
     if _PRIVATE_AFFIRM.fullmatch(clean):
         return True
     if re.fullmatch(r"(?:what do you mean by|what is) (?:extra money|a bribe|a threat|a different promise)\??", clean):
         return None
-    if _DEMAND.search(clean) or _REPORT.search(clean) or _STRONG_DEMAND.search(clean) or _EXTRA_REQUEST.search(clean):
+    if (_DEMAND.search(clean) or _REPORT.search(clean) or _STRONG_DEMAND.search(clean)
+            or _EXTRA_REQUEST.search(clean) or _personal_payment_report(text)):
         return True
     return None
 
@@ -730,6 +776,13 @@ class Session:
         # Record a report even if she also asks to stop or repeat the question.
         if self.state == "private" and _private_answer(text) is True:
             self._hold("borrower reported a demand for extra money, a threat or a different promise")
+        # Keep the case even when this same turn stops the call or changes privacy.
+        listening = self.state in ("explain", "teachback", "check", "alone")
+        demand_heard = (listening or self.state == "final_consent") and not self.extra_money_reported and (
+            (_STRONG_DEMAND.search(text) and _private_answer(text) is True) or _personal_payment_report(text)
+        )
+        if demand_heard:
+            self._hold("she reported a demand for money or a threat during the call")
         if _WRONG_RECIPIENT.search(text):
             # A shared-phone disclosure can happen mid-call. Do not read out the recap.
             self.consent = "not_started" if self.state == "consent" else "stopped"
@@ -752,8 +805,6 @@ class Session:
         if self.state == "final_consent" and (_PRIVACY_CHANGED.search(text) or _FORCED_CHOICE.search(text)):
             # Do not read facts, the allegation or even the reason for stopping to a listener.
             self.ledger.append("coached" if _FORCED_CHOICE.search(text) else "privacy")
-            if _STRONG_DEMAND.search(text) and _private_answer(text) is True:
-                self._hold("review a reported demand privately")
             self._case("CALLBACK", "verify privacy before any further conversation")
             if _REFUSE.search(text) or consent_answer(text) is False:
                 self.consent = "declined"
@@ -793,13 +844,10 @@ class Session:
                 and self._prompt and not re.search(r"\d", text):
             self._say(_joined(lines.sure_again(), self._prompt))
             return self._flush()
-        listening = self.state in ("explain", "teachback", "check", "alone")
-        # At the final question too: a demand said there was taken as an unclear answer (docs audit, 30 Nov).
-        demand_heard = listening or self.state == "final_consent"
-        if (demand_heard and not self.extra_money_reported and _STRONG_DEMAND.search(text)
-                and _private_answer(text) is True):
-            # "officer ne 500 rupaye liye, chai pani ke" said during the explanation was dropped (simulator, 30 Nov).
-            self._hold("she reported a demand for money or a threat during the call")
+        if demand_heard:
+            if self.state == "final_consent" and (consent_answer(text) is False or _DEFER.search(text)):
+                self._on_final_consent(text)
+                return self._flush()
             self._say(lines.report_heard())
             if _THREAT.search(text):
                 self._say(lines.threat_is_wrong())

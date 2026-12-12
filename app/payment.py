@@ -14,11 +14,13 @@ _DELAY = re.compile(
     r"\b(?:late|delay(?:ed)?|overdue|arrears|default(?:ed)?|past due|fall behind|"
     r"miss(?:ed|ing)?|skip(?:ped|ping)?|ch{1,2}[ou]+t\w*|chook\w*|chuk gay\w*|"
     r"reh ga\w*|rah ga\w*|der(?:i)?|nahin? (?:bhar\w*|pay|de|chuka\w*)|short(?:fall)?|kam pa[dr]\w*)\b|"
+    r"\bafter (?:the |my )?due date\b|\btakes? [^?.!]{1,28}\b(?:days?|weeks?)\b.{0,40}"
+    r"\b(?:reach|clear|arrive|settle)\b|"
     r"छूट|छुट|चूक|रह ग[ईएय]|देरी|देर से|लेट|कम पड़|कम पड|नहीं (?:भर|दे |चुका)",
     re.IGNORECASE,
 )
 _TERM = re.compile(
-    r"\b(?:fines?|fees?|charges?|interest|extra|costs?|more|pay|repay|payments?|"
+    r"\b(?:fines?|fees?|charges?|interest|extra|costs?|more|add|pay|repay|payments?|"
     r"instal{1,2}ments?|emis?|due|make up|catch up|double|twice|two|both|when|how long|"
     r"how much|by what|how many|weeks?|months?|deadline|days?|time to|"
     r"kab|kitn[iae]|dugna|duguna|dono|do kis\w*|kis[ht]\w*|agli|agle|paisa|paise|byaj|byaaj|shulk)\b|"

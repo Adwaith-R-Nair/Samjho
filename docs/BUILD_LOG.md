@@ -748,3 +748,14 @@ disabled. First audio from socket startup took 5,859, 5,719 and 5,282 ms. The sl
 in each run took 812, 875 and 1,000 ms measured from the last input frame. These are six
 synthetic replies on this setup. They cannot establish real caller latency. The suite now
 contains 2,305 tests alongside the separate 71 evaluation checks.
+
+## 13 December | Follow-up on unfamiliar wording
+
+A second reviewer found four reports of unofficial demands that ended in agreement, two
+disclosures of a listener missed at the last question and a request about delayed settlement.
+The new checks cover intermediaries, personal gifts and number words alongside normal fees,
+hypothetical questions and denials. Record the hold even when the person stops or refuses.
+Stop discreetly on a recognised speakerphone or additional listener. Leave unsettled
+transfer charges for review. The report change passed 699 focused isolated checks. The
+combined suite contains 2,394 tests. These examples are synthetic. A rule can still miss an
+unfamiliar expression.
