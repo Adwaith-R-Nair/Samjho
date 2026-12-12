@@ -10,6 +10,7 @@ person's right to decline. The current app makes no operational lending decision
 |---|---|---|
 | Conversation | `/stage` offers typing, browser mic and phone, a second sample loan, a checked weekly statement form, subtitles and per-fact explanations. `/` retains the classic interface. | Custom synthetic terms support Hindi and English typing or phone only. No scanned statements, document authentication or lender link. |
 | Loan guide | `/guide` explains the samples, compares weekly payments against a local budget and answers by text or configured mic. The 30 synthetic MP3s for standard topics have speed control and play offline with a local server. | A practice session has no decision, queue row or record. The slider only subtracts the weekly payment. |
+| Lender rehearsal | Compare 20 spoken alternatives across five facts and two languages. Tally one random version per listener and estimate batch costs locally. | No confirmed partner, durable outcome tracking or retention measurement. See the [pilot method](PILOT.md). |
 | Languages | Hindi and English support a free teach-back. Malayalam beta asks for one fact at a time using a limited number vocabulary and stricter agreement rule. | Test real audio and local phrasing independently before expanding each language. |
 | Decision | Recognise questions, hesitation and safety concerns. Read the active terms again on a standalone request before a decision. `/lab` compares two endings with identical correct answers. | The lab is synthetic. Recognising some phrases cannot identify all pressure, ambiguous speech or transcription errors. |
 | Evidence | Verify a full record against its chain or use `/proof` for an Ed25519 receipt with an optional offline record match. | The default signing key changes on restart. A valid signature cannot prove identity, willingness or review clearance. |
@@ -56,7 +57,7 @@ to pay has been established.
 
 ## Test and release gates
 
-The suite has **2,467 tests**. Run `python -m pytest -q` and `python -m eval.run_eval` in the
+The suite has **2,473 tests**. Run `python -m pytest -q` and `python -m eval.run_eval` in the
 project environment. The current text evaluation has 53 synthetic phrases and 71 checks for the
 first sample. A false green fails it. Maintain separate holdouts for new languages and noisy speech.
 No private recordings or real borrower details belong in the repository or demonstration.

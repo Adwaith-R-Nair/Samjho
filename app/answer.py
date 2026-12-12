@@ -21,7 +21,7 @@ from app.hi_numbers import parse_numbers
 from app.lines import L
 from app.loan import Loan
 from app.numwords import hindi_words, rupees_en, rupees_hi
-from app.payment import unpriced_question
+from app.payment import payout_gap, unpriced_question
 
 if TYPE_CHECKING:
     from google.genai import Client
@@ -202,6 +202,11 @@ def fixed_answer(text: str, loan: Loan) -> dict | None:
     # complaint is the question he wanted answered.
     if unpriced_question(text):
         return missing_charge(text, loan)
+    if payout_gap(text):
+        return L(
+            f"फीस और बीमा के {rupees_hi(loan.deductions)} कटते हैं। हाथ में {rupees_hi(loan.cash_in_hand)} आते हैं।",
+            f"The fee and insurance take off {rupees_en(loan.deductions)}. You receive {rupees_en(loan.cash_in_hand)}.",
+        )
     if _MULTIPLY.search(text):
         return _repayment_math(loan)
     if _BETTER.search(text):

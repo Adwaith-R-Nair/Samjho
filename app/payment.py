@@ -29,6 +29,11 @@ _TERM = re.compile(
 )
 # A missed word or a request to repeat the existing fee is not a missed payment.
 _MISHEARD = re.compile(r"\bmiss(?:ed)? (?:what|that|the (?:last |first )?(?:word|part|number|answer|bit))\b", re.IGNORECASE)
+_PAYOUT_GAP = re.compile(r"\b(?:deposit|payout|amount received|cash in hand) (?:is )?short(?:fall)?\b", re.IGNORECASE)
+
+
+def payout_gap(text: str) -> bool:
+    return bool(_PAYOUT_GAP.search(text))
 
 
 def unpriced_question(text: str) -> bool:
@@ -36,5 +41,5 @@ def unpriced_question(text: str) -> bool:
     text = " ".join(text.split())
     if _COST.search(text):
         return True
-    text = _MISHEARD.sub("", text)
+    text = _PAYOUT_GAP.sub("", _MISHEARD.sub("", text))
     return bool(_DELAY.search(text) and _TERM.search(text))

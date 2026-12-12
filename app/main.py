@@ -339,6 +339,13 @@ def review_queue(request: Request, response: Response, case: str = "", limit: in
     return records.overview(_review_scope(request, response), case, limit)
 
 
+@app.get("/api/wording")
+def sample_explanations() -> dict:
+    """Fictional sample A only. No dependency on the caller, selected record or counts."""
+    from app.wording import bank
+    return bank()
+
+
 @app.get("/api/insights")
 def insight_totals(request: Request, response: Response) -> dict:
     from app import insights

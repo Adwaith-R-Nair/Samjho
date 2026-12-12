@@ -12,7 +12,7 @@ from scripts.build_guide_audio import prompts
 def test_bundled_utterances_are_a_closed_set_of_sample_explanations():
     expected = prompts()
     present = {p.name for p in guide.CLIPS.iterdir() if p.is_file()}
-    assert len(expected) == 30 and present == set(expected)
+    assert len(expected) == 50 and present == set(expected)
     assert [SAMPLE_LOAN.apr_percent, SECOND_LOAN.apr_percent] == [32.8, 35.0]
     for name, (lang, text) in expected.items():
         assert guide.clip_name(lang, text + " changed") != name

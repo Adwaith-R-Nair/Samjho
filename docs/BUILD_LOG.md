@@ -770,3 +770,23 @@ The first 47 caught 30 failures. A further 19 caught 14, including a schedule fa
 Seven controls cover additions and legitimate total statements. Rechecked private grade
 counts against the earlier V2 build without printing or sharing any utterances. No
 classification changed on that comparison. The integrated suite has 2,467 tests.
+
+## 13 December | Compare explanations and estimate the cost of a check
+
+The review queue already showed which fact was missed. A reviewer can now hear and compare
+two versions of that fact using fictional sample A. Hindi and English have five pairs each.
+One random clip can be played for a fresh listener. The facilitator records an immediate
+result on this page only. Counts stay separate by fact and language. The batch calculator
+includes staff time, retries and incomplete attempts. Its optional example is fictional.
+
+The new wording endpoint initially failed all three checks before implementation. Three more
+checks reproduced a short payout mistaken for a late payment. The guide and fixed answers
+now recognise that wording. All 50 synthetic clips decoded. Browser checks passed at three
+sizes including a discarded round, no response, invalid denominators and recalculation.
+No borrower outcomes, savings or retention improvements have been measured.
+
+One subsequent synthetic Malayalam rehearsal passed on the live service after four failures
+on earlier builds. First audio arrived at 4,735 ms and the slowest reply took 1,157 ms.
+All 11 turns received audio. The score went from 4/5 to 5/5, the person declined in the
+script and the signature verified. A single generated run cannot establish reliability on a
+human call. Keep Malayalam in beta. The suite now contains 2,473 tests.

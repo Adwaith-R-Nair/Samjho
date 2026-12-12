@@ -206,6 +206,7 @@ multi-fact parser do not run here. The walkthrough tests the scripted path only.
 
 | Endpoint | Contract |
 |---|---|
+| `GET /api/wording` | Public sample A only. Two fixed scripts per fact per language (English and Hindi) with the URL of each available generated clip. No records or incoming data. |
 | `GET /api/guide` | `examples` with both loans, including fee, insurance, stated APR and total above cash. |
 | `POST /api/guide` | `lang`, sample `loan` and a nonblank `question` of 1 to 300 characters. A fresh `Guide` returns `guide` and `say` events plus an optional `audio` URL. |
 | `GET /api/example/{name}` | Scripted `turns` labelled `SYNTHETIC`. Nine scenarios for Hindi or English. For Malayalam use `GET /api/example/malayalam?lang=ml`. |
@@ -219,12 +220,19 @@ MP3 can play at normal or 0.8 speed without a microphone or service keys. `clip_
 language and the first 20 hex characters of SHA-256 of the UTF-8 answer text. A missing or changed
 clip name leaves the written answer available. No guide path creates a decision, receipt or queue row. A typed question still reaches the server and spoken input still goes to Sarvam.
 
-The 30 bundled clips cover six topics for both loans across three languages, sharing identical
+The 30 guide clips cover six topics for both loans across three languages, sharing identical
 answers within a language. With the app running locally they play offline. The server returns
 an `audio` URL for a clip served by `GET /static/spoken/{filename}` or null. `python scripts/build_guide_audio.py` checks
 for missing clips without contacting a provider. Its explicit `--generate` option uses Sarvam
 credits and local ffmpeg to render missing files. `tests/test_spoken.py` checks the expected
 set, text-to-file mapping, serving and text fallback. It cannot check pronunciation.
+
+Another 20 generated clips come from `app/wording.py`. The lender page can carry the
+selected fact name into a sample A rehearsal. `web/pilot.js` picks A or B using one random
+bit. A facilitator can mark an outcome only after playback finishes. Discard and playback
+failure do not score. The tab holds aggregate counts by fact, language and version. No
+identifiers or audio are collected. Cost estimates use aggregate inputs, including staff
+minutes at the hourly rate. See the [pilot method](PILOT.md).
 
 `/lab` runs two fresh synthetic sessions on the first loan. Both play the opening through the
 privacy step and require all five first checks correct before offering a reference agreement
@@ -468,7 +476,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **2,467 tests** and
+Run `python -m pytest -q` in the project environment for the **2,473 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

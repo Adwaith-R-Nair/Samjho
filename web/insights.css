@@ -51,3 +51,43 @@
 @media print {
   #insights { display:none!important }
 }
+
+/* The rehearsal stays separate from the queue and the printable case summary. */
+#pilot { margin:0 0 16px; border:1px solid var(--rule); border-radius:12px; background:var(--panel) }
+#pilot summary { padding:14px 20px; cursor:pointer }
+#pilot summary::marker { color:var(--violet) }
+#pilot summary strong { padding-left:6px }
+#pilot summary span { padding-left:18px }
+.pilotBody { border-top:1px solid var(--rule); padding:16px 20px }
+.pilotControls,.pilotNav { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
+.pilotControls p { flex:1 1 54ch }
+.pilotNav { margin-bottom:16px }
+.pilotNav .small { margin-left:auto }
+.pilotNav button[aria-pressed=true] { color:var(--cyan); background:var(--soft); border-color:var(--cyan) }
+#pilot label { display:grid; gap:4px; color:var(--quiet); font-size:.88rem; min-width:0 }
+.pilotControls { align-items:end }
+#pilotHelp { margin-top:12px }
+.pilotPair,.costInputs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:14px }
+.variant,#blindRound { padding:18px; border:1px solid var(--rule); background:var(--soft); border-radius:10px }
+.variant { display:flex; flex-direction:column; gap:12px; align-items:flex-start; border-top:3px solid var(--cyan) }
+.variant button { color:var(--cyan) }
+.variant:nth-child(2) { border-top-color:var(--violet) }
+.variant:nth-child(2) button { color:var(--violet) }
+.variant p { flex:1; font-size:1.04rem; line-height:1.65 }
+#blindRound { margin-top:14px }
+#blindRound p,#blindRound .actions { margin-top:10px }
+#pilotStatus { min-height:1.6rem; font-size:.9rem; color:var(--cyan); padding:6px 0 0 }
+.costInputs { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.costInputs input { background:var(--page); font-size:1.08rem }
+#costResult { display:block; margin:16px 0; padding:16px; color:var(--cyan); background:var(--soft); border-radius:10px; font-weight:600 }
+#costPanel p:last-child { margin-top:14px }
+#insights .insight-advice + button { margin-top:12px }
+@media (max-width:760px) {
+  .pilotPair,.costInputs { grid-template-columns:1fr }
+  .pilotBody { padding:14px }
+  #pilot summary span { display:block; padding:2px 0 0 20px }
+  .pilotNav .small { margin-left:0 }
+  .pilotControls label { width:100% }
+  .pilotNav button { flex:1 1 120px }
+}
+@media print { #pilot { display:none!important } }

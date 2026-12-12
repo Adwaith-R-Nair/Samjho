@@ -100,7 +100,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements-dev.txt`, then `python -m pytest -q` (2,467 tests) and `python -m eval.run_eval`
+`pip install -r requirements-dev.txt`, then `python -m pytest -q` (2,473 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -153,8 +153,8 @@ at a fact check create a callback without using her two chances to correct a rea
   `docs/BUILD_LOG.md` with a test made from the exact transcript.
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
   to 13 in a day (each remaining one explained).
-- **V2 synthetic speech.** Two completed Malayalam runs on the browser audio transport went from 4/5 to 5/5 and ended with a refusal. The record and receipt verified in each. Earlier attempts exposed an amount tokenisation error and a dropped speech connection. The English voice guide compared both loans, answered a missed-week question and stopped. The English voice lab asked again after a coached response and heard a refusal. These were generated voices through live Sarvam services, with no telephone or human participants. Later rehearsals also failed, including one where the service split a spoken Malayalam instalment. See [the build log](docs/BUILD_LOG.md) for the retest and limits.
-- **2,467 automated tests**, run on every push with a fresh-clone docker boot.
+- **V2 synthetic speech.** Two completed Malayalam runs on the browser audio transport went from 4/5 to 5/5 and ended with a refusal. The record and receipt verified in each. Earlier attempts exposed an amount tokenisation error and a dropped speech connection. The English voice guide compared both loans, answered a missed-week question and stopped. The English voice lab asked again after a coached response and heard a refusal. These were generated voices through live Sarvam services, with no telephone or human participants. Later rehearsals also failed, including one where the service split a spoken Malayalam instalment. After the payment and voice fixes a fresh generated Malayalam rehearsal completed all 11 turns with a verified refusal. Live Malayalam is still beta. See [the build log](docs/BUILD_LOG.md) for details.
+- **2,473 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 
@@ -198,6 +198,22 @@ After 25 seconds without expected greeting or reply audio, the browser closes th
 session selected for the language. Code matches numbers to the statement, asks again where needed,
 and records the decision separately. Optional Gemini answers some off-script Hindi and English
 questions. The language model never grades an answer or decides consent.
+
+### Compare two spoken explanations
+
+Open [Review](http://localhost:7860/lender) and expand **What to explain again**. Select
+**Synthetic** and follow the suggestion, or open **Test an explanation** directly. Play
+two versions of any of five facts from sample A in Hindi or English. The 20 comparison
+clips and 30 guide clips work with the local server and no provider keys.
+
+For one fresh listener, face the screen away and press **Play one at random**. Ask the
+question after playback and mark recall, a miss or no response. The facilitator judges the
+answer. These counts stay in this tab by language and fact. They are separate from the
+review queue and disappear on reload. This measures immediate recall only.
+
+**Estimate cost** divides service, staff and other costs across all attempts by completed checks,
+including refusals. The fictional example is editable. No provider prices or customer results
+are assumed. [Pilot method](docs/PILOT.md) covers buyer questions and delayed recall.
 
 ### Verify a receipt offline
 

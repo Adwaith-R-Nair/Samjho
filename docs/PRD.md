@@ -103,6 +103,8 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-33 | When signing is available, issue an Ed25519 receipt without speech or identity. Sign whether review was needed at close without the reason. Show that status as unavailable for older receipts. Verify the signature before displaying the receipt's figures and allow offline verification with a trusted key. |
 | FR-34 | In the reviewer view separate live tests from synthetic cases. Show the denominator for each fact, later corrections, unresolved checks and missing checks. Prioritise first misses. |
 | FR-35 | Scope reviews to the browser plus demo cases by default, or require a configured reviewer code on each request. Protect turns and phone controls with the initiating browser's signed cookie. |
+| FR-36 | Compare two spoken sample A explanations per fact in Hindi and English. Allow a facilitator to play one at random and tally immediate recall, misses and missing responses locally. Never import those counts into the review queue. |
+| FR-37 | Estimate cost per completed check from editable aggregate inputs, including retries and staff time. Mark example costs as fictional. Reject invalid denominators and counts. |
 
 ## 5. Quality goals and evidence
 

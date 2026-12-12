@@ -27,6 +27,8 @@ describe results from a borrower study. The [PRD](PRD.md) defines scope. The
 | O3 | I need a live call to fail visibly if the voice service drops. | A transient audio error discards a possibly clipped answer and asks again. A failed connection must not turn silence into a yes. A simulated call requests hangup once. [Failure checks](../tests/test_voice_failure.py) |
 | R1 | I need to find unanswered questions without exposing the conversation. | The review screen separates understanding, decision, and action. Check a record and print its summary. A different browser without privileged access must not see it. [Queue checks](../tests/test_lender.py) |
 | R2 | I want to improve the explanation without optimising for sales. | Open What to explain again. Separate live tests from synthetic examples. For each fact, show how many were checked, missed, corrected and still unresolved. Missing checks stay separate. [Insights checks](../tests/test_insights.py) |
+| R3 | I want to compare two explanations of the same number. | Play A and B for a preview. For a fresh listener play one random version, then mark the unaided response. Changing language separates the counts. [Pilot method](PILOT.md) |
+| R4 | I need to estimate review effort. | Enter aggregate costs for all attempts and the count of completed checks. Changing the completion count must change the unit cost. |
 
 ## Conditions for a real pilot
 

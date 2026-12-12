@@ -2,8 +2,8 @@
 import pytest
 
 from app import challenge, guide, records
-from app.payment import unpriced_question
 from app.flow import Session
+from app.payment import unpriced_question
 from app.record import verify_record
 
 UNKNOWN = (

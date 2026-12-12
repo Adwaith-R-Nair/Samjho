@@ -8,6 +8,10 @@ The [issue log](../bugs.md) tracks problems and fixes.
 
 ## 1. System boundary
 
+The review screen can open a sample A wording comparison with no access to a participant's
+answers. It loads fixed scripts from `GET /api/wording` and local MP3s. Random assignment,
+facilitator counts and cost calculations run in the tab. They do not alter the review summary.
+
 One FastAPI worker serves HTML, JavaScript, HTTP and WebSocket routes on port 7860 by default.
 There is no database or lender connection. The practice guide and the decision lab are separate from
 the live test queue. The borrower can stop or decline even after answering all five checks correctly.

@@ -134,6 +134,44 @@ async function exercise(browser, width, height) {
   await page.locator("#insights button").filter({ hasText: "Synthetic" }).first().click();
   await wait("insights", /cash in hand/i);
   await checkScreen();
+  await page.locator("#insights button").filter({ hasText:"Hear two ways" }).click();
+  await page.locator("#pilotPair button").first().waitFor();
+  await id("pilotFact").selectOption("deductions");
+  await id("pilotLang").selectOption("hi");
+  await wait("pilotPair", "बीमा");
+  await checkScreen();
+  await click("blindPlay");
+  assert(await id("pilotPair").isHidden());
+  assert(await id("recalled").isDisabled());
+  await checkScreen();
+  await wait("answerKey", "1,590");
+  await click("noReply");
+  await wait("pilotPair", "1 no response");
+  await id("pilotLang").selectOption("en");
+  assert(!(await id("pilotPair").textContent()).includes("1 no response"));
+  await id("pilotLang").selectOption("hi");
+  await wait("pilotPair", "1 no response");
+  await click("blindPlay");
+  await click("discard");
+  await wait("pilotPair", "1 no response");
+  await click("resetCounts");
+  assert(!(await id("pilotPair").textContent()).includes("1 no response"));
+  await click("costMode");
+  await click("exampleCost");
+  await wait("costResult", "₹9.00 per completed check");
+  await wait("costResult", "₹720.00 total");
+  await wait("costSource", "Fictional");
+  await checkScreen();
+  await id("finishedCount").fill("101");
+  await wait("costResult", "cannot exceed");
+  await id("finishedCount").fill("0");
+  await wait("costResult", "at least one");
+  await id("finishedCount").fill("40");
+  await wait("costResult", "₹18.00 per completed check");
+  await click("resetCost");
+  await wait("costResult", "Enter all six");
+  await click("wordMode");
+  await page.locator("#pilot summary").click();
 
   if (width === 390) {
     // Simulate permission arriving after cancellation. Never request a real mic.

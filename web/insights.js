@@ -48,7 +48,9 @@
   }
   const rows = table.createTBody();
   const note = el("p", "", "small");
-  body.append(controls, advice, table, note);
+  const compare = el("button", "Try two explanations");
+  compare.type = "button";
+  body.append(controls, advice, compare, table, note);
   details.append(summary, body);
 
   const error = el("div", "", "insight-controls");
@@ -93,6 +95,11 @@
       button.textContent = groups[name] + " (" + data[name].sessions + ")";
     }
     const focus = group.focus;
+    compare.hidden = !focus;
+    if (focus) {
+      compare.textContent = "Hear two ways to explain " + labels[focus].toLowerCase();
+      compare.onclick = () => window.openWording(focus);
+    }
     if (focus) {
       const {missed, asked, repaired} = group.facts[focus];
       headline.textContent = labels[focus] + " · " + missed + " of " + asked + " missed it on the first try";

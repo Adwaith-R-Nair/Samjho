@@ -7,7 +7,7 @@ from pathlib import Path
 from app.loan import LOANS, SAMPLE_LOAN, SECOND_LOAN, Loan, public
 from app.ml_numbers import words
 from app.numwords import english_words, hindi_words
-from app.payment import unpriced_question
+from app.payment import payout_gap, unpriced_question
 
 CLIPS = Path(__file__).resolve().parent.parent / "web" / "spoken"
 TOPICS = ("cash", "weekly", "late", "total", "compare", "apr")
@@ -87,6 +87,8 @@ def intent(text: str) -> str:
     if recap_request(clean):
         return "summary"
     for name, pattern in _INTENTS:
+        if name == "late" and payout_gap(clean) and not unpriced_question(clean):
+            return "cash"
         if re.search(pattern, clean) or (name == "late" and unpriced_question(clean)):
             return name
     return "unknown"

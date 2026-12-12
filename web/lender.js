@@ -91,6 +91,7 @@ function render() {
 }
 
 function locked() {
+  $("pilot").open = false;
   clearTimeout(timer);
   show("review",false);
   show("insights",false);

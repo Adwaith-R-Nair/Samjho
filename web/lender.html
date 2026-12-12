@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/static/lender.css">
   <link rel="stylesheet" href="/static/insights.css">
   <script defer src="/static/desk.js"></script>
+  <script defer src="/static/pilot.js"></script>
   <script defer src="/static/insights.js"></script>
   <script defer src="/static/lender.js"></script>
 </head>
@@ -53,6 +54,58 @@
         <span id="match" role="status"></span>
       </div>
       <div id="insights" hidden></div>
+      <details id="pilot">
+        <summary><strong>Test an explanation</strong><span class="small">Sample A · Compare wording and estimate costs</span></summary>
+        <div class="pilotBody">
+          <div class="pilotNav" role="group" aria-label="Pilot tools">
+            <button type="button" id="wordMode" aria-pressed="true">Compare wording</button>
+            <button type="button" id="costMode" aria-pressed="false">Estimate cost</button>
+            <span class="small">Practice only · Clears on reload</span>
+          </div>
+          <div id="wordPanel">
+            <div class="pilotControls">
+              <label>Loan fact <select id="pilotFact"></select></label>
+              <label>Audio <select id="pilotLang"><option value="en">English</option><option value="hi">हिन्दी</option></select></label>
+              <button type="button" class="primary" id="blindPlay" disabled>Play one at random</button>
+            </div>
+            <p class="small" id="pilotHelp">Use a fresh listener for each round. Keep the screen facing you. Play once, then ask for the answer in their own words. No recording.</p>
+            <div class="pilotPair" id="pilotPair"></div>
+            <div id="blindRound" hidden>
+              <strong id="pilotAsk"></strong>
+              <p class="small" id="answerKey"></p>
+              <div class="actions" role="group" aria-label="Record the result on this page only">
+                <button type="button" id="recalled">Recalled</button>
+                <button type="button" id="missed">Missed</button>
+                <button type="button" id="noReply">No response</button>
+                <button type="button" class="subtle" id="discard">Discard round</button>
+              </div>
+            </div>
+            <p id="pilotStatus" role="status"></p>
+            <div class="pilotControls">
+              <p class="small">Counts are for this fact and language in this tab. These rounds measure immediate recall only. Test next-day recall separately.</p>
+              <button type="button" class="subtle" id="resetCounts">Clear counts</button>
+            </div>
+          </div>
+          <form id="costPanel" hidden autocomplete="off">
+            <p>Enter estimates for one batch. Include refusals in completed checks. Include all attempts and retries in expenses.</p>
+            <div id="costInputs" class="costInputs">
+              <label>Checks started<input type="number" min="1" max="1000000" required id="startedCount"></label>
+              <label>Checks completed<input type="number" min="1" max="1000000" required id="finishedCount"></label>
+              <label>Calls and speech (₹)<input type="number" min="0" max="100000000" step="0.01" required id="serviceCost"></label>
+              <label>Other costs (₹)<input type="number" min="0" max="100000000" step="0.01" required id="otherCost"></label>
+              <label>Staff minutes in total<input type="number" min="0" max="100000000" step="0.1" required id="staffTime"></label>
+              <label>Staff cost per hour (₹)<input type="number" min="0" max="1000000" step="0.01" required id="staffRate"></label>
+            </div>
+            <output id="costResult" aria-live="polite">Enter all six estimates. Use zero for a cost that does not apply.</output>
+            <div class="pilotControls">
+              <button id="exampleCost" type="button">Load fictional example</button>
+              <button id="resetCost" type="reset" class="subtle">Clear</button>
+              <span id="costSource" class="small">Local estimates only</span>
+            </div>
+            <p class="small">Count each expense once. Cost per check divides total service, staff and other costs by completed checks. Compare with the branch’s current process for the same batch.</p>
+          </form>
+        </div>
+      </details>
       <div class="reviewGrid">
         <section class="board" aria-label="Sessions, newest first">
           <div class="columns legend" aria-hidden="true">
