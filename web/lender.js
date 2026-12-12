@@ -93,6 +93,7 @@ function render() {
 function locked() {
   clearTimeout(timer);
   show("review",false);
+  show("insights",false);
   show("accessForm");
   $("rows").replaceChildren();
   $("facts").replaceChildren();
@@ -124,6 +125,7 @@ async function refresh() {
       $("synthetic").textContent = data.synthetic;
       $("attention").textContent = all.filter(r => r.status !== "Clear").length;
       render();
+      window.refreshInsights?.();
     }
   } catch (err) {
     if (err.status === 403) return locked();

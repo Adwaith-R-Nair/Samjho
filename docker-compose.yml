@@ -14,6 +14,7 @@ services:
       TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
       JUDGE_TOKEN: ${JUDGE_TOKEN:-}
+      SAMJHO_SIGNING_KEY: ${SAMJHO_SIGNING_KEY:-}
       CALLS_ENABLED: ${CALLS_ENABLED:-false}
       # Saving demo replays stays off unless you turn it on (never on a public link)
       RECORDING_ENABLED: ${RECORDING_ENABLED:-false}

@@ -1,4 +1,12 @@
+import os
+
 import pytest
+
+# App imports run during collection, before any fixture can isolate the process signing key.
+os.environ["PYTHON_DOTENV_DISABLED"] = "1"
+os.environ.pop("SAMJHO_SIGNING_KEY", None)
+
+pytest_plugins = ("tests.phone_fakes",)
 
 # Every setting a developer's .env can hold. Tests start from none of them, as CI does (it has no .env), and a test
 # that needs one sets it with monkeypatch. On 30 Nov a test passed on the laptop only because its .env turned calls on.
@@ -14,6 +22,8 @@ _LOCAL_SETTINGS = (
     "JUDGE_TOKEN",
     "MY_PHONE_NUMBER",
     "SUPERVISOR_PHONE_NUMBER",
+    "SAMJHO_REPLAY_DIR",
+    "SAMJHO_SIGNING_KEY",
     "LIMIT_NUMBER_COOLDOWN_SECS",
     "LIMIT_NUMBER_PER_DAY",
     "LIMIT_IP_PER_HOUR",

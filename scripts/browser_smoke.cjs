@@ -1,0 +1,159 @@
+// Run via python -m scripts.browser_smoke. All inputs and microphone responses are synthetic.
+const { chromium } = require("playwright-core");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const port = Number(process.argv[2]);
+assert(Number.isInteger(port) && port > 0 && port <= 65535);
+const baseURL = "http://127.0.0.1:" + port;
+
+async function exercise(browser, width, height) {
+  const context = await browser.newContext({
+    baseURL, viewport: { width, height }, reducedMotion: "reduce",
+    isMobile: width < 600, hasTouch: width < 600,
+  });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.setDefaultTimeout(10000);
+  const go = url => page.goto(url, { waitUntil: "domcontentloaded" });
+  const id = name => page.locator("#" + name);
+  const click = name => id(name).click();
+  const wait = (name, hasText) => id(name).filter({ hasText }).waitFor();
+
+  async function checkScreen() {
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert(overflow <= 1, "Horizontal overflow on " + page.url());
+    await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+    const issues = await page.evaluate(async () => {
+      const rules = { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] };
+      const result = await axe.run(document, { runOnly: rules });
+      return result.violations.map(v => [v.id, v.nodes.map(n => n.target)]);
+    });
+    assert.deepEqual(issues, []);
+  }
+
+  const status = await (await page.request.get("/api/status")).json();
+  for (const channel of ["phone", "voice", "extract", "record", "replay"]) {
+    assert.equal(status[channel].ready, false, "Expected an isolated instance");
+  }
+  await go("/stage?lang=ml");
+  await wait("loanTools");
+  await checkScreen();
+  await page.keyboard.press("Tab");
+  assert(await page.evaluate(() => document.activeElement.matches(":focus-visible")));
+  await click("play");
+  await click("pause");
+  await click("next");
+  await click("skip");
+  await wait("decision", "No");
+  await wait("reason", "4/5");
+  await click("verify");
+  await wait("verification", "VALID");
+  await click("edit");
+  await wait("verification", "TAMPERED");
+  await checkScreen();
+
+  await click("ticket");
+  await wait("checkTitle", "Signature verified");
+  await wait("ticket");
+  await checkScreen();
+  await click("change");
+  await wait("checkTitle", "Change detected");
+  assert(await id("ticket").isHidden());
+  await click("restore");
+  await wait("checkTitle", "Signature verified");
+  const download = page.waitForEvent("download");
+  await click("saveReceipt");
+  const file = await (await download).path();
+  const copy = JSON.parse(fs.readFileSync(file));
+  assert.equal(copy.document.decision, "declined");
+  assert(!("entries" in copy.document));
+  await go("/proof");
+  await wait("choose");
+  await id("receiptFile").setInputFiles(file);
+  await wait("checkTitle", "Signature verified");
+  copy.document.decision = "given";
+  await id("receiptFile").setInputFiles({
+    name: "edited.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(copy)),
+  });
+  await wait("checkTitle", "Signature mismatch");
+
+  await go("/lab");
+  await wait("trial");
+  await checkScreen();
+  await id("language").selectOption("en");
+  await wait("trial");
+  for (const name of ["reply", "second"]) {
+    await id(name).fill("I was told to say yes.");
+    await id(name).press("Enter");
+  }
+  await wait("trial", /callback|call back|someone/i);
+
+  await go("/guide");
+  await wait("response", "rupees");
+  await wait("listen");
+  await checkScreen();
+  await click("speed");
+  await click("listen");
+  await wait("listen", "Pause");
+  assert.equal(await id("clip").evaluate(c => c.playbackRate), 0.8);
+  await click("listen");
+  await id("available").press("Home");
+  await wait("balance", "1,095 short");
+  await id("language").selectOption("ml");
+  await wait("translation", "rupees");
+  await page.locator("#loans button").last().click();
+  await wait("translation", "thirty thousand");
+  await page.locator("#prompts button").nth(3).click();
+  await wait("translation", "unspecified");
+  await click("theme");
+  await checkScreen();
+  await click("begin");
+  await wait("terms");
+  assert.equal(await id("language").inputValue(), "ml");
+  assert.equal(await id("loan").inputValue(), "SAMPLE-JLG-30000");
+  await click("type");
+  await id("reply").fill("അതെ");
+  await id("reply").press("Enter");
+  await wait("phase", "explanation");
+  await click("hang");
+  await click("reviewLink");
+  await page.locator("#insights summary").click();
+  await page.locator("#insights button").filter({ hasText: "Synthetic" }).first().click();
+  await wait("insights", /cash in hand/i);
+  await checkScreen();
+
+  if (width === 390) {
+    // Simulate permission arriving after cancellation. Never request a real mic.
+    await page.route("**/api/status", async route => {
+      const json = await (await route.fetch()).json();
+      json.voice.ready = true;
+      await route.fulfill({ json });
+    });
+    await go("/guide");
+    await page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = () => new Promise(r => { window.allowMic = r; });
+    });
+    await click("talk");
+    await click("voiceEnd");
+    await page.evaluate(() => {
+      window.allowMic({ getTracks: () => [{ stop() { window.trackStopped = true; } }] });
+    });
+    await page.waitForFunction(() => window.trackStopped && !window.samjhoVoice.active());
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+  console.log("Passed", width, height);
+}
+
+(async () => {
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  try {
+    for (const [w, h] of [[390, 844], [1366, 768], [1440, 900]]) await exercise(browser, w, h);
+  } finally {
+    await browser.close();
+  }
+})().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

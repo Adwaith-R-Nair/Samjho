@@ -50,7 +50,7 @@
       end: document.getElementById("voiceEnd"),
     };
     statusEl.end.addEventListener("click", () => {
-      if (ws) stop("Session ended.");
+      if (ws || ctx) stop("Session ended.");
     });
     return statusEl;
   }
@@ -111,8 +111,9 @@
       clearPlayback();
       return;
     }
-    if (ev.type === "record") finished = true;
-    if (ev.type === "case" && (ev.case === "KEY_NOT_SET" || ev.case === "BUSY")) {
+    if (ev.type === "record" || (ev.type === "guide" && ev.intent === "stop") ||
+        (ev.type === "challenge" && ev.finished)) finished = true;
+    if (ev.type === "case" && ["KEY_NOT_SET","BUSY","VOICE_UNAVAILABLE"].includes(ev.case)) {
       finished = true;
       refused = true;
       status(ev.detail, false);
@@ -133,7 +134,7 @@
     ui().rec.hidden = !on;
   }
 
-  async function start(lang) {
+  async function start(lang, loan = "", practice = "") {
     if (ws) stop();
     // Only with the consent box ticked: the person speaking agrees to be recorded and shown as a demo replay.
     const record = Boolean(document.getElementById("recordConsent")?.checked);
@@ -143,10 +144,17 @@
     // Created inside the click so the browser lets it play sound.
     ctx = new AudioContext();
     status("Asking for your microphone...");
-    stream = await navigator.mediaDevices.getUserMedia({
+    const opening = ctx;
+    const acquired = await navigator.mediaDevices.getUserMedia({
       audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     });
+    if (ctx !== opening) {
+      acquired.getTracks().forEach(t=>t.stop());
+      return;
+    }
+    stream = acquired;
     await ctx.audioWorklet.addModule("/static/mic-worklet.js");
+    if (ctx !== opening) return;
     const source = ctx.createMediaStreamSource(stream);
     micNode = new AudioWorkletNode(ctx, "samjho-mic");
     micNode.port.onmessage = onMic;
@@ -163,7 +171,10 @@
     window.samjhoField?.attach(an);
 
     const proto = location.protocol === "https:" ? "wss" : "ws";
-    ws = new WebSocket(`${proto}://${location.host}/ws/browser?lang=${encodeURIComponent(lang)}&record=${record ? 1 : 0}`);
+    const params = new URLSearchParams({lang,record:record ? "1" : "0"});
+    if (loan) params.set("loan",loan);
+    if (practice === "guide" || practice === "lab") params.set(practice,"1");
+    ws = new WebSocket(`${proto}://${location.host}/ws/browser?${params}`);
     recording(record);
     ws.binaryType = "arraybuffer";
     status("Connecting...");
@@ -220,7 +231,7 @@
   window.samjhoVoice = {
     start,
     stop,
-    active: () => ws !== null,
+    active: () => ws !== null || ctx !== null,
     // For the voice notes: the analysers, the audio clock, and whether her mic is open (not gated).
     analysers: () => an,
     now: () => (ctx ? ctx.currentTime : null),

@@ -1,11 +1,14 @@
-.env
+.env*
 .venv
 .git
 private
 scratch
 recordings
-# Real people's replays never ship in an image unless added to git on purpose (see .gitignore)
-replays/*/
+replays
+web/**/manifest.json
+web/**/events.jsonl
+web/**/*.wav
+AGENTS.md
 CLAUDE.md
 .claude
 __pycache__

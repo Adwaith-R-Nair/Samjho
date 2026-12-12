@@ -1,4 +1,6 @@
 """Table-driven tests for app.hi_numbers (deterministic Hindi / Hinglish number parsing)."""
+from dataclasses import FrozenInstanceError
+
 import pytest
 
 from app.hi_numbers import (
@@ -17,28 +19,31 @@ def values(text):
 
 # ------------------------------------------------------------------ every word 0 to 99
 
-ROMAN_0_99 = (
-    "shunya ek do teen chaar paanch chhe saat aath nau das gyarah barah terah chaudah pandrah "
-    "solah satrah atharah unnis bees ikkis bais teis chaubis pachchis chhabbis sattais atthais "
-    "untis tees ikattis battis taintis chautis paintis chhattis saintis adtis untalis chaalis "
-    "iktalis bayalis taintalis chauvalis paintalis chhiyalis saintalis adtalis unchas pachaas "
-    "ikyavan baawan tirpan chauvan pachpan chhappan sattavan atthavan unsath saath iksath "
-    "baasath tirsath chausath painsath chhiyasath sadsath adsath unhattar sattar ikhattar "
-    "bahattar tihattar chauhattar pachhattar chhihattar satattar athattar unasi assi ikyasi "
-    "bayasi tirasi chaurasi pachasi chhiyasi sattasi athasi navasi nabbe ikyanve baanve "
-    "tiranve chauranve pachaanve chhiyanve sattanve atthanve ninyanve"
-).split()
+ROMAN_0_99 = [
+    "shunya", "ek", "do", "teen", "chaar", "paanch", "chhe", "saat", "aath", "nau",
+    "das", "gyarah", "barah", "terah", "chaudah", "pandrah", "solah", "satrah", "atharah", "unnis",
+    "bees", "ikkis", "bais", "teis", "chaubis", "pachchis", "chhabbis", "sattais", "atthais", "untis",
+    "tees", "ikattis", "battis", "taintis", "chautis", "paintis", "chhattis", "saintis", "adtis", "untalis",
+    "chaalis", "iktalis", "bayalis", "taintalis", "chauvalis", "paintalis", "chhiyalis", "saintalis", "adtalis", "unchas",
+    "pachaas", "ikyavan", "baawan", "tirpan", "chauvan", "pachpan", "chhappan", "sattavan", "atthavan", "unsath",
+    "saath", "iksath", "baasath", "tirsath", "chausath", "painsath", "chhiyasath", "sadsath", "adsath", "unhattar",
+    "sattar", "ikhattar", "bahattar", "tihattar", "chauhattar", "pachhattar", "chhihattar", "satattar", "athattar", "unasi",
+    "assi", "ikyasi", "bayasi", "tirasi", "chaurasi", "pachasi", "chhiyasi", "sattasi", "athasi", "navasi",
+    "nabbe", "ikyanve", "baanve", "tiranve", "chauranve", "pachaanve", "chhiyanve", "sattanve", "atthanve", "ninyanve",
+]
 
-DEV_0_99 = (
-    "शून्य एक दो तीन चार पांच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह "
-    "उन्नीस बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस "
-    "तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस चालीस इकतालीस बयालीस तैंतालीस चवालीस "
-    "पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास इक्यावन बावन तिरपन चौवन पचपन छप्पन सत्तावन "
-    "अट्ठावन उनसठ साठ इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर "
-    "बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्यासी अस्सी इक्यासी बयासी तिरासी "
-    "चौरासी पचासी छियासी सत्तासी अठासी नवासी नब्बे इक्यानवे बानवे तिरानवे चौरानवे पचानवे "
-    "छियानवे सत्तानवे अट्ठानवे निन्यानवे"
-).split()
+DEV_0_99 = [
+    "शून्य", "एक", "दो", "तीन", "चार", "पांच", "छह", "सात", "आठ", "नौ",
+    "दस", "ग्यारह", "बारह", "तेरह", "चौदह", "पंद्रह", "सोलह", "सत्रह", "अठारह", "उन्नीस",
+    "बीस", "इक्कीस", "बाईस", "तेईस", "चौबीस", "पच्चीस", "छब्बीस", "सत्ताईस", "अट्ठाईस", "उनतीस",
+    "तीस", "इकतीस", "बत्तीस", "तैंतीस", "चौंतीस", "पैंतीस", "छत्तीस", "सैंतीस", "अड़तीस", "उनतालीस",
+    "चालीस", "इकतालीस", "बयालीस", "तैंतालीस", "चवालीस", "पैंतालीस", "छियालीस", "सैंतालीस", "अड़तालीस", "उनचास",
+    "पचास", "इक्यावन", "बावन", "तिरपन", "चौवन", "पचपन", "छप्पन", "सत्तावन", "अट्ठावन", "उनसठ",
+    "साठ", "इकसठ", "बासठ", "तिरसठ", "चौंसठ", "पैंसठ", "छियासठ", "सड़सठ", "अड़सठ", "उनहत्तर",
+    "सत्तर", "इकहत्तर", "बहत्तर", "तिहत्तर", "चौहत्तर", "पचहत्तर", "छिहत्तर", "सतहत्तर", "अठहत्तर", "उन्यासी",
+    "अस्सी", "इक्यासी", "बयासी", "तिरासी", "चौरासी", "पचासी", "छियासी", "सत्तासी", "अठासी", "नवासी",
+    "नब्बे", "इक्यानवे", "बानवे", "तिरानवे", "चौरानवे", "पचानवे", "छियानवे", "सत्तानवे", "अट्ठानवे", "निन्यानवे",
+]
 
 
 def test_word_lists_cover_0_to_99():
@@ -313,7 +318,7 @@ def test_raw_span_maps_back(text, raw):
 def test_parsed_number_is_frozen():
     p = parse_numbers("ek hazaar")[0]
     assert isinstance(p, ParsedNumber)
-    with pytest.raises(Exception):
+    with pytest.raises(FrozenInstanceError):
         p.value = 5  # type: ignore[misc]
 
 

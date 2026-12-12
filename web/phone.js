@@ -35,22 +35,12 @@
   let timer = 0;
   let watchId = ""; // this call's watch id: also the permission to end it
 
-  // The access code arrives once in the shared link (?k=...) and is kept for this tab.
-  const params = new URLSearchParams(location.search);
-  try {
-    if (params.get("k")) {
-      sessionStorage.setItem("samjho_k", params.get("k"));
-      history.replaceState(null, "", location.pathname + location.hash);
-    }
-  } catch (e) {
-    /* storage blocked: the code is read from the URL each time */
-  }
+  // Keep access codes out of URLs and server access logs.
   function accessCode() {
-    try {
-      return sessionStorage.getItem("samjho_k") || params.get("k") || "";
-    } catch (e) {
-      return params.get("k") || "";
-    }
+    const field = document.getElementById("demoCode");
+    const value = field.value;
+    field.value = "";
+    return value;
   }
 
   // Same masking as the server (app/phone.py mask): +91XXXXXX3210.

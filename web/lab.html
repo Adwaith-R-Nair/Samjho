@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Samjho | Try a reply</title>
+  <link rel="stylesheet" href="/static/stage.css">
+  <link rel="stylesheet" href="/static/lab.css">
+  <script defer src="/static/desk.js"></script>
+  <script defer src="/static/voice.js"></script>
+  <script defer src="/static/lab.js"></script>
+</head>
+<body>
+  <header class="navbar">
+    <a class="brand" href="/"><span lang="hi">समझो</span> Samjho</a>
+    <nav aria-label="Samjho"><a href="/stage">Conversation</a><a href="/guide">Loan guide</a><a aria-current="page" href="/lab">Try a reply</a><a href="/lender">Review</a></nav>
+    <button id="theme" class="subtle" title="Switch contrast (T)">Light mode</button>
+  </header>
+  <main>
+    <div class="toolbar">
+      <div class="source"><span class="dot"></span><strong>Synthetic exercise</strong><span>₹50,000 loan</span></div>
+      <label>Reply in
+        <select id="language">
+          <option value="hi" lang="hi">हिन्दी</option>
+          <option value="en">English</option>
+          <option value="ml" lang="ml">മലയാളം · Beta</option>
+        </select>
+      </label>
+    </div>
+    <h1>Same five facts. <em>Different decisions.</em></h1>
+    <p class="lead">She explained the loan correctly. Change her answer to <strong>“Do you want this loan?”</strong></p>
+    <noscript>Turn on JavaScript to run the two synthetic conversations.</noscript>
+    <div id="problem" hidden>
+      <p id="error" role="alert"></p><button type="button" id="retry">Try again</button>
+    </div>
+    <p class="sr" id="labStatus" role="status" aria-atomic="true"></p>
+    <div id="micBox" class="actions" hidden>
+      <button type="button" class="accent" id="talk">Speak a reply</button>
+      <button type="button" class="danger" id="voiceEnd" hidden>End mic</button>
+      <span id="status" role="status">Practice only. Sarvam processes mic audio. No recording is saved by Samjho.</span>
+      <span id="recNote" hidden>Recording</span>
+      <p id="voiceLine" role="status" hidden></p>
+    </div>
+    <section class="board" id="comparison" aria-label="Compare decisions" aria-busy="true">
+      <p id="loading">Checking both replies…</p>
+      <article id="reference" aria-label="Reference" hidden></article>
+      <article id="trial" aria-label="Your test" tabindex="-1" hidden></article>
+    </section>
+    <form id="follow" autocomplete="off" hidden>
+      <label for="second">One more reply</label>
+      <input id="second" type="text" required spellcheck="false"
+             aria-describedby="privacy" placeholder="Next reply">
+      <button type="submit" class="accent">Send follow-up</button>
+    </form>
+    <section class="controls" aria-labelledby="change">
+      <h2 id="change">Try another last line</h2>
+      <form id="attempt" autocomplete="off">
+        <label class="sr" for="reply">Your own synthetic last line</label>
+        <input id="reply" type="text" required spellcheck="false"
+               aria-describedby="privacy" placeholder="Type a sample reply">
+        <button type="submit" class="primary">Compare</button>
+      </form>
+      <p class="small" id="privacy">Use made-up replies only. Each test runs the call rules without placing a call or saving to the review queue.</p>
+      <div id="presets" role="group" aria-label="Compare a sample reply"></div>
+    </section>
+    <footer><span>Phrase rules can miss unfamiliar wording. Every test uses the same sample loan.</span><a href="/stage">Try a full conversation</a></footer>
+  </main>
+</body>
+</html>

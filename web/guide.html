@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Samjho | Compare two loans</title>
+  <link rel="stylesheet" href="/static/stage.css">
+  <link rel="stylesheet" href="/static/guide.css">
+  <script defer src="/static/desk.js"></script>
+  <script defer src="/static/voice.js"></script>
+  <script defer src="/static/guide.js"></script>
+</head>
+<body>
+  <header class="navbar">
+    <a class="brand" href="/"><span lang="hi">समझो</span> Samjho</a>
+    <nav aria-label="Samjho"><a href="/stage">Conversation</a><a aria-current="page" href="/guide">Loan guide</a><a href="/lab">Try a reply</a><a href="/lender">Review</a></nav>
+    <button id="theme" class="subtle">Light mode</button>
+  </header>
+  <main>
+    <div class="toolbar">
+      <div class="source"><span class="dot"></span><strong>Before you decide</strong><span>Practice only · Two synthetic loans</span></div>
+      <label>Ask in <select id="language"><option value="en">English</option><option value="hi" lang="hi">हिन्दी</option><option value="ml" lang="ml">മലയാളം · Beta</option></select></label>
+    </div>
+    <div id="loading" role="status">Opening the two sample statements...</div>
+    <p class="alert" role="alert" id="error" hidden></p>
+    <button id="retry" hidden>Try again</button>
+    <div class="panes" id="panes" hidden>
+      <section class="ask">
+        <h1>Where does <br>the <em>money go?</em></h1>
+        <p class="hint">Pick a sample to ask about. No application, credit check or decision is made here.</p>
+        <div class="choices" role="group" aria-label="Ask about a sample" id="loans"></div>
+        <div class="actions">
+          <button id="talk" class="primary" disabled>Ask by voice</button>
+          <button class="danger" id="voiceEnd" hidden>End mic</button>
+          <span id="recNote" hidden>Recording</span>
+          <span id="status" role="status">Checking voice...</span>
+        </div>
+        <p id="privacy" class="small">Mic audio goes to Sarvam for speech processing. Use fictional questions only.</p>
+        <form id="ask">
+          <label for="question">Or type a question</label>
+          <div><input id="question" autocomplete="off" required aria-describedby="privacy"><button type="submit">Ask</button></div>
+        </form>
+        <div class="prompts" id="prompts" aria-label="Suggested questions" role="group"></div>
+        <article id="answerBox" role="status" aria-live="polite" aria-atomic="true">
+          <span class="eyebrow" id="topic">Samjho</span>
+          <p id="response"></p><p id="translation" class="small" hidden></p>
+        </article>
+        <div id="sound" hidden>
+          <button id="listen">▶ Hear it</button>
+          <button id="speed" aria-pressed="false">Slower</button>
+          <span class="small" id="audioLabel">Synthetic voice · No mic needed</span>
+          <audio id="clip" preload="none"></audio>
+        </div>
+        <a class="button next" id="begin" href="/stage">Try the conversation →</a>
+      </section>
+      <section class="compare">
+        <h2>Side by side</h2>
+        <p class="small">Different amounts and durations. Neither is a recommendation.</p>
+        <table>
+          <caption class="sr">The two weekly loan statements, in rupees</caption>
+          <thead id="head"></thead>
+          <tbody id="sheet"></tbody>
+        </table>
+        <p class="small" id="footnote">The difference includes the upfront deductions. APR is the yearly cost shown on each sample statement.</p>
+        <article class="stress">
+          <div class="source"><span class="eyebrow">A lean week</span><output id="budget" for="available"></output></div>
+          <label for="available">Suppose this much is left after essentials.</label>
+          <input id="available" type="range" min="0" max="2000" step="5" value="800">
+          <div id="balance" aria-live="polite" aria-atomic="true"></div>
+          <p class="small">Move the slider to compare a single payment. This stays on your device. Late charges are unknown.</p>
+        </article>
+      </section>
+    </div>
+    <footer><span>Educational example only. Confirm the full terms with the lender.</span><a href="/stage">Back to conversation</a></footer>
+  </main>
+</body>
+</html>

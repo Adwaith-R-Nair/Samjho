@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.record import verify_record  # noqa: E402
+from app.record import verify_record
 
 
 def main() -> int:

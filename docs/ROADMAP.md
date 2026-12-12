@@ -1,83 +1,73 @@
-# Samjho: roadmap
+# Samjho roadmap
 
-Status words: **Done** (committed and tested), **Partly done**, **Planned** (not built). The build history with
-what broke and how it was fixed is in [BUILD_LOG.md](BUILD_LOG.md). Requirement IDs (FR-n) refer to
-[PRD.md](PRD.md). Test suite at the time of writing: 1139 tests, all passing.
+**13 December 2026.** V2 is a prototype operating on synthetic statements. The first useful test
+with a lender is whether changing the explanation improves unaided recall while preserving the
+person's right to decline. The current app makes no operational lending decision.
 
-## Round 2: 27 to 30 Nov 2026
+## What runs now
 
-Submission deadline: Mon 30 Nov, 11:59 pm IST. Each step is one commit after its tests pass.
-
-### Before the build (Fri 27 Nov)
-
-| Item | Status | Notes |
+| Surface | Implemented | Limit |
 |---|---|---|
-| Capture the Round 2 brief and rules | Done | Summary in BUILD_LOG.md |
-| Choose what to build: extend Round 1 as "Her voice, not her thumb" | Done | Reasons and honest limits in BUILD_LOG.md |
-| Sarvam and Gemini keys created and tested | Done | |
-| Twilio paid account (trial accounts cannot call India) | Done (28 Nov) | Account upgraded, Individual compliance profile approved, a US local number bought (Voice only); India enabled in Voice Geo Permissions (BUILD_LOG commit 13) |
-| Hosting for the live link | Done (28 Nov) | Railway trial (step 8); a Cloudflare tunnel from the laptop for development and real calls only |
+| Conversation | `/stage` offers typing, browser mic and phone, a second sample loan, a checked weekly statement form, subtitles and per-fact explanations. `/` retains the classic interface. | Custom synthetic terms support Hindi and English typing or phone only. No scanned statements, document authentication or lender link. |
+| Loan guide | `/guide` explains the samples, compares weekly payments against a local budget and answers by text or configured mic. The 30 synthetic MP3s for standard topics have speed control and play offline with a local server. | A practice session has no decision, queue row or record. The slider only subtracts the weekly payment. |
+| Languages | Hindi and English support a free teach-back. Malayalam beta asks for one fact at a time using a limited number vocabulary and stricter agreement rule. | Test real audio and local phrasing independently before expanding each language. |
+| Decision | Recognise questions, hesitation and safety concerns. Read the active terms again on a standalone request before a decision. `/lab` compares two endings with identical correct answers. | The lab is synthetic. Recognising some phrases cannot identify all pressure, ambiguous speech or transcription errors. |
+| Evidence | Verify a full record against its chain or use `/proof` for an Ed25519 receipt with an optional offline record match. | The default signing key changes on restart. A valid signature cannot prove identity, willingness or review clearance. |
+| Review | `/lender` shows scoped records, case filters, suggested next steps, a printed summary, stored verification and first misses by fact. | No staff assignments, response deadlines, grievance access roles or completed referrals. A yes can still require review. |
+| Privacy and reliability | Signed viewer cookies, review codes outside URLs, request limits, selected log filtering, local-only replay access and voice interruption handling. | No durable user accounts, multi-worker controls or production retention policy. Providers and exported files need separate safeguards. |
 
-### Build steps
+Nine synthetic examples run without speech keys in Hindi or English. Malayalam has its own walkthrough.
+The queue loads the nine standard cases separately. Inspect the live-test and synthetic counts
+independently. Seed data demonstrates the interface and must stay out of pilot metrics.
 
-| Step | Work | Status | Evidence in the repo |
-|---|---|---|---|
-| 1 | App starts with no keys: FastAPI, one-screen UI, `/healthz`, `/api/status`, Dockerfile, docker compose, `.env.example`, CI that boots a fresh clone | Done (BUILD_LOG commit 1) | `app/main.py`, `app/config.py`, `web/`, `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml`, `tests/test_app.py` |
-| 2 | Hindi/Hinglish/Devanagari/digit number parser, confusion pairs flagged, fail closed (FR-5) | Done (commit 3) | `app/hi_numbers.py`, `tests/test_hi_numbers.py` (544 cases) |
-| 3 | Grader and conversation state machine end to end by typing: catch, repair, recheck, private question, consent, seal (FR-1 to FR-14) | Done (commit 4, six bugs found and fixed; commit 5 adds first-answer vs after-Samjho counts) | `app/flow.py`, `app/grade.py`, `app/lines.py`, `app/loan.py`, `app/numwords.py`, `app/record.py`, `tests/test_flow.py`, `tests/test_source_hygiene.py` |
-| 4 | Browser voice: mic over WebSocket, Sarvam speech-to-text and text-to-speech, half duplex, latency per turn (FR-17) | Done (commit 7, latency measured) | `app/voice.py`, `app/browser_serializer.py`, `web/voice.js`, `web/mic-worklet.js`, `tests/test_voice.py`, `scripts/voice_smoke.py` |
-| 5 | Gemini help and English mode | Partly done. Gemini answers her questions, fenced to the loan's numbers (commit 9, `app/answer.py`). English mode works by typing and voice. Gemini help with mapping words to facts (FR-18): Planned; grading stays rules-only | `app/answer.py`, `tests/test_flow.py` |
-| 6 | Twilio phone channel with call limits and kill switch (FR-19, FR-20); first real call; measure latency | Done. Built in commit 10 and proven in a simulated call; two real calls on 28 Nov (commits 13 and 14): median reply 1.34 s over 22 turns, the second call a full session to the sealed record. Five problems the first call showed were fixed with its exact transcripts. Since then 15 real calls in all (28 to 30 Nov, 4 Indian mobiles, 61 minutes; median reply 1.35 s over 38 turns on 30 Nov). The page that placed a call can end it through Twilio's API (6a83bbc, 41be6a8) | `app/phone.py`, `app/limits.py`, `web/phone.js`, `tests/test_phone.py`, `scripts/call_smoke.py` (live or `--simulate`) |
-| 7 | Unaided test sessions with real people on the synthetic loan, recorded only with consent; replay tile (FR-21); field phrases into the eval | Partly done. Consented recording and synced replay are built (commit 12): consent box, spoken recording notice, masked phone numbers, path-checked replay API. Real people on real calls (29 and 30 Nov): two friends, uncoached (friend 1 went from 2 of 5 to 5 of 5 and refused knowing every number; friend 2 said 5 of 5 first time in English), a volunteer on two filmed calls (3 of 5, then 5 of 5 and consent; shown in the demo video with her consent), plus the builder's own calls; every problem they found is fixed with a test from the exact words. No tester's audio is published as a replay, by choice. Planned: more testers, a published consented replay and field phrases into the eval | `app/recording.py`, `web/replay.js`, `replays/README.md`, `tests/test_replay.py` |
-| 8 | Railway deploy (hosted live link); smoke test it from another network | Done (28 Nov): https://samjho-production.up.railway.app. Smoke-tested from outside: health, status (no key values), a full typed session to a verifying record, and browser voice audio. Phone calls stay off on the public link | |
-| 9 | Eval report, README, deck text, 3-minute video, one-page record summary. Freeze at 18:00 Mon 30 Nov, submit by 21:00 | Partly done: eval harness (commit 6) and a README that only claims what runs, plus `scripts/verify_record.py` (commit 8). README now carries the real-call numbers. Pitch deck drafted on 30 Nov (kept outside the repository). The 2 min 51 s demo video is on YouTube (30 Nov, https://youtu.be/Qfu7QaUBOe0). Round 2 submitted on 30 Nov. Eval report with field phrases and summary page: Planned | `eval/run_eval.py`, `eval/synthetic.jsonl`, `tests/test_eval.py`, `README.md` |
+## Next pilot decisions
 
-Also done along the way: design docs (commits 2 and 5); a new face, the WebGL thumbprint (commits 18 to 22, 29 Nov);
-fixes from the real calls (29 and 30 Nov); and a hardening pass against how people really talk (30 Nov): consent
-checks, "are you alone?" before the private question, demands and worries about paying heard anywhere,
-a dropped call sealed as incomplete, a gentle prompt after 12 s of silence on the phone, a recap of the three numbers
-at the end, and green tolerances tightened to about a rounding (borrower simulator: 69 automatic failures to 13).
+| Stage | Work to complete | Evidence needed before expansion |
+|---|---|---|
+| 1. Choose a partner | Seek one NBFC-MFI branch and one weekly product. Involve operations, training, grievance handling and privacy leads. Map the existing explanation and acknowledgement. | A documented baseline, an agreed review owner, eligible volume and a safe alternative when speech or privacy is unavailable. |
+| 2. Rehearse with invented cases | Validate the exact statement fields, local number words, regional accents, low-quality calls and ambiguous decisions. Include coached replies, cost concerns and interrupted sessions. | Independent human labels by language and channel. Investigate every unsafe acceptance or missed report. Repeat tests after each change. |
+| 3. Establish safeguards | Agree data flows and permitted vendors. Add staff identity, case permissions, a confidential grievance route, secure storage, deletion, signing-key custody and incident response. | Test who can see reports, how a person withdraws permission, how to stop a call, what survives a restart and how old signatures verify. |
+| 4. Run alongside existing checks | With partner clearance and participant permission, keep the lender's normal process in place. Include people who decline, stop or need another channel. | Measure who was offered the check, who started, who finished and who could recall each term later. Report missing data and review workload. |
+| 5. Test one change | Use first misses to pick one explanation to rewrite. Compare it with the current wording on fresh, comparable sessions using independent follow-up. | Show numerators and denominators, uncertainty, adverse cases and any difference in delayed recall. A rise after prompting in the same session cannot establish the change worked. |
 
-### Gates for every step
-- No step merges if tests fail or the eval shows any false pass on a critical fact (`tests/test_eval.py`).
-- No real personal data in the repository; synthetic loan only; replays only from consenting testers.
-- Every README and deck claim points to code or a logged result.
+Before expanding, compare cost per completed check with the partner's current process. Include
+unsuccessful calls, speech minutes, provider charges, training and reviewer time. Test a per-check
+price with the buyer separately. Avoid payment linked to acceptance. Neither pricing nor willingness
+to pay has been established.
 
-## After Round 2
+## Engineering and service backlog
 
-**Shortlisted for the finale (4 Dec 2026).** Samjho was chosen from entries across India for the in-person
-finale on 13 Dec at Scaler's campus in Electronic City, Bengaluru. The table marks completed demo work.
-Pilot integrations remain planned.
+- **Escalation.** Keep sensitive reports with the grievance team. Assign callback and affordability
+  follow-up separately, track acknowledgement and closure, and honour requests for privacy or time.
+  Keep unresolved questions visible even when the final reply was positive.
+- **Telephony.** Evaluate a local provider and caller identification. Retest echo, noisy links,
+  interruptions and provider outages. Browser barge-in requires echo handling. Measure end-to-end
+  p95 and abandoned turns on each channel before making a latency promise.
+- **Take-home summary.** Investigate whether a person wants a private copy in their language.
+  Require a safe destination and separate permission before sending anything. There is no SMS delivery.
+- **Statements.** Agree a versioned input and authenticated source with the lender before connecting
+  a loan system. Extend the arithmetic and grade tests for new schedules, irregular final payments,
+  insurance and fees before accepting them.
+- **Scale.** Replace process-local queues, counters, viewer secrets and call coordination with
+  durable scoped services. Define retention and auditable access, isolate lenders, plan key
+  rotation and test failures during handoff before running multiple workers.
+- **Languages.** Complete Malayalam validation first. Select additional languages with the partner.
+  Each needs native review, separate parsing and speech tests, question coverage and decision checks.
 
-### Finale build (13 Dec)
-| Item | Why |
-|---|---|
-| Built. Review records at `/lender`, filter three case types, verify the stored copy and print a summary | Separates the five understanding checks from the decision |
-| Planned. Assign cases and track deadlines | Today the queue shows a suggested next step. Nobody is contacted. |
-| SMS recap after the call: the three numbers and the grievance officer's contact, in her language | She keeps what she heard; today the recap is only spoken at the end |
-| Built. Two weekly samples and a checked synthetic statement form for typed and phone sessions | Document import and lender integration remain planned |
-| One more language through the same engine | Show the engine is not Hindi-only |
-| Browser barge-in with echo cancellation | The phone already allows interruptions; the browser is half duplex today |
+## Test and release gates
 
-### Pilot shape
-| Item | Plan |
-|---|---|
-| Partner | One NBFC-MFI branch, shadow mode: Samjho runs alongside the current acknowledgement and does not replace it |
-| Measure | Facts right on first answer vs after Samjho (already in every record); correct recall at signing and again later; completion rate; HOLD_REVIEW and CALLBACK volumes; call minutes per loan |
-| Safeguards | Borrower consent before any recording, lender data stays in the lender's environment, no decision on the loan is taken by Samjho |
-| Reach | Through the two RBI-recognised self-regulatory organisations (Sa-Dhan and MFIN), which can reach member lenders |
+The suite has **1,804 tests**. Run `python -m pytest -q` and `python -m eval.run_eval` in the
+project environment. The current text evaluation has 53 synthetic phrases and 71 checks for the
+first sample. A false green fails it. Maintain separate holdouts for new languages and noisy speech.
+No private recordings or real borrower details belong in the repository or demonstration.
 
-### More languages
-Kannada, Bengali, Odia and Tamil through the same flow and grader. Each language needs its own number parser,
-cue words, spoken lines, fixed answers and tests before it ships; the zero-false-pass gate applies per language.
+The [build log](BUILD_LOG.md) records the earlier work from 27 to 30 November. Round 2 introduced
+the no-key app, Hindi number parsing, deterministic grading, typed sessions, browser speech,
+English mode, optional question handling, phone calls, consented recording and a synthetic evaluation.
+The earlier hosted smoke test and 15 phone calls with invented loan terms are historical evidence.
+They do not verify the current deployment, all V2 features or outcomes for actual borrowers.
 
-### Lender integration
-| Item | Plan |
-|---|---|
-| Loan origination system | Trigger a session at disbursal, receive the record back |
-| Case routing | CALLBACK to the lender's call team; HOLD_REVIEW to the grievance officer, never to the field officer; AFFORDABILITY_REVIEW to credit review before disbursal |
-| Telephony | An Indian telephony provider after KYC, so calls do not arrive labelled "International Call" |
-| Storage | Records and audio retained per the lender's policy, with consent; seal verification as a service |
-| Pricing | Per completed check, to be validated in the pilot |
-
-The finale projector is available at `/stage` with live channels and nine offline synthetic examples.
+Refer to the [requirements](PRD.md), [architecture](HLD.md) and [module contracts](LLD.md) for the
+current behaviour and evidence boundaries. The [user stories](USER_STORIES.md) and
+[architecture](ARCHITECTURE.md) describe the intended experience and implementation.
+Check the [issue log](../bugs.md) before planning a pilot.

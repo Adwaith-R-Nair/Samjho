@@ -41,13 +41,13 @@ DECLINE = ["नहीं, अभी नहीं करना।"]
 QUIET_SECS = 1.5  # bot audio silent this long = bot finished talking
 
 
-def synthesise(text: str, key: str) -> bytes:
+def synthesise(text: str, key: str, language: str = "hi-IN") -> bytes:
     r = httpx.post(
         "https://api.sarvam.ai/text-to-speech",
         headers={"api-subscription-key": key},
         json={
             "text": text,
-            "target_language_code": "hi-IN",
+            "target_language_code": language,
             "speaker": USER_VOICE,
             "model": "bulbul:v4-flash",
             "speech_sample_rate": RATE,
@@ -74,13 +74,14 @@ async def wait_for_server(port: int, proc: subprocess.Popen) -> None:
     raise SystemExit("server did not start")
 
 
-async def converse(port: int, texts: list[str], utterances: list[bytes], record: bool = False) -> dict:
+async def converse(port: int, texts: list[str], utterances: list[bytes], record: bool = False,
+                   *, lang: str = "hi", guide: bool = False, lab: bool = False) -> dict:
     events: list[dict] = []
     bot_audio = bytearray()
     st = {"last_audio": 0.0, "speech_end": None, "client_latency": [], "audio_after_record": 0, "closed": None}
     outbox: asyncio.Queue[bytes] = asyncio.Queue()
 
-    url = f"ws://127.0.0.1:{port}/ws/browser?lang=hi&record={1 if record else 0}"
+    url = f"ws://127.0.0.1:{port}/ws/browser?lang={lang}&record={int(record)}&guide={int(guide)}&lab={int(lab)}"
     async with websockets.connect(url, max_size=None) as ws:
 
         async def mic() -> None:
@@ -134,6 +135,8 @@ async def converse(port: int, texts: list[str], utterances: list[bytes], record:
         try:
             await bot_finished()
             for text, pcm in zip(texts, utterances):
+                if spk_task.done():
+                    break
                 print(f"-> user: {text} ({len(pcm) / 2 / RATE:.2f} s of speech)")
                 st["last_audio"] = 0.0
                 for k in range(0, len(pcm), CHUNK):
@@ -184,6 +187,16 @@ def check_replay(before: set) -> list[str]:
     return problems
 
 
+def _server(args):
+    with Path(args.server_log).open("w", encoding="utf-8") as log:
+        return subprocess.Popen(
+            [sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(args.port), "--log-level", "info"],
+            cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+            env={**os.environ, "PYTHONIOENCODING":"utf-8", "SAMJHO_REPLAY_DIR":str(SCRATCH_REPLAYS),
+                 "CALLS_ENABLED":"false", "RECORDING_ENABLED":"true" if args.record else "false"},
+        )
+
+
 async def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=7861)
@@ -203,17 +216,9 @@ async def main() -> int:
         return 2
 
     print("Synthesising the user's answers with Sarvam TTS...")
-    answers = [synthesise(t, key) for t in TURNS]
-    decline = [synthesise(t, key) for t in DECLINE]
-
-    log = open(args.server_log, "w", encoding="utf-8")
-    proc = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(args.port), "--log-level", "info"],
-        cwd=ROOT,
-        stdout=log,
-        stderr=subprocess.STDOUT,
-        env={**os.environ, "PYTHONIOENCODING": "utf-8", "SAMJHO_REPLAY_DIR": str(SCRATCH_REPLAYS)},
-    )
+    answers = [await asyncio.to_thread(synthesise, t, key) for t in TURNS]
+    decline = [await asyncio.to_thread(synthesise, t, key) for t in DECLINE]
+    proc = await asyncio.to_thread(_server, args)
     try:
         await wait_for_server(args.port, proc)
         print(f"Server up on :{args.port} (log: {args.server_log})")
@@ -224,8 +229,7 @@ async def main() -> int:
         two = await converse(args.port, DECLINE, decline)
     finally:
         proc.terminate()
-        proc.wait(10)
-        log.close()
+        await asyncio.to_thread(proc.wait, 10)
 
     events = one["events"]
     kinds = [e["type"] for e in events]

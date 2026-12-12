@@ -26,11 +26,17 @@ from dataclasses import dataclass
 
 from fastapi import WebSocket
 from loguru import logger
+
+from app.voice_logging import configure_voice_logging
+
+configure_voice_logging()
+
 from pipecat.audio.vad.silero import SileroVADAnalyzer
 from pipecat.audio.vad.vad_analyzer import VADParams
 from pipecat.frames.frames import (
     BotStartedSpeakingFrame,
     BotStoppedSpeakingFrame,
+    CancelFrame,
     EndWorkerFrame,
     Frame,
     InputAudioRawFrame,
@@ -47,33 +53,44 @@ from pipecat.observers.user_bot_latency_observer import UserBotLatencyObserver
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineParams, PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
-from pipecat.processors.audio.audio_buffer_processor import AudioBufferProcessor
 from pipecat.processors.aggregators.llm_response_universal import (
     LLMContextAggregatorPair,
     LLMUserAggregatorParams,
 )
+from pipecat.processors.audio.audio_buffer_processor import AudioBufferProcessor
 from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
 from pipecat.serializers.base_serializer import FrameSerializer
 from pipecat.services.sarvam.stt import SarvamSTTService
 from pipecat.services.sarvam.tts import SarvamTTSService
 from pipecat.transcriptions.language import Language
-from pipecat.transports.websocket.fastapi import FastAPIWebsocketParams, FastAPIWebsocketTransport
+from pipecat.transports.websocket.fastapi import (
+    FastAPIWebsocketParams,
+    FastAPIWebsocketTransport,
+)
 from pipecat.turns.user_mute import AlwaysUserMuteStrategy, BaseUserMuteStrategy
-from pipecat.turns.user_start import MinWordsUserTurnStartStrategy, VADUserTurnStartStrategy
+from pipecat.turns.user_start import (
+    MinWordsUserTurnStartStrategy,
+    VADUserTurnStartStrategy,
+)
 from pipecat.turns.user_stop import SpeechTimeoutUserTurnStopStrategy
 from pipecat.turns.user_turn_strategies import UserTurnStrategies
 from pipecat.workers.runner import WorkerRunner
 
 from app.browser_serializer import WIRE_RATE, BrowserSerializer
+from app.challenge import VoiceChallenge
 from app.flow import Session
+from app.guide import Guide
 from app.loan import SAMPLE_LOAN, Loan
 from app.recording import Recorder
+from app.sessions import make_session
+from app.voice_failure import VoiceFailureGuard
 
 STT_MODEL = "saaras:v4"
 TTS_MODEL = "bulbul:v4-flash"
 # Female voices accepted by bulbul:v4-flash (checked against the live API, 27 Nov 2026).
-VOICES = {"hi": "kavya_hi_conversational", "en": "ishita_en_customer"}
-LANGS = {"hi": Language.HI, "en": Language.EN}
+VOICES = {"hi": "kavya_hi_conversational", "en": "ishita_en_customer", "ml": "kavya_hi_conversational"}
+LANGS = {"hi": Language.HI, "en": Language.EN, "ml": Language.ML}
+ML_TERMS = ["രൂപ", "ആയിരം", "ഗഡു", "ആഴ്ച", "ഇൻഷുറൻസ്", "വായ്പ", "EMI"]
 # Recognition hints for the words a borrower uses about money.
 KEYTERMS = ["हज़ार", "किस्त", "बीमा", "हफ्ते", "hazaar", "kisht", "bima", "hafta", "EMI"]
 
@@ -94,7 +111,7 @@ MAX_SESSIONS = 4
 # Words needed to interrupt the bot on the phone.
 BARGE_IN_MIN_WORDS = 2
 # A reply that states an amount ("... रुपये", "Rs 1,095", digits) is read without interruption.
-_AMOUNT = re.compile(r"\d|रुपये|रुपए|\bRs\b")
+_AMOUNT = re.compile(r"\d|रुपये|रुपए|രൂപ|\bRs\b")
 
 _active = 0
 
@@ -126,7 +143,7 @@ PHONE = Profile("phone", 8000, False)
 class StateSpeechTimeout(SpeechTimeoutUserTurnStopStrategy):
     """Speech-timeout turn end whose timeout follows the Session state, read when each pause begins."""
 
-    def __init__(self, session: Session) -> None:
+    def __init__(self, session: Session | Guide | VoiceChallenge) -> None:
         self._session = session
         super().__init__(user_speech_timeout=NUMBER_TIMEOUT)
 
@@ -217,13 +234,14 @@ class Brain(FrameProcessor):
 
     def __init__(
         self,
-        session: Session,
+        session: Session | Guide | VoiceChallenge,
         publish: Publish | None = None,
         recorder: Recorder | None = None,
         idle_secs: float | None = None,
     ) -> None:
         super().__init__()
         self.session = session
+        self.failures: VoiceFailureGuard | None = None
         self.recorder = recorder
         self.turn = 0
         self.last_turn_at: float | None = None
@@ -247,7 +265,8 @@ class Brain(FrameProcessor):
         elif isinstance(frame, StartFrame):
             await self.push_frame(frame, direction)
             # Off the event loop: Session may call Gemini, and audio must keep flowing meanwhile.
-            await self._emit(await asyncio.to_thread(self.session.start))
+            if not self.session.done and not (self.failures and self.failures.blocked):
+                await self._emit(await asyncio.to_thread(self.session.start))
         elif isinstance(frame, LLMContextUserTurnFrame):
             if direction == FrameDirection.DOWNSTREAM and not frame.speculation:
                 await self._on_turn(frame.text)
@@ -281,7 +300,7 @@ class Brain(FrameProcessor):
         await super().cleanup()
 
     async def _on_turn(self, text: str) -> None:
-        if self.session.done or self._ending:
+        if self.session.done or self._ending or (self.failures and self.failures.blocked):
             return
         self.nudges = 0
         self.turn += 1
@@ -293,6 +312,11 @@ class Brain(FrameProcessor):
         # never spoken. The reply is kept and spoken with the next one.
         # The interrupted turn finishes first: Session is not safe to use from two threads at once.
         earlier = await self._take_interrupted()
+        if self.failures and self.failures.blocked:
+            return
+        if self.failures and self.failures.retry_turn():
+            await self._emit(earlier + self.session.nudge())
+            return
         work = asyncio.ensure_future(asyncio.to_thread(self.session.hear, text))
         self._work = work
         try:
@@ -310,8 +334,8 @@ class Brain(FrameProcessor):
                 res = await asyncio.shield(self._interrupted[0])
             except asyncio.CancelledError:
                 raise  # still queued for the next turn
-            except Exception as exc:
-                logger.warning(f"Samjho could not recover an interrupted reply: {exc}")
+            except Exception as exc:  # noqa: BLE001 - arbitrary interrupted task, never log its payload
+                logger.warning(f"Samjho could not recover an interrupted reply: {type(exc).__name__}")
                 res = []
             self._interrupted.pop(0)
             out += res
@@ -326,13 +350,13 @@ class Brain(FrameProcessor):
             if work is not None and not work.done():
                 try:
                     await asyncio.wait_for(asyncio.shield(work), 4)
-                except Exception as exc:
-                    logger.warning(f"Samjho sealed a dropped call while a turn was still running: {exc}")
+                except Exception as exc:  # noqa: BLE001 - a failed task must still seal an interrupted call
+                    logger.warning(f"Samjho lost a call during a turn: {type(exc).__name__}")
         for ev in self.session.abandon(reason):
             try:
                 await self.send_event(ev)
-            except Exception as exc:  # the socket may already be gone; the record must not crash the hang-up
-                logger.warning(f"Samjho could not send the abandoned record: {exc}")
+            except Exception as exc:  # noqa: BLE001 - custom publishers must not prevent hangup
+                logger.warning(f"Samjho could not send the abandoned record: {type(exc).__name__}")
 
     async def send_event(self, ev: dict) -> None:
         if self.recorder is not None:
@@ -364,7 +388,7 @@ class Brain(FrameProcessor):
 
 def build_worker(
     websocket: WebSocket,
-    session: Session,
+    session: Session | Guide | VoiceChallenge,
     profile: Profile,
     serializer: FrameSerializer,
     api_key: str,
@@ -388,7 +412,7 @@ def build_worker(
         api_key=api_key,
         mode="codemix",
         sample_rate=rate,
-        keyterms=KEYTERMS,
+        keyterms=ML_TERMS if lang == "ml" else KEYTERMS,
         settings=SarvamSTTService.Settings(model=STT_MODEL, language=LANGS[lang]),
     )
     tts = SarvamTTSService(
@@ -446,6 +470,13 @@ def build_worker(
         observers=[latency],
         enable_rtvi=False,
     )
+    # A broken speech connection cannot reliably carry its own last UI event.
+    async def direct_notice(event: dict) -> None:
+        await websocket.send_json(event)
+
+    brain.failures = VoiceFailureGuard(worker, brain, notify=publish or direct_notice,
+                                       close=getattr(websocket, "close", None))
+    brain.failures.install(stt, tts, transport.input(), transport.output())
 
     @latency.event_handler("on_latency_measured")
     async def on_latency(_observer, seconds: float) -> None:
@@ -487,12 +518,13 @@ async def save_recording(recorder: Recorder | None) -> None:
     if recorder is not None:
         try:
             await asyncio.to_thread(recorder.save)
-        except Exception as e:
-            logger.exception(f"Could not save the replay: {e.__class__.__name__}")
+        except Exception as e:  # noqa: BLE001 - optional recording must not prevent cleanup
+            logger.warning(f"Could not save the replay: {e.__class__.__name__}")
 
 
 async def run_browser_session(websocket: WebSocket, lang: str, api_key: str, record: bool = False,
-                              *, viewer: str = "") -> None:
+                              *, viewer: str = "", loan: Loan = SAMPLE_LOAN, guide: bool = False,
+                              lab: bool = False) -> None:
     """Runs one spoken session on an accepted WebSocket until it ends or the browser leaves.
 
     record=True only when the person speaking ticked the consent box to be saved as a demo replay.
@@ -504,13 +536,19 @@ async def run_browser_session(websocket: WebSocket, lang: str, api_key: str, rec
         return
     _active += 1
     try:
-        session = Session(lang=lang if lang in VOICES else "hi", recording=bool(record))
-        session.meta.update(channel="browser", viewer=viewer)
-        recorder = Recorder(session, "browser") if record else None
-        worker, _ = build_worker(websocket, session, BROWSER, BrowserSerializer(), api_key, recorder=recorder)
+        if guide or lab:
+            session = VoiceChallenge(lang) if lab else Guide(loan, lang)
+            recorder = None
+        else:
+            session = make_session(loan, lang=lang, recording=bool(record))
+            session.meta.update(channel="browser", viewer=viewer)
+            recorder = Recorder(session, "browser") if record else None
+        worker, brain = build_worker(websocket, session, BROWSER, BrowserSerializer(), api_key, recorder=recorder)
         try:
             await run_worker(worker)
         finally:
+            if brain and brain.failures:
+                await brain.failures.finish()
             await save_recording(recorder)
     finally:
         _active -= 1
@@ -544,10 +582,10 @@ async def run_phone_session(
             audio_in_sample_rate=PHONE.sample_rate, audio_out_sample_rate=PHONE.sample_rate, auto_hang_up=True
         ),
     )
-    session = Session(loan, lang=lang if lang in VOICES else "hi", recording=bool(record))
+    session = make_session(loan, lang=lang, recording=bool(record))
     session.meta.update(channel="phone", borrower=masked, viewer=viewer)
     recorder = Recorder(session, "phone") if record else None
-    worker, _ = build_worker(
+    worker, brain = build_worker(
         websocket,
         session,
         PHONE,
@@ -560,5 +598,14 @@ async def run_phone_session(
     try:
         await run_worker(worker)
     finally:
+        if brain and brain.failures:
+            await brain.failures.finish()
+            if brain.failures.blocked:
+                # A setup failure can strand the cancellation frame before the output transport.
+                # TwilioFrameSerializer protects against a second hangup on the same call.
+                try:
+                    await asyncio.wait_for(serializer.serialize(CancelFrame(reason="voice unavailable")), timeout=3)
+                except Exception:  # noqa: BLE001 - SDK exceptions can include credentials
+                    logger.warning("Could not confirm the fallback hangup")
         await save_recording(recorder)
     return session

@@ -15,6 +15,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
+      - run: python -m eval.run_eval
 
   fresh-clone-boot:
     # What a judge does: clone, docker compose up with no keys, open the main screen.
@@ -34,5 +35,9 @@ jobs:
         run: |
           curl -fsS http://localhost:7860/ | grep -q "Samjho"
           curl -fsS http://localhost:7860/api/status | grep -q "SARVAM_API_KEY not set"
+          for route in stage guide proof lender lab; do
+            curl -fsS "http://localhost:7860/$route" | grep -q Samjho
+          done
+          curl -fsS "http://localhost:7860/api/example/malayalam?lang=ml" | grep -q declined
       - if: always()
         run: docker compose down

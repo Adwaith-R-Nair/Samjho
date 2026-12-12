@@ -8,7 +8,7 @@ const rupees = n => "₹" + n.toLocaleString("en-IN");
 
 function setLoanAvailability(ready, requireKey) {
   canSpeak = ready;
-  $("mic").disabled = !canSpeak || loanKey() !== defaultLoan;
+  $("mic").disabled = !canSpeak || choices.get(loanKey())?.source === "typed";
   show("statementCode",requireKey);
 }
 
@@ -17,13 +17,20 @@ function choose() {
   const data = choices.get(key);
   const sample = key === defaultLoan;
   const title = data.source === "typed" ? "Typed KFS" : "Sample loan";
-  $("mic").disabled = !sample || !canSpeak;
-  $("mic").title = sample ? "" : "Browser mic uses the first sample only.";
+  const typed = data.source === "typed";
+  $("mic").disabled = typed || !canSpeak;
+  $("mic").title = typed ? "Browser mic uses the two samples only." : "";
+  $("mlOption").disabled = typed;
+  if (typed && $("language").value === "ml") {
+    $("language").value = "hi";
+    notice("Typed statements support Hindi or English. Choose a sample to use Malayalam.");
+  }
+  $("language").onchange?.();
   $("loanCaption").textContent = [title,rupees(data.sanctioned),data.instalments + " weeks"].join("  /  ");
   $("termsTitle").textContent = data.id + " · Synthetic";
   $("termsPreview").textContent = rupees(data.cash_in_hand) + " paid out after " + rupees(data.deductions) +
     " in deductions. " + data.instalments + " weekly payments of " + rupees(data.instalment) +
-    " total " + rupees(data.total) + ". Browser mic and examples use the first sample.";
+    " total " + rupees(data.total) + (typed ? ". Use Hindi or English by phone or text." : ".");
   show("walkthrough",sample);
   show("terms",!sample);
 }
@@ -40,7 +47,8 @@ $("useDefault").onclick = () => { $("loan").value = defaultLoan; choose(); };
 api("/api/loans").then(data => {
   defaultLoan = data[0].id;
   for (const loan of data) addChoice(loan.id,loan);
-  $("loan").value = defaultLoan;
+  const requested = new URLSearchParams(location.search).get("loan");
+  $("loan").value = choices.has(requested) ? requested : defaultLoan;
   choose();
   if (!$("start").hidden) show("loanTools");
 }).catch(() => notice("Loan picker unavailable. The first sample still works. Reload to retry."));

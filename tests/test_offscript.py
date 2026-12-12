@@ -11,8 +11,13 @@ def at_check(target):
     s.start()
     s.hear("yes")
     s.hear("next")
-    facts = dict(cash_in_hand="48410 in hand", deductions="1590 fee", instalment="1095 instalment",
-                 frequency="weekly", total="56940 total")
+    facts = {
+        "cash_in_hand": "48410 in hand",
+        "deductions": "1590 fee",
+        "instalment": "1095 instalment",
+        "frequency": "weekly",
+        "total": "56940 total"
+    }
     s.hear(", ".join(value for name, value in facts.items() if name != target))
     assert s.target == target
     return s

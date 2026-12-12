@@ -17,11 +17,14 @@ node_modules/
 # Audio and call recordings (may contain real voices)
 *.wav
 *.mp3
+# Only pre-rendered synthetic explanations of the two public samples.
+!web/spoken/sample-*.mp3
+web/**/manifest.json
+web/**/events.jsonl
 recordings/
 scratch/
 
-# Replays hold real people's voices. None is committed by accident: a consented one is added on purpose with
-# `git add -f replays/<id>` (see replays/README.md). A tester's call recorded on 29 Nov must never be published.
+# Never include private session data, recordings or transcripts in source or releases.
 replays/*/
 
 # Design tooling installed locally (Impeccable for Copilot); not part of Samjho

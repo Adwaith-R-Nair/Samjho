@@ -10,8 +10,6 @@ from app.loan import LOANS, Loan, check
 MAX_TYPED = 50
 _typed: dict[str, Loan] = {}
 _lock = threading.Lock()
-_INT_FIELDS = ("sanctioned", "processing_fee", "insurance", "net_disbursed",
-               "instalment", "instalments", "total_repayable")
 
 
 def _whole(value) -> int:
@@ -36,11 +34,16 @@ def from_fields(data: dict) -> tuple[Loan | None, list[dict]]:
             not all(c.isalpha() or unicodedata.category(c).startswith("M") or c in " .&'()-" for c in lender)):
         return None, [{"code": "bad_field", "kind": "kfs",
                        "message": "Enter a synthetic lender name using letters and spaces."}]
-    values = {key: _whole(data.get(key)) for key in _INT_FIELDS}
-    net = values.pop("net_disbursed")
+    net = _whole(data.get("net_disbursed"))
     apr = str(data.get("apr_percent", "")).strip()
     loan = Loan(
-        loan_id=loan_id, lender=lender.strip(), **values,
+        loan_id=loan_id, lender=lender.strip(),
+        sanctioned=_whole(data.get("sanctioned")),
+        processing_fee=_whole(data.get("processing_fee")),
+        insurance=_whole(data.get("insurance")),
+        instalment=_whole(data.get("instalment")),
+        instalments=_whole(data.get("instalments")),
+        total_repayable=_whole(data.get("total_repayable")),
         frequency=str(data.get("frequency", "")).strip().lower(),
         apr_percent=float(apr) if re.fullmatch(r"[0-9]{1,3}(?:\.[0-9]{1,4})?", apr) else 0,
         extra={"source": "typed"},

@@ -77,8 +77,10 @@ def faq(loan: Loan) -> list[tuple[str, dict]]:
         (
             # Asked first because it carries the fear behind "what if I can't pay": on a friend's test call (29 Nov)
             # "agar maine yeh loan nahi diya to ... gunda bhejenge?" got "the lender will answer" and she gave up.
-            r"gunda|gunde|goon|recovery|vasooli|wasooli|dhamka|daraa|dara ?ke|zabardasti|kheench|uthaa|agent|"
-            r"गुंडा|गुंडे|वसूली|धमका|डरा|ज़बरदस्ती|जबरदस्ती|खींच|उठा ले|एजेंट",
+            (
+                r"gunda|gunde|goon|recovery|vasooli|wasooli|dhamka|daraa|dara ?ke|zabardasti|kheench|uthaa|agent|"
+                r"गुंडा|गुंडे|वसूली|धमका|डरा|ज़बरदस्ती|जबरदस्ती|खींच|उठा ले|एजेंट"
+            ),
             L(
                 "कोई भी आपको डरा-धमका नहीं सकता, न घर आकर परेशान कर सकता है। RBI के नियमों में लेंडर और उसके एजेंट को इज़्ज़त से "
                 "और सही समय पर ही बात करनी होती है। ऐसा कभी हो, तो लेंडर के शिकायत अधिकारी को बताइए; फील्ड अफ़सर को नहीं।",
@@ -94,8 +96,10 @@ def faq(loan: Loan) -> list[tuple[str, dict]]:
             ),
         ),
         (
-            r"late|der|chhut|chut|miss|na bhar|nahi bhar|nahi lauta|nahi chuka|nahi diya|chuka nahi|default|"
-            r"देर|छूट|नहीं लौटा|नहीं चुका|नहीं भर|नहीं दिया|ना भर",
+            (
+                r"late|der|chhut|chut|miss|na bhar|nahi bhar|nahi lauta|nahi chuka|nahi diya|chuka nahi|default|"
+                r"देर|छूट|नहीं लौटा|नहीं चुका|नहीं भर|नहीं दिया|ना भर"
+            ),
             missed_payment(),
         ),
     ]
@@ -385,8 +389,8 @@ def private_no() -> dict:
 
 def consent() -> dict:
     return L(
-        "आखिरी सवाल। क्या आप इन शर्तों पर यह लोन लेना चाहती हैं? अगर हाँ, तो बोलिए: हाँ, मैं समझ गई और सहमत हूँ।",
-        "Last question. Do you want this loan on these terms? If yes, say: yes, I understand and I agree.",
+        "क्या आप इन शर्तों पर लोन लेना चाहती हैं? हाँ, नहीं या बाद में बोलिए। रकम फिर सुनने के लिए बोलिए हिसाब सुनाओ।",
+        "Do you want this loan on these terms? Say yes, no, or later. To hear the figures again, say recap.",
     )
 
 
@@ -578,10 +582,14 @@ def what_is_amount(loan: Loan, value: int) -> dict | None:
     """'1590 kya hota hai?': what one of the loan's own amounts means. None for a number the loan does not have."""
     meaning = {
         loan.sanctioned: (
-            f"{rupees_hi(loan.sanctioned)} आपके लोन की पूरी रकम है। पर यह पूरी हाथ में नहीं आती: हाथ में {rupees_hi(loan.cash_in_hand)} "
-            f"आते हैं, क्योंकि {rupees_hi(loan.deductions)} पहले कट जाते हैं।",
-            f"{rupees_en(loan.sanctioned)} is the full loan. Not all of it reaches your hand: {rupees_en(loan.cash_in_hand)} does, "
-            f"because {rupees_en(loan.deductions)} is cut first.",
+            (
+                f"{rupees_hi(loan.sanctioned)} आपके लोन की पूरी रकम है। पर यह पूरी हाथ में नहीं आती: हाथ में {rupees_hi(loan.cash_in_hand)} "
+                f"आते हैं, क्योंकि {rupees_hi(loan.deductions)} पहले कट जाते हैं।"
+            ),
+            (
+                f"{rupees_en(loan.sanctioned)} is the full loan. Not all of it reaches your hand: {rupees_en(loan.cash_in_hand)} does, "
+                f"because {rupees_en(loan.deductions)} is cut first."
+            ),
         ),
         loan.deductions: (
             f"{rupees_hi(loan.deductions)} वो पैसे हैं जो लोन मिलने से पहले कटते हैं: {rupees_hi(loan.processing_fee)} फीस और {rupees_hi(loan.insurance)} बीमा।",

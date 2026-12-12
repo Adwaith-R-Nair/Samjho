@@ -5,7 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from tests.test_phone import call, env, fake, OWNER
+from tests.phone_fakes import OWNER, call
 
 client = TestClient(app)
 

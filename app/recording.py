@@ -63,7 +63,8 @@ class Recorder:
         self._t0 = self._clock()
 
     def event(self, ev: dict) -> None:
-        self.events.append({"t": round(max(0.0, self._clock() - self._t0), 3), **mask_numbers(ev)})
+        self.events.append({"t": round(max(0.0, self._clock() - self._t0), 3),
+                            **{key: mask_numbers(value) for key, value in ev.items()}})
 
     def add_audio(self, pcm: bytes, rate: int) -> None:
         self.audio += pcm
@@ -74,13 +75,15 @@ class Recorder:
         if not any(e["type"] == "heard" for e in self.events):
             logger.info("Recording not saved: no user turn was heard")
             return None
-        root = root or replay_dir()
+        root = (root or replay_dir()).resolve()
+        if root.is_relative_to((DEFAULT_DIR.parent / "web").resolve()):
+            logger.warning("Recording disabled for a public directory")
+            return None
         rid = f"{self.started_at:%Y-%m-%d}_{self.session.id}"
         folder = root / rid
-        folder.mkdir(parents=True, exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=False)
         with open(folder / "events.jsonl", "w", encoding="utf-8") as f:
-            for ev in self.events:
-                f.write(json.dumps(ev, ensure_ascii=False) + "\n")
+            f.writelines(json.dumps(ev, ensure_ascii=False) + "\n" for ev in self.events)
         duration = self.events[-1]["t"]
         if self.audio and self.rate:
             with wave.open(str(folder / "audio.wav"), "wb") as w:
@@ -105,7 +108,7 @@ class Recorder:
             "has_audio": bool(self.audio),
         }
         (folder / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-        logger.info(f"Replay saved: {folder}")
+        logger.info("Replay saved")
         return folder
 
 

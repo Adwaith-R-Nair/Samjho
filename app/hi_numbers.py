@@ -31,6 +31,7 @@ import math
 import re
 import unicodedata
 from dataclasses import dataclass
+from itertools import pairwise
 
 
 @dataclass(frozen=True)
@@ -120,10 +121,10 @@ _HI_DEV = """
 96 छियानवे; 97 सत्तानवे; 98 अट्ठानवे अठ्ठानवे; 99 निन्यानवे निन्यानबे
 """
 
-_EN_WORDS = (
-    "zero one two three four five six seven eight nine ten eleven twelve thirteen "
-    "fourteen fifteen sixteen seventeen eighteen nineteen"
-).split()
+_EN_WORDS = [
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+    "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen",
+]
 _EN_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fourty": 40, "fifty": 50,
             "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
 _MULTS = {
@@ -141,7 +142,7 @@ _CURRENCY = ("rs rupaye rupaiye rupay rupai rupee rupees rupiya rupya rupaya rup
 _HESITATION = "um umm uh uhh hm hmm er erm"
 
 # Words that are also everyday words ("ek baat", "de do", "mere saath", "tera", "bara").
-_WEAK_ROMAN = frozenset("ek do saath sath sat bara tera".split())
+_WEAK_ROMAN = frozenset(["ek", "do", "saath", "sath", "sat", "bara", "tera"])
 _WEAK_DEV = _keys("एक दो")
 
 # Confusion pairs on 8 kHz phone audio, keyed by the value of the word as recognised.
@@ -372,9 +373,8 @@ def _evaluate(items: list[_Item], final: bool = True) -> float | None:
                 pending += v
                 tens_open = False
             else:
-                if prev is not None:
-                    if prev not in ("mult", "so", "and") or v >= (100 if hundreds else last_big):
-                        return None
+                if prev is not None and (prev not in ("mult", "so", "and") or v >= (100 if hundreds else last_big)):
+                    return None
                 pending, tens_open = v, tens
         elif kind in ("mult", "so"):
             if kind == "so" and pending is None:
@@ -502,9 +502,9 @@ def parse_numbers(text: str) -> list[ParsedNumber]:
     return [pn for pn, _ in _analyse(text)[1]]
 
 
-def _after_har(toks: list[_Tok], first: int) -> bool:
+def _har_index(toks: list[_Tok], first: int) -> int | None:
     p = _prev(toks, first)
-    return p is not None and toks[p].key in _HAR
+    return p if p is not None and toks[p].key in _HAR else None
 
 
 def parse_count(text: str) -> ParsedNumber | None:
@@ -516,7 +516,7 @@ def parse_count(text: str) -> ParsedNumber | None:
     fallback = None
     toks, found = _analyse(text)
     for pn, idxs in found:
-        if _after_har(toks, idxs[0]):
+        if _har_index(toks, idxs[0]) is not None:
             continue
         j = _next(toks, idxs[-1])
         if j is not None and toks[j].key in _ADJ:  # "52 weekly kisht"
@@ -534,7 +534,7 @@ def parse_duration(text: str) -> tuple[float, str] | None:
     """First "<number> <period>" phrase as (value, unit), unit in year/month/week/day."""
     toks, found = _analyse(text)
     for pn, idxs in found:
-        if _after_har(toks, idxs[0]):
+        if _har_index(toks, idxs[0]) is not None:
             continue
         j = _next(toks, idxs[-1])
         if j is not None and toks[j].kind == "word" and toks[j].key in _DURATION:
@@ -596,8 +596,9 @@ def parse_frequency(text: str, *, strong_only: bool = False) -> str | None:
         if t.key in _ADJ:
             freq, strong = _ADJ[t.key]
             first = j
-            if _after_har(toks, j):
-                first, strong = _prev(toks, j), True
+            har = _har_index(toks, j)
+            if har is not None:
+                first, strong = har, True
             cues.append((toks[first].start, t.end, freq, strong, first, j))
             continue
         period = _PERIOD.get(t.key)
@@ -616,9 +617,10 @@ def parse_frequency(text: str, *, strong_only: bool = False) -> str | None:
                 continue
         else:
             freq = _PERIOD_FREQ[period]
-        strong = _after_har(toks, first)
-        if strong:
-            first = _prev(toks, first)
+        har = _har_index(toks, first)
+        strong = har is not None
+        if har is not None:
+            first = har
         elif num is None and period == "day":
             continue  # a bare "din" is too vague to be a schedule
         cues.append((toks[first].start, t.end, freq, strong, first, j))
@@ -627,7 +629,7 @@ def parse_frequency(text: str, *, strong_only: bool = False) -> str | None:
         live = [c for c in live if c[3]]
     if not live:
         return None
-    for a, b in zip(live, live[1:]):
+    for a, b in pairwise(live):
         if a[2] != b[2] and re.search(r"\b(?:or|ya)\b|या", text[a[1]:b[0]], re.IGNORECASE):
             return None  # offering two schedules leaves the choice open
     pool = [c for c in live if c[3]] or live

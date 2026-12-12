@@ -1,0 +1,36 @@
+# Samjho user stories and acceptance checks
+
+These are design targets and reproducible checks with synthetic loans. They do not claim to
+describe results from a borrower study. The [PRD](PRD.md) defines scope. The
+[architecture](ARCHITECTURE.md) shows which parts own these behaviours.
+
+## Borrower
+
+| ID | What I need | How to check it |
+|---|---|---|
+| B1 | I want to know why the amount I receive is smaller than the offer. | On [the guide](../web/guide.html), choose sample A and ask about the fee. The spoken and written explanation should subtract ₹1,000 and ₹590 from ₹50,000 to get ₹48,410. Slower playback must work without a microphone. [Audio checks](../tests/test_spoken.py) |
+| B2 | I need to compare what I can pay in a bad week without giving anyone my income. | Move the example slider to ₹800. Sample A is ₹295 short and B has ₹115 left. Only the browser computes these amounts. Ask about a missed payment. The guide should say the late charge is unspecified. It must never choose a loan. [Guide checks](../tests/test_guide.py) |
+| B3 | I may have an ordinary mobile and prefer to talk. | With permission, a demo operator can request a phone call. Nobody needs to install an app on the receiving phone. With calls off or an invalid number, no call starts. Automated tests use a fake dialler. [Phone checks](../tests/test_phone.py) |
+| B4 | I want to explain the numbers in my language. | Speak or type Hindi, English or the Malayalam beta for either example. An incorrect payout earns a targeted explanation. Both first and corrected results stay visible. A typed custom statement cannot start Malayalam. [Language checks](../tests/test_v2_channels.py) |
+| B5 | I want to hear the numbers again without agreeing. | At the decision say “recap”, “हिसाब सुनाओ” or “ചുരുക്കം”. The current figures play again. The five grades remain unchanged, the decision stays open and a fresh refusal is respected. [Read-back checks](../tests/test_guide.py) |
+| B6 | I want to decline even if I answered everything correctly. | Open the Malayalam example and choose See outcome. It ends with 4/5 first, 5/5 after correction and No. The receipt must keep both the final score and refusal. [Session checks](../tests/test_malayalam.py) |
+| B7 | I may be under pressure, just listening or asking for time. | Try a coached answer in the reply lab and repeat it when asked. No agreement is recorded. A personal, unconditional agreement still works. Do not claim to detect who spoke. [Choice checks](../tests/test_choice_v2.py) |
+| B8 | I want to answer a sensitive question only when alone. | If privacy cannot be confirmed, skip the private question or request a callback. A report should trigger a hold. The limited demo flag is not a complaint delivered to an officer. [Privacy checks](../tests/test_privacy.py) |
+| B9 | I want to keep what I heard and decided, without sharing my words. | Save the signed summary, then confirm no raw speech, phone number or report appears. Changing the decision invalidates the signature. A trusted key can check the original offline. [Receipt checks](../tests/test_receipts.py) |
+
+## Operator and reviewer
+
+| ID | What I need | How to check it |
+|---|---|---|
+| O1 | I need to catch an unreconciled statement before speaking. | The incorrect typed example leaves ₹500 unexplained. Check figures returns a refusal and no token. Repair the example, check it again and use the new terms. [Statement checks](../tests/test_loans.py) |
+| O2 | I need a safe way to rehearse a difficult last turn. | On [the lab](../web/lab.html), change the last reply while holding all five grades constant. The reference and trial must each execute the engine. A trial permits at most one follow-up and produces no review row. [Lab checks](../tests/test_challenge.py) |
+| O3 | I need a live call to fail visibly if the voice service drops. | A transient audio error discards a possibly clipped answer and asks again. A failed connection must not turn silence into a yes. A simulated call requests hangup once. [Failure checks](../tests/test_voice_failure.py) |
+| R1 | I need to find unanswered questions without exposing the conversation. | The review screen separates understanding, decision, and action. Check a record and print its summary. A different browser without privileged access must not see it. [Queue checks](../tests/test_lender.py) |
+| R2 | I want to improve the explanation without optimising for sales. | Open What to explain again. Separate live tests from synthetic examples. For each fact, show how many were checked, missed, corrected and still unresolved. Missing checks stay separate. [Insights checks](../tests/test_insights.py) |
+
+## Conditions for a real pilot
+
+A lender would need a safe, authorised call route, borrower identity and privacy procedures,
+an alternative for people who cannot speak privately, independent language review and a staffed
+path for questions and disputes. Validate later recall independently. A correct answer on a call
+alone cannot establish long-term understanding. See [roadmap](ROADMAP.md).

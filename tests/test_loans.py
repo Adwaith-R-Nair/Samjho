@@ -9,14 +9,26 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import examples
-from tests.test_phone import call, env, fake
+from tests.phone_fakes import call
 
-GOLDEN = "f0cf046ce7a7dd61125af77ff5c877cbe6909c0be9f8f4fa72fa46753de81eb9"
+# The decision prompt now offers no, later and a spoken read-back alongside yes.
+GOLDEN = "f3c0707bf8e7bed45bcbde54b7f78a330b2f8cb390f6a4afc7ee883c08a7cfab"
 
 SECOND_STEPS = ["हाँ", "आगे", "हाथ में तीस हज़ार आएँगे, एक हज़ार कटेगा, हर हफ्ते छह सौ पचासी भरना है, कुल चौंतीस हज़ार दो सौ पचास लौटाना है",
                 "अच्छा, हाथ में उनतीस हज़ार आएँगे", "हाँ, अकेली हूँ", "नहीं, किसी ने नहीं माँगा", "हाँ, सहमत हूँ"]
-GOOD_KFS = dict(loan_id="KFS-DEMO-1", lender="Typed lender (synthetic)", sanctioned=30000, processing_fee=600, insurance=400,
-                net_disbursed=29000, instalment=685, frequency="weekly", instalments=50, total_repayable=34250, apr_percent=35.0)
+GOOD_KFS = {
+    "loan_id": "KFS-DEMO-1",
+    "lender": "Typed lender (synthetic)",
+    "sanctioned": 30000,
+    "processing_fee": 600,
+    "insurance": 400,
+    "net_disbursed": 29000,
+    "instalment": 685,
+    "frequency": "weekly",
+    "instalments": 50,
+    "total_repayable": 34250,
+    "apr_percent": 35.0,
+}
 
 
 def browser_round_trip(record):

@@ -173,7 +173,7 @@ def test_happy_path_seals_a_verifiable_record():
     assert s.state == "private"
     s.hear("nahi")
     ev = s.hear("haan, main samajh gayi aur sahmat hoon")
-    rec = [e for e in ev if e["type"] == "record"][0]["record"]
+    rec = next(e for e in ev if e["type"] == "record")["record"]
     assert rec["consent"] == "given"
     assert rec["understood_all"] is True
     assert rec["extra_money_reported"] is False
@@ -933,7 +933,7 @@ def test_a_question_at_consent_is_answered_and_consent_asked_again(text, expect)
 
 
 def test_an_unknown_question_at_consent_goes_to_the_lender_and_consent_is_asked_again(monkeypatch):
-    import app.flow as flow
+    from app import flow
 
     monkeypatch.setattr(flow, "answer", lambda text, loan: (None, "none"))
     s = Session()
@@ -968,8 +968,10 @@ def test_fifty_thousand_in_hand_is_still_wrong():
     "text",
     [
         "How did the How did the calculation of 56940 come?",
-        "That's what I'm asking you. How did the additional six thousand nine hundred and forty come? Like, is it the "
-        "interest rate or what is it? And what is the percentage? Please tell me about that.",
+        (
+            "That's what I'm asking you. How did the additional six thousand nine hundred and forty come? Like, is it the "
+            "interest rate or what is it? And what is the percentage? Please tell me about that."
+        ),
         "56,940 kaise bana?",
     ],
 )
@@ -1334,7 +1336,7 @@ def test_a_dropped_call_is_sealed_as_incomplete_with_a_callback():
     s = Session(lang="en")
     to_teachback(s)
     events = s.abandon("the line dropped")
-    record = [e for e in events if e["type"] == "record"][0]["record"]
+    record = next(e for e in events if e["type"] == "record")["record"]
     assert s.consent == "incomplete" and record["consent"] == "incomplete"
     assert any(e["type"] == "case" and e["case"] == "CALLBACK" for e in events)
     assert verify(record["entries"], record["seal_sha256"])

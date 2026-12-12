@@ -492,6 +492,7 @@ $("say").addEventListener("submit", async (e) => {
 async function loadStatus() {
   const res = await fetch("/api/status");
   const status = await res.json();
+  $("codeBox").hidden = !status.access_required;
   const modeNeeds = { browser: "voice", phone: "phone", text: "text", replay: "replay" };
   document.querySelectorAll(".tile").forEach((tile) => {
     const s = status[modeNeeds[tile.dataset.mode]];

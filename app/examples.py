@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from app.flow import Session
+from app.malayalam import MalayalamSession, example_steps
 
 SEED_FILE = Path(__file__).with_name("seed_scenarios.json")
 
@@ -11,6 +12,15 @@ SEED_FILE = Path(__file__).with_name("seed_scenarios.json")
 def scenarios(path: Path = SEED_FILE) -> dict:
     data = json.loads(path.read_text(encoding="utf-8"))
     return {s["id"]: s for s in data["scenarios"]}
+
+
+def malayalam() -> list[list[dict]]:
+    session = MalayalamSession(synthetic=True)
+    turns = [session.start()]
+    turns.extend(session.hear(text) for text in example_steps())
+    if not session.done:
+        raise ValueError("Incomplete Malayalam example")
+    return turns
 
 
 def run(scenario: dict, lang: str = "hi", *, script: str = "deva") -> list[list[dict]]:

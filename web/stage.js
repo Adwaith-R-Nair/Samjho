@@ -22,6 +22,20 @@ let session = "", watch = "", socket, record, current = "", kind = "";
 let results = {}, first = {}, flags = new Set(), selected, turns, step = 0, timer;
 const rows = new Map();
 const language = () => $("language").value;
+const classicExamples = Array.from($("scenario").options);
+function setLanguage() {
+  const ml = language() === "ml";
+  $("scope").textContent = ml ? "Malayalam pilot · One fact at a time" :
+    $("mlOption").disabled ? "Typed statement · Hindi or English" : "Loan teach-back · Hindi, English, Malayalam";
+  $("reply").lang = language();
+  $("reply").placeholder = ml ? "നിങ്ങളുടെ മറുപടി" : language() === "hi" ? "आपका जवाब / Your reply" : "Your reply";
+  if (ml) $("scenario").replaceChildren(new Option("Corrects the payout, then says no","malayalam"));
+  else if ($("scenario").value === "malayalam") $("scenario").replaceChildren(...classicExamples);
+}
+$("language").onchange = setLanguage;
+const requestedLang = new URLSearchParams(location.search).get("lang");
+if (["hi","en","ml"].includes(requestedLang)) $("language").value = requestedLang;
+setLanguage();
 
 for (const [fact, title] of Object.entries(labels)) {
   const li = el("li", "");
@@ -128,7 +142,7 @@ function line(ev) {
   const p = el("p", text);
   p.lang = language();
   article.append(p);
-  if (!hers && language() === "hi" && ev.en) article.append(el("p",mask(ev.en),"gloss"));
+  if (!hers && language() !== "en" && ev.en) article.append(el("p",mask(ev.en),"gloss"));
   const log = $("dialogue");
   log.classList.remove("compact");
   if (log.scrollHeight > log.clientHeight) log.classList.add("compact");
@@ -149,6 +163,7 @@ function receive(ev) {
     refreshFacts();
   }
   if (ev.type === "case") {
+    if (ev.case === "VOICE_UNAVAILABLE" && record) return notice(ev.detail);
     if (!caseNames[ev.case]) return fail(new Error(ev.case === "WATCH_UNKNOWN" ? "Could not follow the call." : ev.detail));
     flags.add(caseNames[ev.case]);
     $("flags").textContent = [...flags].join(" · ");
@@ -161,11 +176,11 @@ function receive(ev) {
     if (ev.status === "not_answered") return fail(new Error("No answer. Start a new session to try again."));
     if (!record) $("status").textContent = ({ringing:"Ringing " + (ev.to || ""),connected:"Connected",ended:"Sealing..."})[ev.status] || "";
   }
-  if (ev.type === "record") complete(ev.record);
+  if (ev.type === "record") complete(ev.record,ev.receipt);
 }
 window.samjhoHandleEvent = receive;
 
-function complete(rec) {
+function complete(rec,receipt) {
   record = rec;
   finish("");
   show("running",false);
@@ -176,8 +191,20 @@ function complete(rec) {
   show("statementSeal",Boolean(statementHash));
   $("statementSeal").textContent = statementHash ? "Statement hash · " + statementHash.slice(0,12) : "";
   const example = kind === "example";
-  $("reviewLink").href = "/lender#" + (example ? $("scenario").value : rec.session_id);
-  $("reviewLink").textContent = example ? "Review matching example" : "Open in review queue";
+  const seeded = example && rec.language !== "ml";
+  $("reviewLink").href = example && !seeded ? "/lender" : "/lender#" + (seeded ? $("scenario").value : rec.session_id);
+  $("reviewLink").textContent = seeded ? "Review matching example" : example ? "Browse review queue" : "Open in review queue";
+  show("ticket",Boolean(receipt));
+  $("ticketHelp").textContent = receipt ? "Check the decision and loan figures without sharing the transcript." :
+    "Signing unavailable. You can still check the record below.";
+  $("ticket").onclick = () => {
+    const data = JSON.stringify(receipt);
+    if (stored("samjho_receipt",data) === data) location.assign("/proof#latest");
+    else {
+      download(receipt,"receipt");
+      $("ticketHelp").textContent = "Tab storage blocked. Open the downloaded file in Check a saved receipt below.";
+    }
+  };
   $("reason").textContent = rec.right_first_answer + "/5 right first time, " + rec.right_after_samjho +
     "/5 after Samjho. " + (flags.size ? "Needs a person · " + [...flags].join(" · ") : "No review flags.");
   $("digest").textContent = "SHA-256  " + rec.seal_sha256;
@@ -212,14 +239,15 @@ async function verify(edit) {
 }
 $("verify").onclick = () => verify(false);
 $("edit").onclick = () => verify(true);
-$("save").onclick = () => {
-  const href = URL.createObjectURL(new Blob([JSON.stringify(record,null,2)], {type:"application/json"}));
+$("save").onclick = () => download(record,"record-" + record.session_id);
+function download(data,name) {
+  const href = URL.createObjectURL(new Blob([JSON.stringify(data,null,2)], {type:"application/json"}));
   const link = el("a","");
   link.href = href;
-  link.download = "samjho-record-" + record.session_id + ".json";
+  link.download = "samjho-" + name + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(href),1000);
-};
+}
 
 $("type").onclick = async () => {
   start("typed","Live test · Typed");
@@ -244,7 +272,7 @@ async function typed(end) {
     if (data.done && !record) fail(new Error("Session closed. No record arrived."));
   } catch (err) {
     if (err.status === 404) fail(err);
-    else notice("Reply could not be confirmed. Check your connection before trying again.");
+    else notice(err.status === 422 ? err.message : "Reply could not be confirmed. Check your connection before trying again.");
   } finally {
     $("reply").disabled = $("hang").disabled = false;
     if (!record) $("reply").focus();
@@ -254,7 +282,7 @@ $("answer").onsubmit = e => {e.preventDefault(); if ($("reply").value.trim()) ty
 
 $("mic").onclick = async () => {
   start("mic","Live test · Mic");
-  try { await window.samjhoVoice.start(language()); }
+  try { await window.samjhoVoice.start(language(),loanKey()); }
   catch {
     window.samjhoVoice.stop();
     fail(new Error("Microphone unavailable. Check browser permission or start a typed session."));
@@ -352,5 +380,5 @@ api("/api/status").then(data => {
   show("aliasBox",data.demo_phone.ready);
   show("keyBox",data.access_required);
   $("availability").textContent = data.phone.ready ? "Phone calls require consent. Audio recording is off." :
-    data.voice.ready ? "Phone calls are off. You can speak on the first sample." : "Voice is offline. Typing and examples work without keys.";
+    data.voice.ready ? "Phone calls are off. Both samples support the mic." : "Voice is offline. Typing and examples work without keys.";
 }).catch(() => { $("availability").textContent = "Cannot check voice services. Reload to retry."; });

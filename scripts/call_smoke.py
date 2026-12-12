@@ -8,8 +8,8 @@ MY_PHONE_NUMBER in .env, plus the server running behind a public tunnel):
                                                                        # PUBLIC_BASE_URL and restart terminal 1
     .venv/Scripts/python scripts/call_smoke.py --server http://127.0.0.1:7860   # terminal 3
 
-It asks the server to call MY_PHONE_NUMBER, then prints the call's live events (what the panel shows) until the
-call ends. Answer the phone and talk to Samjho.
+It asks the server to call MY_PHONE_NUMBER, then prints event types and timings without the transcript.
+Answer the phone and talk to Samjho.
 
 Simulated (needs only SARVAM_API_KEY): runs the server in this process with Twilio's REST API faked, then plays
 Twilio's side of the Media Stream itself (mulaw 8 kHz, real-time 20 ms frames) with synthesised Hindi answers:
@@ -22,7 +22,6 @@ wrong teach-back (must be caught). Everything except the Twilio REST call and th
 
 import argparse
 import asyncio
-import audioop
 import base64
 import io
 import json
@@ -53,13 +52,14 @@ TEACH_BACK = "पचास हज़ार हाथ में आएँगे�
 
 
 def show(ev: dict) -> None:
-    text = ev.get("text") or ev.get("status") or ev.get("state") or ev.get("fact") or ev.get("ms") or ev.get("case")
-    print(f"  [panel] {ev['type']}: {str(text or '')[:90]}")
+    detail = ev.get("status") or ev.get("state") or ev.get("fact") or ev.get("ms") or ev.get("case")
+    print(f"  [panel] {ev['type']} {detail or ''}")
 
 
-async def watch(base: str, wid: str, events: list[dict]) -> None:
+async def watch(base: str, wid: str, events: list[dict], viewer: str) -> None:
     url = base.replace("http", "ws", 1) + f"/ws/watch?id={wid}"
-    async with websockets.connect(url, max_size=None) as ws:
+    headers = {"Cookie": f"samjho_viewer={viewer}"}
+    async with websockets.connect(url, max_size=None, additional_headers=headers) as ws:
         async for msg in ws:
             ev = json.loads(msg)
             events.append(ev)
@@ -83,15 +83,17 @@ async def live(server: str, lang: str) -> int:
     data = r.json()
     print(f"Calling {data['to']} ({data['call_id']}). Answer the phone.")
     events: list[dict] = []
-    await watch(server, data["watch_id"], events)
+    await watch(server, data["watch_id"], events, r.cookies["samjho_viewer"])
     lat = [e["ms"] for e in events if e["type"] == "latency"]
-    print("heard:", [e["text"] for e in events if e["type"] == "heard"])
+    print("Turns heard", sum(e["type"] == "heard" for e in events))
     print("latency per turn (ms):", lat)
     return 0 if any(e["type"] == "heard" for e in events) else 1
 
 
 # ---- simulated ------------------------------------------------------------------------------------------
 def synthesise(text: str, key: str) -> bytes:
+    import audioop
+
     r = httpx.post(
         "https://api.sarvam.ai/text-to-speech",
         headers={"api-subscription-key": key},
@@ -122,6 +124,8 @@ class FakeTwilioRest:
 
 
 async def simulate(port: int) -> int:
+    import audioop
+
     key = os.getenv("SARVAM_API_KEY", "").strip()
     if not key:
         print("SARVAM_API_KEY not set: nothing to test")
@@ -172,7 +176,7 @@ async def simulate(port: int) -> int:
     print(f"Server log: {log_path}\nTwiML streams to {url}")
 
     events: list[dict] = []
-    watcher = asyncio.create_task(watch(base, wid, events))
+    watcher = asyncio.create_task(watch(base, wid, events, r.cookies["samjho_viewer"]))
     st = {"last_audio": 0.0, "first_audio": 0.0, "clears": 0, "audio_bytes": 0}
     outbox: asyncio.Queue[bytes] = asyncio.Queue()
     sid = "MZ" + "e" * 32

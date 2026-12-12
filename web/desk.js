@@ -38,11 +38,7 @@ function stored(key, value) {
     return sessionStorage.getItem(key) || "";
   } catch { return ""; }
 }
-let access = new URLSearchParams(location.search).get("k") || stored("samjho_k");
-if (location.search.includes("k=")) {
-  stored("samjho_k", access);
-  history.replaceState(null, "", location.pathname + location.hash);
-}
+let access = stored("samjho_k");
 function setTheme(light) {
   document.documentElement.classList.toggle("light", light);
   $("theme").textContent = light ? "Dark mode" : "Light mode";

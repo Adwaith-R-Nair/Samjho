@@ -59,9 +59,11 @@ def test_a_voice_socket_from_another_site_is_refused():
     import pytest
     from starlette.websockets import WebSocketDisconnect
 
-    with pytest.raises(WebSocketDisconnect):
-        with TestClient(app).websocket_connect("/ws/browser", headers={"origin": "https://evil.example"}) as ws:
-            ws.receive_json()
+    with (
+        pytest.raises(WebSocketDisconnect),
+        TestClient(app).websocket_connect("/ws/browser", headers={"origin": "https://evil.example"}) as ws,
+    ):
+        ws.receive_json()
 
 
 def test_the_phone_stream_is_refused_when_calls_are_off(monkeypatch):
@@ -69,9 +71,8 @@ def test_the_phone_stream_is_refused_when_calls_are_off(monkeypatch):
     from starlette.websockets import WebSocketDisconnect
 
     monkeypatch.setenv("CALLS_ENABLED", "false")
-    with pytest.raises(WebSocketDisconnect):
-        with TestClient(app).websocket_connect("/ws/twilio") as ws:
-            ws.receive_json()
+    with pytest.raises(WebSocketDisconnect), TestClient(app).websocket_connect("/ws/twilio") as ws:
+        ws.receive_json()
 
 
 def test_too_many_typing_starts_from_one_address_are_refused(monkeypatch):

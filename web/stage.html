@@ -14,7 +14,7 @@
 <body>
   <header class="navbar">
     <a class="brand" href="/"><span lang="hi">समझो</span> Samjho</a>
-    <nav><a aria-current="page" href="/stage">Conversation</a><a href="/lender">Review queue</a></nav>
+    <nav aria-label="Samjho"><a aria-current="page" href="/stage">Conversation</a><a href="/guide">Loan guide</a><a href="/lab">Try a reply</a><a href="/lender">Review</a></nav>
     <button id="theme" class="subtle" title="Switch contrast (T)">Light mode</button>
   </header>
   <main>
@@ -25,7 +25,7 @@
           <select aria-label="Synthetic loan" id="loan"></select>
           <button id="checkKfs" class="accent">Check a KFS</button>
         </div>
-        <label id="langBox">Speak in <select id="language"><option value="hi">हिन्दी</option><option value="en">English</option></select></label>
+        <label id="langBox">Speak in <select id="language"><option value="hi">हिन्दी</option><option value="en">English</option><option value="ml" id="mlOption" lang="ml">മലയാളം · Beta</option></select></label>
         <span id="latency"></span>
         <button id="hang" class="danger" hidden>End call</button>
         <button id="voiceEnd" class="danger" hidden>End mic</button>
@@ -37,7 +37,7 @@
       <section class="story" aria-label="Conversation">
         <div id="start">
           <svg id="soundprint" aria-hidden="true" viewBox="0 0 720 146" preserveAspectRatio="none"></svg>
-          <p class="eyebrow">Loan teach-back &nbsp; / &nbsp; Hindi + English</p>
+          <p class="eyebrow" id="scope">Loan teach-back &nbsp; / &nbsp; Hindi, English, Malayalam</p>
           <h1>Can she explain<br>the <em>loan?</em></h1>
           <p class="intro">Hear the terms, say them back in your own words, then decide. Saying no is always an option.</p>
           <div class="actions">
@@ -72,7 +72,7 @@
             <div class="flags" id="flags"></div>
             <p id="status" role="status"></p><span id="recNote" hidden>Recording</span>
             <form id="answer" hidden>
-              <input aria-label="Your reply" id="reply" maxlength="500" autocomplete="off" placeholder="Your reply in Hindi or English" required>
+              <input aria-label="Your reply" id="reply" autocomplete="off" placeholder="Your reply" required>
               <button class="primary">Send</button>
             </form>
             <div id="player" hidden>
@@ -89,14 +89,18 @@
           <h1 id="decision"></h1>
           <p id="statementSeal" class="small" hidden></p>
           <p id="reason"></p>
-          <a id="reviewLink" class="button" href="/lender">Open in review queue</a>
+          <div class="actions">
+            <button id="ticket" class="primary" hidden>Open signed receipt</button>
+            <a id="reviewLink" class="button" href="/lender">Open in review queue</a>
+          </div>
+          <p id="ticketHelp" class="small"></p>
           <div class="proof">
             <div class="source"><strong>Record integrity</strong><span id="verification" role="status"></span></div>
             <code id="digest"></code>
             <div class="actions">
               <button id="verify" class="primary">Verify original</button>
               <button id="edit">Edit one word</button>
-              <button id="save" class="subtle">Download JSON</button>
+              <button id="save" class="subtle">Save private transcript</button>
             </div>
             <p id="proofNote" class="small">The seal covers the transcript, grades and decision. It cannot identify the speaker.</p>
           </div>
@@ -109,7 +113,7 @@
         <div id="why" role="status">Select a fact after she answers to see how the rules checked it.</div>
       </aside>
     </div>
-    <footer><span id="loanCaption">Sample loan &nbsp; / &nbsp; ₹50,000 &nbsp; / &nbsp; 52 weeks</span><a href="/#start">Back to Samjho</a></footer>
+    <footer><span id="loanCaption">Sample loan &nbsp; / &nbsp; ₹50,000 &nbsp; / &nbsp; 52 weeks</span><a href="/proof">Check a saved receipt</a></footer>
   </main>
   <dialog id="statement" aria-labelledby="statementTitle">
     <form id="kfs" autocomplete="off">

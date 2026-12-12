@@ -1,0 +1,257 @@
+// The only request from this page is for the server's public key.
+"use strict";
+
+const $ = id => document.getElementById(id);
+const MAX_BYTES = 16 * 1024;
+const encoder = new TextEncoder();
+const choices = {
+  given: "Agreed", declined: "Declined", deferred: "Deferred", later: "Call later",
+  not_given: "No clear yes", stopped: "Stopped", incomplete: "Incomplete", not_started: "No decision"
+};
+const languages = {hi: "हिन्दी · Hindi", ml: "മലയാളം · Malayalam", en: "English"};
+const figures = ["sanctioned", "fee", "insurance", "cash", "weekly", "weeks", "total"];
+const fields = ["schema", "decision", "before", "after", "language", "mode", "seal", ...figures];
+const money = new Intl.NumberFormat("en-IN", {style:"currency", currency:"INR", maximumFractionDigits:0});
+const keyHelp = "This page uses only the server’s public key. It rejects files that include their own key.";
+
+function exactFields(object, names) {
+  return object !== null && typeof object === "object" && !Array.isArray(object)
+    && Object.keys(object).length === names.length && names.every(name => Object.hasOwn(object, name));
+}
+
+function decodeBase64(value, size) {
+  if (typeof value !== "string") throw new Error();
+  const raw = atob(value);
+  if (raw.length !== size || btoa(raw) !== value) throw new Error();
+  return Uint8Array.from(raw, c => c.charCodeAt(0));
+}
+
+function parseReceipt(text) {
+  if (text.length > MAX_BYTES || encoder.encode(text).length > MAX_BYTES) throw new Error();
+  const receipt = JSON.parse(text);
+  if (!exactFields(receipt, ["document", "signature"])) throw new Error();
+  const doc = receipt.document;
+  // A v1 receipt has flat ASCII values, whole numbers and no additional fields.
+  if (!exactFields(doc, fields) || doc.schema !== 1 || !["synthetic","live test"].includes(doc.mode)
+      || typeof doc.language !== "string" || !Object.hasOwn(languages, doc.language)
+      || typeof doc.decision !== "string" || !Object.hasOwn(choices, doc.decision)
+      || typeof doc.seal !== "string" || !/^[a-f0-9]{64}$/.test(doc.seal)
+      || ![doc.before, doc.after].every(n => Number.isInteger(n) && n >= 0 && n <= 5)
+      || !figures.every(k => Number.isSafeInteger(doc[k]) && doc[k] > 0 && doc[k] <= 99999999)) {
+    throw new Error();
+  }
+  // JSON.parse keeps the last duplicate field. Reject ambiguous files and float spellings.
+  const structure = text.replace(/"(?:[^"\\]|\\.)*"/g, "");
+  if (structure.split(":").length !== fields.length + 3 || /[.eE-]/.test(structure)) throw new Error();
+  decodeBase64(receipt.signature, 64);
+  Object.freeze(doc);
+  return Object.freeze(receipt);
+}
+
+async function serverKey() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6500);
+  try {
+    const response = await fetch("/api/receipt-key", {
+      cache:"no-store", redirect:"error", credentials:"omit", signal:controller.signal
+    });
+    if (!response.ok) throw new Error();
+    const issuer = await response.json();
+    if (!["temporary","configured"].includes(issuer.mode)) throw new Error();
+    decodeBase64(issuer.key, 32);
+    return issuer;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function verifySignature(receipt, issuer) {
+  // Match app.receipts._message. This schema has no nested or non-ASCII signed values.
+  const json = JSON.stringify(receipt.document, Object.keys(receipt.document).sort());
+  const message = encoder.encode("Samjho receipt v1\n" + json);
+  const key = await crypto.subtle.importKey("raw", decodeBase64(issuer.key, 32), "Ed25519", false, ["verify"]);
+  return crypto.subtle.verify("Ed25519", key, decodeBase64(receipt.signature, 64), message);
+}
+
+function drawTicket(doc) {
+  $("origin").textContent = "Samjho · " + doc.mode;
+  $("language").textContent = languages[doc.language];
+  $("before").textContent = doc.before + "/5";
+  $("after").textContent = doc.after + "/5";
+  $("choice").textContent = choices[doc.decision];
+  $("sanctioned").textContent = money.format(doc.sanctioned);
+  $("fee").textContent = "− " + money.format(doc.fee);
+  $("insurance").textContent = "− " + money.format(doc.insurance);
+  $("cash").textContent = money.format(doc.cash);
+  $("weekly").textContent = money.format(doc.weekly) + " × " + doc.weeks + " weeks";
+  $("total").textContent = money.format(doc.total);
+  $("seal").textContent = doc.seal;
+  // A decorative print of the seal. Each pair of digits determines one stroke.
+  const strokes = doc.seal.match(/../g).map((pair, i) => {
+    const height = 2 + parseInt(pair, 16) / 12;
+    return "M" + (i * 5 + 2) + " " + (26 - height) + "v" + (height * 2);
+  });
+  $("sealWave").setAttribute("d", strokes.join(""));
+}
+
+let original = null;
+let issuer = null;
+let fromStage = false;
+
+function state(name, title, description, label = "", hint = "") {
+  const valid = name === "valid";
+  const busy = name === "checking" || name === "reading";
+  $("proof").dataset.state = name;
+  $("ticket").hidden = !valid;
+  $("placeholder").hidden = valid;
+  $("checkTitle").textContent = title;
+  $("explanation").textContent = description;
+  $("placeholderTitle").textContent = label;
+  $("hint").textContent = hint;
+  $("verifiedActions").hidden = $("experiment").hidden = !valid;
+  $("restore").hidden = name !== "edited";
+  $("retry").hidden = name !== "unavailable" || !original;
+  $("offlineCopy").hidden = name !== "unavailable" || !fromStage || !original;
+  $("cliFile").textContent = $("offlineCopy").hidden ? "samjho-receipt.json" : "samjho-unchecked.json";
+  $("choose").disabled = busy;
+  $("choose").classList.toggle("primary", name === "empty" || name === "bad");
+  $("saveKey").hidden = !issuer || busy;
+  $("keyInfo").textContent = !issuer ? keyHelp : issuer.mode === "temporary"
+    ? "The temporary key changes when the server restarts. Offline checks need the public key from the time of issue."
+    : "This server uses a configured signing key. Save its public key separately for future checks.";
+}
+
+function checking() {
+  state("checking", "Checking signature…", "Using the public key from this server.",
+    "Checking on this device", "The receipt stays in this browser.");
+}
+
+function badFile(description) {
+  original = issuer = null;
+  state("bad", "Cannot read receipt", description, "Summary hidden",
+    "Choose a signed receipt JSON file or return to the stage for a new example.");
+}
+
+async function check({edit = false, focus = false} = {}) {
+  if (!original || $("proof").dataset.state === "checking") return;
+  const doc = original.document;
+  // The demo reuses the original key and signature. Only a disposable copy changes.
+  const changed = doc.decision === "given" ? "declined" : "given";
+  const copy = edit ? {...original, document:{...doc, decision:changed}} : original;
+  checking();
+  if (!issuer) {
+    try {
+      issuer = await serverKey();
+    } catch {
+      state("unavailable", "Key unavailable", "The server could not provide its public key. Retry when the server is ready.",
+        "Summary hidden", "You can still check the file offline with a previously saved public key.");
+      return;
+    }
+  }
+  let verified;
+  try {
+    verified = await verifySignature(copy, issuer);
+  } catch {
+    state("unavailable", "Check unavailable", "Use a browser with Ed25519 support on HTTPS or localhost.",
+      "Summary hidden", "Save the public key and use the offline verifier if you have the receipt file.");
+    return;
+  }
+  if (edit && !verified) {
+    state("edited", "Change detected", "The edited copy failed the signature check. Your original receipt is unchanged.",
+      "Test copy only", "The copy changed “" + choices[doc.decision] + "” to “" + choices[changed] + "”.");
+    $("restore").focus();
+  } else if (edit || !verified) {
+    state("bad", "Signature mismatch", "This receipt could not be verified with the server’s current public key.",
+      "Summary hidden", "Check the original file. If the key changed, use the saved public key offline.");
+  } else {
+    drawTicket(doc);
+    state("valid", "Signature verified", "The saved figures and decision match what this server signed. The receipt includes no name, transcript or recording.");
+    if (focus) $("change").focus();
+  }
+}
+
+function openReceipt(text) {
+  issuer = null;
+  try {
+    original = parseReceipt(text);
+  } catch {
+    badFile("This file does not match the signed receipt format. Full conversation records use a separate checker.");
+    return;
+  }
+  return check();
+}
+
+function download(filename, text, type) {
+  const url = URL.createObjectURL(new Blob([text], {type}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+$("choose").onclick = () => $("receiptFile").click();
+$("receiptFile").onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file || $("choose").disabled) return;
+  if (file.size > MAX_BYTES) {
+    badFile("This file exceeds 16 KB. Choose a smaller receipt.");
+    return;
+  }
+  fromStage = false;
+  issuer = original = null;
+  state("reading", "Reading file…", "Checking the file format.", "Opening receipt", "Your file stays in this browser.");
+  try {
+    await openReceipt(await file.text());
+  } catch {
+    badFile("The browser cannot read this file. Check file permissions and choose it again.");
+  }
+  $("checkTitle").focus();
+};
+$("change").onclick = () => check({edit:true});
+$("restore").onclick = () => check({focus:true});
+$("retry").onclick = () => {
+  issuer = null;
+  check();
+};
+$("printReceipt").onclick = () => {
+  if ($("proof").dataset.state === "valid") window.print();
+};
+$("saveReceipt").onclick = () => {
+  if ($("proof").dataset.state === "valid") {
+    download("samjho-receipt.json", JSON.stringify(original, null, 2), "application/json");
+  }
+};
+$("offlineCopy").onclick = () => {
+  if (fromStage && original && $("proof").dataset.state === "unavailable") {
+    download("samjho-unchecked.json", JSON.stringify(original, null, 2), "application/json");
+  }
+};
+$("saveKey").onclick = () => {
+  if (issuer) download("samjho-public-key.txt", issuer.key + "\n", "text/plain");
+};
+
+function theme(light) {
+  document.documentElement.classList.toggle("light", light);
+  $("theme").textContent = light ? "Dark mode" : "Light mode";
+  try { sessionStorage.setItem("samjho_theme", light ? "light" : "dark"); } catch {}
+}
+$("theme").onclick = () => theme(!document.documentElement.classList.contains("light"));
+document.addEventListener("keydown", event => {
+  if (event.key.toLowerCase() === "t" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.repeat) {
+    $("theme").click();
+  }
+});
+try { theme(sessionStorage.getItem("samjho_theme") === "light"); } catch {}
+
+if (location.hash === "#latest") {
+  let text;
+  try { text = sessionStorage.getItem("samjho_receipt"); } catch {}
+  if (text) {
+    fromStage = true;
+    openReceipt(text);
+  }
+  else state("empty", "Receipt unavailable", "This tab has no saved receipt. Open a receipt file or finish another conversation.",
+    "No receipt selected", "The stage and receipt page need the same tab with session storage enabled.");
+}

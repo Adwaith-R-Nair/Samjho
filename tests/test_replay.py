@@ -118,7 +118,7 @@ def test_nothing_saved_when_she_never_spoke(tmp_path):
 
 # ---- listing, path safety, status gate, API -------------------------------------------------------------
 def test_status_replay_gate_needs_a_manifest(rdir):
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://localhost", client=("127.0.0.1", 50000))
     assert client.get("/api/status").json()["replay"]["ready"] is False
     (rdir / "stray.json").write_text("{}")  # the old layout no longer counts
     (rdir / "README.md").write_text("x")
@@ -133,7 +133,7 @@ def test_listing_events_and_audio_over_the_api(rdir):
     old.save()
     new = recorded_session(Clock())
     new.save()
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://localhost", client=("127.0.0.1", 50000))
     listed = client.get("/api/replays").json()
     assert [m["session_id"] for m in listed] == [new.session.id, old.session.id]  # newest first
     rid = listed[0]["id"]
@@ -147,7 +147,7 @@ def test_listing_events_and_audio_over_the_api(rdir):
 @pytest.mark.parametrize("rid", ["..", "...", "a b", "x%2F..%2F..%2Fapp", "%2e%2e", "nope"])
 def test_replay_api_rejects_unknown_and_unsafe_ids(rdir, rid):
     recorded_session(Clock()).save()
-    client = TestClient(app)
+    client = TestClient(app, base_url="http://localhost", client=("127.0.0.1", 50000))
     assert client.get(f"/api/replays/{rid}/events").status_code == 404
     assert client.get(f"/api/replays/{rid}/audio").status_code == 404
 

@@ -1,0 +1,53 @@
+/* The queue remains the main view. Open the disclosure to compare the five facts. */
+#insights { margin:0 0 16px; padding:0 18px; border:1px solid var(--rule); border-radius:12px; background:var(--panel) }
+#insights summary { cursor:pointer; padding:12px 2px; color:var(--ink); font-size:.93rem; line-height:1.6 }
+#insights summary::marker { color:var(--cyan) }
+#insights summary:hover strong { color:var(--cyan) }
+#insights summary strong { padding-left:6px }
+#insights .tag { margin:0 12px 0 20px; font-size:.74rem; letter-spacing:.06em }
+#insights .synthetic { color:var(--violet) }
+.insight-headline { color:var(--quiet); font-size:.88rem }
+.insight-body { padding:16px 2px; border-top:1px solid var(--rule) }
+.insight-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.insight-controls .small { margin-left:auto }
+#insights > .insight-controls { padding:8px 0 }
+.insight-controls button { padding:8px 14px; font-size:.86rem }
+.insight-controls button[aria-pressed=true] { border-color:var(--cyan); color:var(--cyan); background:var(--soft) }
+.insight-advice { margin:14px 0 0; padding:10px 14px; border-left:3px solid var(--cyan); background:var(--soft); font-size:.94rem }
+#insights table { width:100%; border-collapse:collapse; table-layout:fixed; margin:14px 0; font-size:.88rem }
+#insights th,#insights td { text-align:right; padding:9px 5px; font-weight:500; vertical-align:middle }
+#insights th:first-child { width:29%; padding-left:0; text-align:left }
+#insights th:last-child,#insights td:last-child { padding-right:0 }
+#insights thead th { font-size:.79rem; font-weight:600; color:var(--quiet) }
+#insights tbody tr { border-top:1px solid var(--rule) }
+#insights td span { display:none }
+#insights td b { font-weight:600 }
+.insight-bar { display:flex; background:var(--rule); height:6px; margin-top:5px; overflow:hidden; border-radius:8px }
+.insight-bar span { flex-basis:0; background:currentColor }
+#insights .first_right { color:var(--pass) }
+#insights .repaired { color:var(--cyan) }
+#insights .prompted { color:var(--violet) }
+#insights .unresolved { color:var(--warn) }
+#insights .never_asked { color:var(--quiet) }
+#insights .insight-bar .never_asked { background:var(--rule) }
+@media(max-width:880px) {
+  #insights { padding:0 14px }
+  #insights .tag { margin:0 0 0 9px }
+  .insight-headline { display:block }
+  .insight-controls .small { flex-basis:100% }
+  .insight-controls button { flex:auto; padding:8px 6px; font-size:.82rem }
+  #insights table { display:block }
+  #insights thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  #insights tbody { display:block }
+  #insights tbody tr { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px 10px; padding:12px 0 }
+  #insights tbody th:first-child { grid-column:1/-1; width:100%; padding:0 0 4px }
+  #insights td { text-align:left; padding:0; display:flex; flex-direction:column; justify-content:space-between }
+  #insights td span { display:block; color:var(--quiet); font-size:.76rem; overflow-wrap:anywhere }
+}
+@media(max-width:420px) {
+  #insights .tag { display:block; margin:4px 0 0 }
+  #insights tbody tr { grid-template-columns:1fr 1fr }
+}
+@media print {
+  #insights { display:none!important }
+}

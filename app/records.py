@@ -114,14 +114,14 @@ def seed(path: Path | None = None):
     try:
         scenarios = examples.scenarios(path or examples.SEED_FILE)
     except (OSError, ValueError, KeyError, TypeError):
-        logging.warning("Review examples unavailable")
+        logging.getLogger(__name__).warning("Review examples unavailable")
         return count
     for sc in scenarios.values():
         try:
             rec = examples.run(sc)[-1][-1]["record"]
             count += add(rec, label="SYNTHETIC", channel=sc["channel"], borrower=sc["masked"], scenario=sc["id"])
-        except Exception:
-            logging.warning("Could not load a review example")
+        except (ValueError, RuntimeError, KeyError, IndexError, TypeError):
+            logging.getLogger(__name__).warning("Could not load a review example")
     return count
 
 

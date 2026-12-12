@@ -73,7 +73,11 @@ def test_turn_timeout_follows_session_state():
 
 
 def test_brain_sends_events_speaks_one_utterance_and_ends_when_done():
-    from pipecat.frames.frames import EndWorkerFrame, OutputTransportMessageFrame, TTSSpeakFrame
+    from pipecat.frames.frames import (
+        EndWorkerFrame,
+        OutputTransportMessageFrame,
+        TTSSpeakFrame,
+    )
 
     from app.voice import Brain
 

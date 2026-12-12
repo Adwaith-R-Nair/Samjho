@@ -13,12 +13,17 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FutureTimeout
+from contextlib import suppress
+from typing import TYPE_CHECKING
 
 from app.config import load_settings
 from app.hi_numbers import parse_numbers
 from app.lines import L
 from app.loan import Loan
 from app.numwords import hindi_words, rupees_en, rupees_hi
+
+if TYPE_CHECKING:
+    from google.genai import Client
 
 # gemini-2.5-flash-lite was retired for new accounts (404 on 28 Nov 2026); 3.5 flash-lite answered in about 1.6 s.
 GEMINI_MODEL = "gemini-3.5-flash-lite"
@@ -34,12 +39,14 @@ def _intents(loan: Loan) -> list[tuple[str, dict]]:
     return [
         (
             # "explain again", "simpler", "I did not understand"
-            r"phir se|fir se|dobara|ek aur baar|ek baar aur|aasan|asaan|aaram se|dheere|samajh nahi|samjh nahi|samjha nahi|"
-            r"again|simpler|simple|slowly|didn.?t understand|repeat|dohra|wapas bol|vapas bol|"
-            # "Could you elaborate once more regarding all the rules" (English self-test, 30 Nov) went to Gemini
-            r"once more|one more time|elaborate|explain (?:it )?(?:to me )?(?:once )?more|didn.?t get|did not get|"
-            # "दोहरा सकते हैं", "पूरा repeat कीजिए... वापस बोलिए" (friend's call, 30 Nov) went to Gemini at 2.2 s
-            r"फिर से|दोबारा|एक और बार|एक बार और|आसान|धीरे|समझ नहीं|समझा सक|दोहरा|वापस बोल|फिर बोल",
+            (
+                r"phir se|fir se|dobara|ek aur baar|ek baar aur|aasan|asaan|aaram se|dheere|samajh nahi|samjh nahi|samjha nahi|"
+                r"again|simpler|simple|slowly|didn.?t understand|repeat|dohra|wapas bol|vapas bol|"
+                # "Could you elaborate once more regarding all the rules" (English self-test, 30 Nov) went to Gemini
+                r"once more|one more time|elaborate|explain (?:it )?(?:to me )?(?:once )?more|didn.?t get|did not get|"
+                # "दोहरा सकते हैं", "पूरा repeat कीजिए... वापस बोलिए" (friend's call, 30 Nov) went to Gemini at 2.2 s
+                r"फिर से|दोबारा|एक और बार|एक बार और|आसान|धीरे|समझ नहीं|समझा सक|दोहरा|वापस बोल|फिर बोल"
+            ),
             L(
                 f"ठीक है, धीरे-धीरे फिर से। लोन {rupees_hi(loan.sanctioned)} का है। पर पूरे पैसे हाथ में नहीं आएँगे। "
                 f"फीस और बीमा के {rupees_hi(loan.deductions)} पहले कटेंगे। तो हाथ में {rupees_hi(loan.cash_in_hand)} आएँगे। "
@@ -51,8 +58,10 @@ def _intents(loan: Loan) -> list[tuple[str, dict]]:
         ),
         (
             # how long, until when, how many instalments
-            r"kab tak|kitne (?:din|hafte|mahine|saal)|kitni (?:kisht|kist|baar)|kab khatam|kitna time|kitne time|"
-            r"how long|until when|how many (?:weeks|months|instalments|installments)|कब तक|कितने (?:दिन|हफ़?्त[ेो]ं?|हफ़्त[ेो]ं?|महीन[ेो]ं?|साल)|कितनी किस्त|कब खत्म",
+            (
+                r"kab tak|kitne (?:din|hafte|mahine|saal)|kitni (?:kisht|kist|baar)|kab khatam|kitna time|kitne time|"
+                r"how long|until when|how many (?:weeks|months|instalments|installments)|कब तक|कितने (?:दिन|हफ़?्त[ेो]ं?|हफ़्त[ेो]ं?|महीन[ेो]ं?|साल)|कितनी किस्त|कब खत्म"
+            ),
             L(
                 f"यह लोन {weeks_hi} हफ्ते का है, यानी करीब एक साल। हर हफ्ते एक किस्त, कुल {weeks_hi} किस्तें।",
                 f"This loan runs {loan.instalments} weeks, about one year: one instalment every week, {loan.instalments} in all.",
@@ -86,9 +95,11 @@ def _intents(loan: Loan) -> list[tuple[str, dict]]:
         ),
         (
             # "कितने रुपये देना होगा?" (30 Nov retest) and "how much do I pay every week?" had no fixed answer
-            r"kisht|kist|qist|emi|instal+ment|har hafte kitna|kitne (?:rupaye|rupay|paise) (?:jama|bharne|dene|dena)|kitna jama|"
-            r"kitna dena|how much (?:do|will|should) i (?:pay|give|deposit)|how much (?:is|per) (?:each|the|a) (?:week|payment)|"
-            r"किस्त|हर हफ्ते कितना|कितने रुपये (?:जमा|भरने|देने|देना)|कितना जमा|कितना देना",
+            (
+                r"kisht|kist|qist|emi|instal+ment|har hafte kitna|kitne (?:rupaye|rupay|paise) (?:jama|bharne|dene|dena)|kitna jama|"
+                r"kitna dena|how much (?:do|will|should) i (?:pay|give|deposit)|how much (?:is|per) (?:each|the|a) (?:week|payment)|"
+                r"किस्त|हर हफ्ते कितना|कितने रुपये (?:जमा|भरने|देने|देना)|कितना जमा|कितना देना"
+            ),
             L(
                 f"हर हफ्ते {rupees_hi(loan.instalment)} की किस्त है, {weeks_hi} हफ्ते तक। महीने में नहीं, हर हफ्ते।",
                 f"The instalment is {rupees_en(loan.instalment)} every week for {loan.instalments} weeks. Every week, not every month.",
@@ -221,10 +232,10 @@ def _digits_to_hindi_words(text: str) -> str:
     return re.sub(r"\d[\d,]*(?:\.\d+)?", say, text)
 
 
-_clients: dict[str, object] = {}
+_clients: dict[str, "Client"] = {}
 
 
-def _client(api_key: str):
+def _client(api_key: str) -> "Client":
     """One client per key, reused, so each question does not pay for a new connection."""
     if api_key not in _clients:
         from google import genai
@@ -244,8 +255,8 @@ def gemini_answer(question: str, loan: Loan, api_key: str) -> dict | None:
 
 
 def _gemini_answer(question: str, loan: Loan, api_key: str) -> dict | None:
-    try:
-        from google import genai
+    # Optional provider and malformed replies must fall back without logging private text.
+    with suppress(Exception):
         from google.genai import types
 
         facts = {
@@ -275,10 +286,13 @@ def _gemini_answer(question: str, loan: Loan, api_key: str) -> dict | None:
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
                 temperature=0,
-                thinking_config=types.ThinkingConfig(thinking_level="minimal"),  # about 0.7 s instead of 1.3 to 3 s
+                thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.MINIMAL),
             ),
         )
-        data = json.loads(resp.text)
+        body = resp.text
+        if body is None:
+            return None
+        data = json.loads(body)
         hi, en = str(data.get("hi", "")).strip(), str(data.get("en", "")).strip()
         if not hi or not en or _DONT_KNOW.search(hi) or _DONT_KNOW.search(en):
             return None
@@ -286,8 +300,7 @@ def _gemini_answer(question: str, loan: Loan, api_key: str) -> dict | None:
         if not (numbers_are_from_the_loan(hi, loan) and numbers_are_from_the_loan(en, loan)):
             return None
         return L(_digits_to_hindi_words(hi), en)
-    except Exception:
-        return None
+    return None
 
 
 def answer(text: str, loan: Loan) -> tuple[dict | None, str]:
@@ -310,9 +323,8 @@ def warm() -> None:
         return
 
     def _touch() -> None:
-        try:
+        # Warm-up is optional and a provider error may include credentials.
+        with suppress(Exception):
             _client(key).models.get(model=GEMINI_MODEL)
-        except Exception:
-            pass
 
     _pool.submit(_touch)

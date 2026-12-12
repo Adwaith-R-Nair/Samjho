@@ -11,8 +11,16 @@ An LLM may later suggest assignments (app/extract.py), but it never decides gree
 
 import re
 from dataclasses import dataclass
+from itertools import pairwise
+from typing import cast
 
-from app.hi_numbers import ParsedNumber, leading_multiplier, parse_digit_run, parse_frequency, parse_numbers
+from app.hi_numbers import (
+    ParsedNumber,
+    leading_multiplier,
+    parse_digit_run,
+    parse_frequency,
+    parse_numbers,
+)
 from app.loan import FACTS, TOLERANCE, Loan, truth
 
 CUES = {
@@ -71,7 +79,7 @@ _NEXT_MONTH = re.compile(
 @dataclass(frozen=True)
 class Evidence:
     fact: str
-    value: object  # float for amounts, str for frequency
+    value: float | str  # float for amounts, str for frequency
     quote: str
     confident: bool = True
     alternatives: tuple = ()
@@ -230,9 +238,13 @@ _PER_MONTH = re.compile(r"/\s*month\b|\bper\s+month\b|\ba\s+month\b", re.IGNOREC
 # Colloquial English pairs: "ten ninety-five" is 1,095 and "fifteen ninety" is 1,590 (simulator, 30 Nov); the parser
 # read them as 10 and 105. Only two tens-sized words in a row, never before "hundred" or "thousand".
 _EN_TEENS_TENS = {w: i for i, w in enumerate(
-    "ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(), start=10)}
-_EN_TEENS_TENS.update({w: 10 * i for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), start=2)})
-_EN_ONES = {w: i for i, w in enumerate("one two three four five six seven eight nine".split(), start=1)}
+    ["ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"],
+    start=10,
+)}
+_EN_TEENS_TENS.update({w: 10 * i for i, w in enumerate(
+    ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"], start=2,
+)})
+_EN_ONES = {w: i for i, w in enumerate(["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"], start=1)}
 _TT = "|".join(_EN_TEENS_TENS)
 _ONES_ALT = "|".join(_EN_ONES)
 _EN_PAIR = re.compile(
@@ -339,19 +351,19 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
     conflicts: set[str] = set()
 
     deduction_parts: list[ParsedNumber] = []
+    answer_target = target if target != "frequency" and len(numbers) == 1 else None
     for n in numbers:
         cue = _nearest_cue(text, n)
         guessed = False
-        answering = target and target != "frequency" and len(numbers) == 1
         if cue is None:
-            if answering:
-                cue = target
+            if answer_target:
+                cue = answer_target
             else:
                 cue, guessed = _closest_by_size(loan, n.value), True
-        elif answering and cue != target and _gap(loan, target, n.value) < _gap(loan, cue, n.value):
+        elif answer_target and cue != answer_target and _gap(loan, answer_target, n.value) < _gap(loan, cue, n.value):
             # Asked for the total, she says "56,000 kisht": one number, closer to what was asked than to
             # the fact her loose word points at. It answers the question.
-            cue = target
+            cue = answer_target
         if cue is None:
             continue
         if cue == "deductions":
@@ -365,16 +377,17 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
         # bare "हज़ार" took the cash-in-hand slot and her 48,410 right after it was ignored.
         if cue in found:
             old = found[cue]
+            old_amount = cast(float, old.value)  # Frequency evidence is added after the amount loop.
             weaker = (old.guessed and not guessed) or (_bare_scale(old.quote) and not _bare_scale(n.raw))
             # "एक हज़ार... एक हज़ार पंचानवे": she started the number again and finished it
-            restarted = n.raw.startswith(old.quote) and n.value > old.value
+            restarted = n.raw.startswith(old.quote) and n.value > old_amount
             corrected = restarted or bool(_CORRECTION.search(text, ends[cue], n.start))
             if corrected:
                 conflicts.discard(cue)  # the later value is her answer
             elif not weaker:
                 # Only two plausible answers conflict ("56940 ya shayad 59640"); a stray "1000" after "uske baad"
                 # (after that) is noise and is ignored, as before.
-                if not guessed and not old.guessed and _grades_apart(loan, cue, old.value, n.value):
+                if not guessed and not old.guessed and _grades_apart(loan, cue, old_amount, n.value):
                     conflicts.add(cue)
                 continue
         found[cue] = Evidence(cue, n.value, n.raw, n.confident, n.alternatives, guessed)
@@ -392,7 +405,7 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
             return {target: Evidence(target, a.value, text, conflict=True)}
 
     # "56940... ya shayad 59640": two close amounts with "or maybe" between them are a guess, even with no cue word.
-    for a, b in zip(numbers, numbers[1:]):
+    for a, b in pairwise(numbers):
         if a.value != b.value and _HEDGE.search(text, a.end, b.start) and not _CORRECTION.search(text, a.end, b.start):
             fact = _closest_by_size(loan, a.value)
             if fact and fact in found and _closest_by_size(loan, b.value) == fact and _grades_apart(loan, fact, a.value, b.value):

@@ -622,3 +622,27 @@ from 4/5 to 5/5 and ended in agreement. Its browser export passed scripts/verify
 The original sample still matches the saved wording check across both languages and nine scenarios.
 1,139 tests passed. Synthetic eval 71/71. All 60 synthetic development cases held. The phone test used a
 fake dialler. No real call, routing, APR recalculation or document verification.
+
+## 13 Dec 2026 | V2 before the finale
+
+### Product and design
+
+- Kept the scope to two weekly offers and a checked statement. A general financial adviser would need personal information and answers we cannot infer from the statement. Added a practice guide for both offers. A private slider shows that ₹800 leaves a ₹295 shortfall on A and ₹115 after B. Unknown penalties stay unknown.
+- Added Malayalam beta on the stage for both sample loans. It checks one fact per turn and accepts a limited vocabulary. Hindi and English keep the free explanation. The decision step can read the active terms again. Added a spoken or typed reply lab that runs two endings through the actual session rules with the same five facts correct. Guide and lab stay out of the review queue.
+- Generated 30 reusable synthetic explanations for guide topics in the three languages. The guide offers slower playback. Added an optional mic path for questions. Kept the examples available without keys.
+- Added per-fact counts of missed explanations, repairs, unresolved answers and unasked facts. Separate example and live-test counts prevent seed examples inflating results. Added a signed printable receipt with a browser verifier and an offline verifier. The full record remains sensitive.
+
+### What broke and how it changed
+
+- A reported instruction to agree needed a coaching flag. Expanded the tests with pressure, negation, uncertainty and mixed-language phrases. A qualified statement about being alone could enter the private question. Changed the privacy check to require a clear answer. Long replies are rejected as a whole so the end of a refusal cannot be silently cut off.
+- A synthetic Malayalam run missed a corrected payout when transcription put punctuation before the unit. Added a narrow boundary case while keeping decimals and competing amounts uncertain. A speech connection also dropped and left the worker waiting. Discard incomplete turns, bound retries and close on connection loss. Test early telephone hang-up via a fake carrier. A late browser permission response now releases cancelled audio tracks.
+- A record's internal hashes can be rebuilt after an edit. The new Ed25519 signature binds a summary to the seal. An early startup order missed a locally configured key. Load settings first, then initialise once. A temporary key changes on restart. An invalid configuration disables signing.
+- Restricted session control to the initiating browser. Moved review codes out of URLs, isolated local replay files, guarded request size and filtered voice logs. Updated a flagged build dependency. The updated spoken prompt deliberately changed a wording digest. Verified the old text matched the old digest before replacing it.
+- See the [bug register](../bugs.md) for each cause, fix, regression test and remaining risk.
+
+### Checks on the laptop
+
+- 1,804 tests passed with seven dependency warnings. App statement coverage rounded to 94%. All 71 fact expectations on 53 synthetic phrases passed. The 60-case synthetic development set had zero wrong passes. These sets do not measure real-world false acceptance.
+- Two complete Malayalam synthetic audio sessions on the live speech service scored 4/5 then 5/5, declined, and verified against the signed receipt. The guide handled comparison, a missed week and stop. The lab rechecked a coached reply and accepted a refusal. No physical mic, real phone call or recording was involved in these V2 runs.
+- Checked 31 main browser states across 390x844, 1366x768 and 1440x900, plus denied permissions, cancellation, failed requests, an empty verifier, an incomplete session, a ₹500 statement mismatch and retry. All 30 clips decoded in Chromium. The sample receipt fit one A4 page. An edited file failed and the original still passed. Selected automated accessibility checks found no violations on the tested screens.
+- The dependency scan reported no known vulnerabilities in 88 installed packages after the update. The [security notes](SECURITY.md) describe controls, remaining risks and the work needed before a pilot. Real carrier testing, a local Docker build and independent native-speaker validation remain outstanding.

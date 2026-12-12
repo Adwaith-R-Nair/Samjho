@@ -13,7 +13,7 @@ import re
 import threading
 import uuid
 
-from app import lines, records
+from app import guide, lines, receipts, records
 from app.answer import answer, fixed_answer, is_repeat_request, warm
 from app.grade import Verdict, assign, grade
 from app.hi_numbers import parse_numbers
@@ -182,8 +182,21 @@ _NOT_A_NO = re.compile(
 _JI_NAHI = re.compile(r"\b(?:ji|jee)\s+(?:nahi|nahin|na)\b|जी\s+(?:नहीं|नही|ना)", re.IGNORECASE)
 # A clear refusal wins over any yes before it: "haan sab samajh liya, par ye loan nahi lena".
 _REFUSE = re.compile(
-    r"(?:don'?t|do not|won'?t|will not)\s+(?:want|take|need)|not\s+(?:take|taking|want)|"
+    r"(?:don['’]?t|do not|won['’]?t|will not)\s+(?:want|take|need)|not\s+(?:take|taking|want)|"
+    r"\bi\s+(?:decline|reject|refuse)\s+(?:(?:the|this|that|your)\s+)?(?:loan|offer|terms)\b|"
+    r"\bi\s+(?:decline|refuse)[.! ,]*$|\bwill not be signing up for (?:this|the) loan\b|"
+    r"(?:लेना|लेनी)\s+(?:नहीं|नही)\s+है|(?:lena|leni)\s+(?:nahi|nahin|nhi)\s+hai|"
     r"(?:nahi|nahin)\s+(?:chahiye|lena|leni|lungi|lunga)|(?:नहीं|नही)\s+(?:चाहिए|लेना|लेनी|लूँगी|लूंगी|लूँगा)",
+    re.IGNORECASE,
+)
+# Keep refusals separate from unclear answers. In Hindi, the positive word for
+# agreement is literally inside the word for disagreement.
+_NEGATED_DECISION = re.compile(
+    r"असहमत|अस्वीकार|नामंज़?ूर|\b(?:asahmat|namanzoor|asweekar)\b|"
+    r"(?:सहमति|सहमत|मंज़?ूर|राज़?ी|sahmat|manzoor|raazi|razi)\s+(?:नहीं|नही|nhi\b|nahin?\b)|"
+    r"\b(?:don['’]?t|do not|didn['’]?t|did not|not|never|can['’]?t|cannot|won['’]?t|will not)"
+    r"(?:\s+think i(?: can)?)?(?:\s+(?:actually|really|honestly|possibly|fully|ever))?"
+    r"\s+(?:agree(?:d|ing)?|accept(?:ed|ing)?|consent(?:ed|ing)?|say yes|said yes|saying yes)\b",
     re.IGNORECASE,
 )
 # She wants time or to ask someone: never a yes, whatever else she says.
@@ -218,6 +231,25 @@ _COACHED = re.compile(
     r"मैं\s+बताता\s+हूँ|main\s+batata\s+hoon|इसके\s+हाथ|iske\s+haath|इसको\s+(?:\S+\s+){0,2}?मिल|isko\s+(?:\S+\s+){0,2}?mil",
     re.IGNORECASE,
 )
+# Only used at the loan decision. A report that the caller was instructed to
+# agree is not an instruction to the lender, even if no speaker is named.
+_TELL = r"(?:bol|keh|kah|बोल|कह)\s*(?:de|do|dijiye|दे|दो|दीजिए)"
+_SPOKEN_YES = r"(?:yes|haan|han|हाँ|हां)"
+_BREAK = r"[\s,.!…।]"
+_PRESSURED_CHOICE = re.compile(
+    # "Bolo haan" directs an answer. "Haan, bolo" is a listening cue.
+    rf"(?:^|{_BREAK})(?:(?:{_TELL}|bolo|kaho|बोलो|कहो){_BREAK}+{_SPOKEN_YES}|"
+    rf"{_SPOKEN_YES}{_BREAK}+{_TELL})(?=$|{_BREAK})|"
+    rf"^(?:please{_BREAK}+)?say{_BREAK}+{_SPOKEN_YES}(?=$|{_BREAK})|"
+    r"\b(?:told|asked|instructed|ordered|made|forced|pressured|coached|expected|required|supposed|have|had|need)"
+    r"\s+(?:(?:me|her)\s+)?(?:to\s+)?(?:say|answer|reply|agree|accept|consent)\b|"
+    r"\b(?:being|feel|felt|am|was)\s+(?:forced|pressured|coerced|threatened)\b|\bunder pressure\b|"
+    r"\b(?:said|says|told me)\s+['\"“]?(?:yes|i agree)\b|"
+    r"(?:हाँ|हां|haan)\s*(?:बोल|कह|bol|keh|kah)(?:ने|ना|ne|na|लवा)|"
+    r"(?:कहा|बोला|kaha|bola)\s+(?:कि\s+|ki\s+)?(?:हाँ|हां|haan)|"
+    r"दबाव|ज़?बरदस्ती|\bdaba[wv]\b|\bzabardasti\b",
+    re.IGNORECASE,
+)
 # A tired or forced yes: "chalo chhodo, sahmat hoon", "majboori hai, haan", "whatever, just finish it".
 _RESIGNED = re.compile(
     r"(?:sahmat|agree|सहमत|राज़ी|राजी|razi)\s+(?:\S+\s+){0,2}?(?:mushkil|मुश्किल)|"
@@ -232,10 +264,15 @@ _LISTENING = re.compile(
     r"बोलो|बोलिए|बताइए|बताओ|सुनिए|सुनो|सुन\s+रह|एक\s+मिनट|रुको|रुकिए",
     re.IGNORECASE,
 )
-_EXPLICIT_AGREEMENT = re.compile(r"\b(?:sahmat|agree|agreed|accept|manzoor)\b|सहमत|मंज़ूर|मंजूर", re.IGNORECASE)
+_EXPLICIT_AGREEMENT = re.compile(r"\b(?:s[ae]hmat|agree|agreed|accept|consent|manzoor)\b|सहमत|मंज़ूर|मंजूर", re.IGNORECASE)
 
 # A yes with a condition attached is not yet a yes: "haan theek hai lekin..."
-_CONDITION = re.compile(r"\b(?:lekin|par|magar|but|if|agar)\b|लेकिन|मगर|अगर|(?<![\u0900-\u0963\u0966-\u097F])पर(?![\u0900-\u0963\u0966-\u097F])", re.IGNORECASE)
+_CONDITION = re.compile(
+    r"\b(?:lekin|par|magar|but|if|agar|unless|provided|assuming|subject to|as long as|only then|"
+    r"once|on (?:one|the|a) condition|basharte|shart|tabhi)\b|"
+    r"लेकिन|मगर|अगर|बशर्ते|तभी|एक शर्त|इस शर्त|(?<![\u0900-\u0963\u0966-\u097F])पर(?![\u0900-\u0963\u0966-\u097F])",
+    re.IGNORECASE,
+)
 # She cannot pay, said as a statement ("itna har hafte nahi bhar paungi"). "Agar nahi bhar payi to?" is a question
 # about missing a payment and gets that answer instead.
 _AFFORD = re.compile(
@@ -291,8 +328,24 @@ _ALL_FINE = re.compile(
     re.IGNORECASE,
 )
 _OWN_PROMISE = re.compile(r"(?:maine|मैंने|\bI\b)\s+(?:\S+\s+){0,2}?(?:vaada|wada|वादा|promised)", re.IGNORECASE)
-# Is she alone? "akeli hoon", "koi nahi hai" yes; "pati paas mein baithe hain", "officer saath hain", "akeli nahi" no.
-_ALONE = re.compile(r"akeli|अकेली|अकेला|akela|alone|by myself|koi nahi|कोई नहीं|nobody|no one|सिर्फ़ मैं|sirf main", re.IGNORECASE)
+# Only a complete privacy confirmation can open the private question. A negative
+# word is valid in "nobody else is here" or "कोई नहीं है" but not in "not alone".
+_ALONE_CONFIRMATION = re.compile(
+    r"(?:(?:i am|i'm|im) )?(?:all )?(?:alone|by myself|on my own)(?: right now| now| here)?|"
+    r"(?:(?:it's|it is) )?(?:only|just) me(?: here)?|"
+    r"(?:nobody|no one)(?: else)?(?: is|'s)?(?: here| nearby| around| with me| listening)?|"
+    r"(?:अभी )?(?:मैं )?(?:अभी )?(?:बिल्कुल |बिलकुल )?अकेल[ीा](?: ही)?(?: हूँ| हूं| हु)?|"
+    r"(?:यहाँ |यहां |अभी |मेरे साथ |मेरे पास |पास में )?कोई (?:और )?(?:नहीं|नही)(?: है)?|"
+    r"सिर्फ़? मैं(?: हूँ| हूं)?|"
+    r"(?:abhi )?(?:main? )?(?:abhi )?(?:bilkul )?akel[ia](?: hi)?(?: hoon| hun| hu)?|"
+    r"(?:yahaan? |yahan |abhi |mere saath |mere paas |paas mein )?koi (?:aur )?(?:nahin?|nhi)(?: hai)?|"
+    r"sirf main?(?: hoon| hun| hu)?"
+)
+_PRIVACY_DOUBT = re.compile(
+    r"alone|by myself|nobody|no one|\b(?:maybe|unsure|uncertain|perhaps|nhi|shayad|shayd|akeli|akela)\b|"
+    r"अकेल|शायद|पता नहीं|पक्का नहीं|कोई|सुन सक|सुन रह|स्पीकर|\b(?:speaker|listening|hear me|sun rah[ai])\b",
+    re.IGNORECASE,
+)
 _SOMEONE_NEAR = re.compile(
     r"(?:pati|husband|पति|officer|अफ़सर|अफसर|agent|एजेंट|saas|सास|beta|बेटा|log|लोग|didi|दीदी|madam|मैडम|sir|साहब|"
     r"bhaiya|भैया|family|ghar\s+wale|घर\s+वाले)\s+(?:\S+\s+){0,3}?"
@@ -349,18 +402,82 @@ def consent_answer(text: str) -> bool | None:
         t = rest
     if _JI_NAHI.search(t) or (_REFUSE.search(t) and not t.rstrip().endswith("?")):
         return False
-    negated = _NEGATED_YES.search(t)
+    if _QUESTION.search(t):
+        return None
+    negated = _NEGATED_DECISION.search(t) or _NEGATED_YES.search(t)
     if negated:  # "main sahmat nahi hoon, scam lagta hai": a no, however long
         # unless she corrects herself after it: "हाँ... नहीं... मतलब हाँ, सहमत हूँ" is asked again
         return None if _YES.search(t, negated.end()) else False
-    if _QUESTION.search(t):
-        return None
     if _YES.search(t) and _FULL_NO.search(t):
         return None  # "हाँ... नहीं... मतलब हाँ", "No no, I agree": ask again, never decide on a guess
     answer = yes_no(t)
     if answer is False and not (_DECLINE_START.search(t) or len(t.split()) <= 4):
         return None
     return answer
+
+
+# The opening accepts conversational cues ("okay", "go on"). The loan itself
+# needs a direct yes or a personal statement. Match the complete reply so that
+# unknown qualifiers, other speakers and words containing "जी" cannot authorize it.
+_DIRECT_YES = re.compile(r"yes|yeah|yep|हाँ|हां|हाँजी|हांजी|haan|haa|han|ha|hanji|haanji")
+_COURTESY = {"ji", "jee", "जी", "please", "बिल्कुल", "bilkul", "absolutely", "madam", "sir"}
+
+
+def _confirmed_alone(text: str) -> bool:
+    words = re.sub(r"[,.!।]+", " ", text.lower().replace("’", "'")).split()
+    yes = False
+    for i, word in enumerate(words):
+        if _DIRECT_YES.fullmatch(word):
+            yes = True
+        elif word not in _COURTESY:
+            return bool(_ALONE_CONFIRMATION.fullmatch(" ".join(words[i:])))
+    return yes
+
+
+_PERSONAL_CHOICE = re.compile(
+    # English, including the prompted "I understand and I agree".
+    r"(?:(?:i )?(?:understand|understood|have understood)(?: (?:it|everything|the terms|these terms))? and )?"
+    r"(?:(?:i )?(?:(?:do|fully|voluntarily|freely|personally|absolutely) )?(?:agree|agreed|accept)|i consent)"
+    r"(?:(?: to)? (?:it|this|(?:these|those|this|the|all|all the) (?:loan|terms|conditions|loan terms|terms and conditions)))?"
+    r"(?: now| of my own free will)?|"
+    r"i (?:want|want to take|choose to take|agree to take) (?:this|the) loan(?: on these terms)?|"
+    # Hindi and common Roman spellings. "इन शर्तों पर" means "on these terms".
+    r"(?:मैं )?(?:(?:सब )?समझ (?:गई|गयी|गया|लिया)(?: हूँ| हूं)? और (?:मैं )?)?"
+    r"(?:अपनी मर्ज़?ी से )?(?:(?:(?:इस (?:लोन|ऋण)|इन शर्तों) (?:से|के लिए|पर) )?"
+    r"(?:सहमत|राज़?ी)|(?:यह|ये) लोन लेना चाहत[ीा])(?: हूँ| हूं| हु)?|"
+    r"मुझे (?:(?:यह|ये) लोन )?मंज़?ूर है|"
+    r"(?:(?:main|mai) )?(?:(?:sab )?sam(?:a)?jh (?:gayi|gai|gaya|liya)(?: hoon| hun)? aur (?:main )?)?"
+    r"(?:pehle se |apni marzi se )?(?:(?:is loan (?:se|ke liye) |in sharton par )?"
+    r"(?:s[ae]hmat|raazi|razi)|(?:ye|yeh) loan lena chaht[ai])(?: hoon| hun| hu)?|"
+    r"mujhe (?:yeh? loan )?manzoor hai"
+)
+# These phrases can follow an explicit decision. A later payment and a later
+# decision are different, so never strip an unrestricted "later" or "baad mein".
+_AFTER_DECISION = re.compile(
+    r" (?:thank you|thanks|धन्यवाद|(?:go ahead and |please )?(?:proceed|record (?:it|this|my consent))|"
+    r"(?:आप )?(?:रिकॉर्ड|दर्ज) कर (?:लीजिए|दीजिए)|(?:ab )?(?:main )?phone rakht[ai] (?:hun|hoon)|"
+    r"my (?:first|next) (?:payment|instal+ment) is (?:due )?(?:a|one) week later|"
+    r"(?:किस्त|किश्त) बाद में (?:भरूँगी|भरूँगा|दूँगी|दूँगा)|baad mein kis[ht]+ (?:bharung[ia]|dung[ai]))$"
+)
+
+
+def _personal_choice(text: str) -> bool:
+    t = _NOT_A_NO.sub(" ", text.lower())
+    rest = _FILLER_NO.sub("", t, count=1)
+    if _EXPLICIT_AGREEMENT.search(rest):
+        t = rest
+    t = re.sub(r"[\s,.!।]+", " ", t).strip()
+    t = re.sub(r"^(?:hello|ji boliye|जी बोलिए) ", "", t)
+    t = _AFTER_DECISION.sub("", t)
+    direct = False
+    parts = t.split()
+    for i, word in enumerate(parts):
+        if _DIRECT_YES.fullmatch(word):
+            direct = True
+        elif word not in _COURTESY:
+            statement = " ".join(parts[i:])
+            return (direct and statement == "i do") or bool(_PERSONAL_CHOICE.fullmatch(statement))
+    return direct
 
 
 class Session:
@@ -481,8 +598,8 @@ class Session:
         """One turn of hers. A bug must never end her session: she is asked to say it again, and it is logged."""
         try:
             return self._hear(text)
-        except Exception:
-            logging.getLogger(__name__).exception("Samjho turn failed; asking her to say it again")
+        except Exception:  # noqa: BLE001 - any turn failure must ask again and never imply consent
+            logging.getLogger(__name__).warning("Samjho could not read a turn")
             self._out = []
             if self.done:
                 return []
@@ -507,6 +624,9 @@ class Session:
             return self._flush()
         if self.lang == "hi" and not self.numbers_in_english and _ENGLISH_ASK.search(text):
             self._switch_numbers_to_english()
+            return self._flush()
+        if self.state == "final_consent" and guide.recap_request(text):
+            self._read_terms()
             return self._flush()
         if self.state in ("teachback", "check", "alone", "private", "final_consent") and _SAY_AGAIN.search(text) \
                 and self._prompt and not re.search(r"\d", text):
@@ -704,7 +824,7 @@ class Session:
                 self._say(lines.noted_for_lender())
             self._ask(lines.teachback_again())
             return
-        for fact, v in graded.items():
+        for v in graded.values():
             self._fact(v)
         right = sum(1 for v in self.verdicts.values() if v.status == "green")
         self._say(lines.praise(right, len(FACTS)))
@@ -805,22 +925,15 @@ class Session:
         self._ask(lines.alone_check())
 
     def _on_alone(self, text: str) -> None:
-        someone, alone = _SOMEONE_NEAR.search(text), _ALONE.search(text)
-        if alone and not someone:
-            ok = True
-        elif someone or _LATER.search(text) or _LATER_SHORT.search(text):
-            ok = False
-        else:
-            ok = yes_no(_NOT_A_NO.sub(" ", text))
-            if ok is None:
-                self._unclear(lines.didnt_catch())
-                return
-        if ok:
+        if _confirmed_alone(text):
             self.private_asked = True
             self._state("private")
             self._ask(lines.private_check())
+        elif (_SOMEONE_NEAR.search(text) or _LATER.search(text) or _LATER_SHORT.search(text)
+              or _PRIVACY_DOUBT.search(text) or yes_no(text) is not None):
+            self._private_later("privacy was not confirmed")
         else:
-            self._private_later("she was not alone")
+            self._unclear(lines.didnt_catch())
 
     def _private_later(self, why: str) -> None:
         """Never ask 'did anyone take money?' with the field officer or family listening; ask in private later."""
@@ -863,6 +976,11 @@ class Session:
         self._state("final_consent")
         self._ask(lines.consent())
 
+    def _read_terms(self) -> None:
+        self.ledger.append("terms_read_back")
+        self._say(guide.summary(self.loan))
+        self._ask_again()
+
     def _on_final_consent(self, text: str) -> None:
         t = _NOT_A_NO.sub(" ", text)
         if _DEFER.search(t) and not _REFUSE.search(t):
@@ -892,17 +1010,10 @@ class Session:
             self._say(_joined(lines.i_hear_you(), line) if _UPSET.search(text) else line)
             self._ask(lines.consent_again())
             return
-        if agreed is not False and _LISTENING.search(text) and not _EXPLICIT_AGREEMENT.search(text):
-            self.ledger.append("listening_not_consent", words=text)
-            self._unclear(lines.consent_again())
-            return
-        if agreed is None:
-            self._unclear(lines.didnt_catch())
-            return
-        if not agreed:
+        if agreed is False:
             self._decide("declined", text, lines.declined())
             return
-        if _COACHED.search(text):
+        if _COACHED.search(text) or _PRESSURED_CHOICE.search(text):
             self.coached += 1
             self.ledger.append("coached", words=text)
             if self.coached == 1:
@@ -911,7 +1022,15 @@ class Session:
                 self._case("CALLBACK", "someone else seemed to answer for her at the consent; talk to her on her own")
                 self._decide("not_given", text, lines.coached_exit())
             return
-        if _RESIGNED.search(text) or _CONDITION.search(text) or _UPSET.search(text):
+        if _LISTENING.search(text) and not _EXPLICIT_AGREEMENT.search(text):
+            self.ledger.append("listening_not_consent", words=text)
+            self._unclear(lines.consent_again())
+            return
+        personal = _personal_choice(text)
+        if agreed is None and not personal:
+            self._unclear(lines.didnt_catch())
+            return
+        if _RESIGNED.search(text) or (_CONDITION.search(text) and not personal) or _UPSET.search(text):
             # "चलो छोड़ो जाने दो। सहमत हूँ" was sealed on the Hindi retest (30 Nov). A tired, forced or conditional yes is
             # asked once more with "no is fine too"; if it comes back the same, nothing is sealed.
             if not self.consent_rechecked:
@@ -921,6 +1040,9 @@ class Session:
             else:
                 self._case("CALLBACK", "she agreed only reluctantly or with a condition; a person should talk to her")
                 self._decide("not_given", text, lines.not_sure_yet())
+            return
+        if not personal:
+            self._unclear(lines.consent_again())
             return
         self._decide("given", text, lines.sealed(bool(self.questions)))
 
@@ -959,12 +1081,17 @@ class Session:
         self.ledger.append("summary", **self.summary())
         self.ledger.append("session_end")
         record = self.record()
-        self._out.append({"type": "record", "record": record})
+        try:
+            receipt = receipts.issue(record, self.loan, synthetic=self.synthetic)
+        except Exception:  # noqa: BLE001 - an optional signing failure cannot discard a refusal
+            logging.getLogger(__name__).warning("Receipt unavailable. The session record is still sealed.")
+            receipt = None
+        self._out.append({"type": "record", "record": record, "receipt": receipt})
         if not self.synthetic:
             try:
                 records.add(record, **self.meta)
-            except Exception:
-                logging.warning("Review queue unavailable. The session record is still sealed.")
+            except Exception:  # noqa: BLE001 - reporting must not block the closing response
+                logging.getLogger(__name__).warning("Review queue unavailable. The session record is still sealed.")
 
     # ---- the sealed record -------------------------------------------------------------------
     def record(self) -> dict:
