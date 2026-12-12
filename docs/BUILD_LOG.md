@@ -824,3 +824,15 @@ All 13 new handoff tests failed before implementation. Added 40 local recovery c
 Optional encrypted SQLite storage retains only recent instructions. Three drills recovered
 a refusal and a private hold in a separate process after abrupt exit at close. No carrier,
 human or branch participated. Storage stays off by default. The suite has 2,658 tests.
+
+## 13 December | Does the budget cover another due date?
+
+Added a two-turn voice exercise to both practice loans. The same weekly amount can fit four
+due dates and fall short on the fifth. The second loan reverses the order. The guide shows
+the arithmetic without writing a decision or claiming the speaker understands a loan.
+
+Before implementation 21 of 30 new checks failed. The first two generated live-service
+attempts did not complete the expected sequence. The second repeated the five-payment
+prompt instead of recognising “Short”. Added distinct phrases, two controls and a retry
+check. Rebuilt the English prompts. The 68 fixed audio files now include 18 month clips.
+The suite has 2,691 tests. No person or telephone participated.

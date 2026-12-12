@@ -107,6 +107,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-37 | Estimate cost per completed check from editable aggregate inputs, including retries and staff time. Mark example costs as fictional. Reject invalid denominators and counts. |
 | FR-38 | Test a staff step against a verified session. Preserve refusal and deferral even with a confidential report. Never authorise redial, branch override or loan approval. |
 | FR-39 | Optionally recover only the seal, decision, step and channel of recent live tests on the operator's machine. Block the rehearsal if the expected recovery copy cannot be verified. |
+| FR-40 | In the guide, apply a weekly figure to four and five due dates. Let the speaker predict a shortfall or ask for help. Use only fictional amounts. Never assign a borrower score or change consent. |
 
 ## 5. Quality goals and evidence
 

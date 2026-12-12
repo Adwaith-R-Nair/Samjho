@@ -11,10 +11,17 @@ const questions = {
   hi:["कितना कटेगा?","किस्त","कुल रकम","किस्त छूट गई तो?","दोनों","ब्याज"],
   ml:["കൈയിൽ എത്ര കിട്ടും?","ഓരോ ആഴ്ചയും?","ആകെ എത്ര?","തവണ മുടങ്ങിയാൽ?","രണ്ടും","പലിശ"]
 };
-const topics = ["cash","weekly","total","late","compare","apr"];
+const exerciseWords = {
+  en:["Test me","I have enough","I fall short","Show me"],
+  hi:["सवाल पूछो","पूरे","कम","समझाओ"],
+  ml:["ചോദ്യം ചോദിക്കൂ","തികയും","തികയില്ല","പറയൂ"]
+};
+const topics = ["cash","weekly","total","late","compare","apr","month"];
+let monthStage = null;
 const names = {cash:"Cash in hand",weekly:"Repayment schedule",total:"Cash versus repayment",late:"A missed payment",
   compare:"Compare both",apr:"Annual percentage rate",private:"Keep your details private",summary:"Loan recap",
-  safety:"Speak privately",start:"Voice guide",stop:"Practice finished",unknown:"Ask the lender"};
+  safety:"Speak privately",start:"Voice guide",stop:"Practice finished",unknown:"Ask the lender",
+  month:"Count the due dates"};
 const amount = n => "₹" + n.toLocaleString("en-IN");
 const lang = () => $("language").value;
 let loans = [], selected = 0, active = "", loading = false, ready = false, speaking = false;
@@ -83,6 +90,7 @@ function budget() {
 function lock() {
   const busy = loading || speaking;
   $("ask").inert = busy;
+  $("predictions").inert = busy;
   $("loans").inert = busy;
   $("language").disabled = busy;
   $("talk").disabled = busy || !ready;
@@ -102,8 +110,40 @@ function highlight(topic) {
   Array.from($("prompts").children).forEach((button,i) => button.setAttribute("aria-pressed",String(topics[i] === topic)));
 }
 
+function drawMonth(data) {
+  monthStage = data?.due ? data.stage : null;
+  show("month", Boolean(data));
+  show("predictions", Boolean(monthStage) && !speaking);
+  if (!data) return;
+  const weekly = loans[selected].instalment;
+  const row = (count, balance) => {
+    const item = el("div", "", "scheduleLine");
+    item.append(el("b", count + " due"));
+    const cells = el("span", "", "payments");
+    cells.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < count; i++) cells.append(el("i", amount(weekly)));
+    const delta = balance === undefined ? "?" : amount(Math.abs(balance)) + (balance < 0 ? " short" : " left");
+    item.append(cells, el("strong",delta,balance === undefined ? "" : balance < 0 ? "red" : "valid"));
+    return item;
+  };
+  const rows = [];
+  if (data.previous) rows.push(row(data.previous, data.balance));
+  if (data.due) rows.push(row(data.due));
+  else {
+    const other = 9 - data.previous;
+    rows.unshift(row(other, data.budget - other * weekly));
+  }
+  $("schedule").replaceChildren(...rows);
+  const feedback = {matched:"You got it. ",revisit:"Let’s count together. ",explained:""};
+  $("math").textContent = (feedback[data.result] || "") + "Practice budget " + amount(data.budget) +
+    (data.previous ? " · " + data.previous + " × " + amount(weekly) + " = " + amount(weekly * data.previous) : "");
+}
+
 function receive(ev) {
-  if (ev.type === "guide") highlight(ev.intent);
+  if (ev.type === "guide") {
+    highlight(ev.intent);
+    drawMonth(ev.month);
+  }
   if (ev.type === "case") notice("Voice unavailable. Type a question or try again.");
   if (ev.type === "say") {
     $("response").lang = lang();
@@ -124,7 +164,7 @@ async function ask(question) {
   notice();
   $("topic").textContent = "Checking the statement...";
   try {
-    const result = await api("/api/guide",{loan:loans[selected].id,lang:lang(),question});
+    const result = await api("/api/guide",{loan:loans[selected].id,lang:lang(),question,month_stage:monthStage});
     $("question").value = "";
     result.events.forEach(receive);
     if (result.audio) {
@@ -138,25 +178,30 @@ async function ask(question) {
   } finally {
     loading = false;
     lock();
-    focus?.focus({preventScroll:true});
+    if (focus && $("predictions").contains(focus) && $("predictions").hidden) $("question").focus({preventScroll:true});
+    else focus?.focus({preventScroll:true});
   }
 }
 
 function select(index) {
   if (loading || speaking) return;
   selected = index;
+  drawMonth(null);
   Array.from($("loans").children).forEach((button,i)=>button.setAttribute("aria-pressed",String(i === index)));
   $("begin").href = "/stage?" + new URLSearchParams({lang:lang(),loan:loans[index].id});
   $("begin").textContent = "Start conversation " + label(index) + " →";
   $("question").lang = lang();
   $("question").value = "";
   $("question").placeholder = questions[lang()][0];
-  $("prompts").replaceChildren(...questions[lang()].map(q=>{
+  const option = q => {
     const button = el("button",q);
     button.lang = lang();
     button.onclick = () => ask(q);
     return button;
-  }));
+  };
+  const [start, ...responses] = exerciseWords[lang()];
+  $("prompts").replaceChildren(...[...questions[lang()],start].map(option));
+  $("predictions").replaceChildren(...responses.map(option));
   ask(questions[lang()][0]);
 }
 $("ask").onsubmit = e => { e.preventDefault(); ask($("question").value); };
@@ -167,6 +212,7 @@ $("talk").onclick = async () => {
   silence();
   notice();
   speaking = true;
+  drawMonth(null);
   lock();
   try { await window.samjhoVoice.start(lang(), loans[selected].id, "guide"); }
   catch {
@@ -179,6 +225,7 @@ $("talk").onclick = async () => {
 new MutationObserver(()=>{
   if (speaking && $("voiceEnd").hidden && !window.samjhoVoice.active()) {
     speaking = false;
+    drawMonth(null);
     lock();
   }
 }).observe($("status"),{childList:true});

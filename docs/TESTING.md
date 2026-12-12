@@ -45,7 +45,7 @@ recording off. Use localhost or the loopback address for WebCrypto. Only one ser
 
 | Step | Expected |
 |---|---|
-| Open [Guide](http://127.0.0.1:7860/guide). Play the first explanation at slow speed. Switch to sample B and Malayalam. | The text and audio change together. All 30 guide clips can play without a speech account. The microphone button reflects service availability. |
+| Open [Guide](http://127.0.0.1:7860/guide). Play the first explanation at slow speed. Switch to sample B and Malayalam. | The text and audio change together. All 48 guide clips can play without a speech account. The microphone button reflects service availability. |
 | Compare ₹800 in one week. Ask about a missed payment. | A is ₹295 short. B has ₹115 left. No late charge is invented. |
 | Open [Stage](http://127.0.0.1:7860/stage) and check the incorrect statement. | Report a ₹500 discrepancy. No usable token returned. Correct and accept, then confirm the stage uses the new figures. |
 | Use [the Malayalam example](http://127.0.0.1:7860/stage?lang=ml), pause, advance, then see the outcome. | A payout of ₹50,000 fails. ₹48,410 corrects it. The right count moves from four to five. The borrower declines. |
@@ -130,3 +130,11 @@ A local mock can verify that a hang-up was requested but cannot verify carrier b
 Use [the pilot steps](PILOT.md) with fictional terms. The browser check covers clip playback,
 a missing reply, changing language, clearing counts, cancellation and invalid completion totals.
 All inputs are synthetic. A passing check cannot establish whether a new explanation helps.
+
+## Apply the weekly payment
+
+On the English guide, choose A and **Test me**. Select **I have enough**, then **I fall short**.
+Look for ₹120 left after four payments and ₹975 short after five. In B the order changes.
+Try a wrong guess and **Show me**. Check the arithmetic, then switch topics or stop.
+There should be no review case. Use `python scripts/pilot_smoke.py month --live` only for
+a paid speech check with synthetic replies. This does not test a handset.

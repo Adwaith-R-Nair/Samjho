@@ -28,6 +28,12 @@ def check(mode: str, result: dict, key: str) -> bool:
         return False
     if "attempted_turns" in result and result["attempted_turns"] != len(result["client_latency"]):
         return False
+    if mode == "month":
+        steps = [e["month"] for e in events if e.get("month")]
+        return ([s["stage"] for s in steps] == ["first", "second", "done"]
+                and [s.get("result") for s in steps[1:]] == ["matched", "matched"]
+                and [s["balance"] for s in steps[1:]] == [120, -975]
+                and all(e["type"] not in ("record", "heard") for e in events))
     if mode == "guide":
         intents = [e["intent"] for e in events if e["type"] == "guide"]
         return intents == ["start", "compare", "late", "stop"] and all(e["type"] != "record" for e in events)
@@ -60,6 +66,10 @@ def diagnostics(result: dict, key: str) -> dict:
         report.update(first_audio_ms=result["first_audio_ms"], attempted_turns=result["attempted_turns"],
                       reply_audio_count=len(replies), slowest_reply_ms=max(replies, default=None),
                       failure=result.get("failure"))
+    guide_steps = [(e.get("intent"), e.get("month", {}).get("stage"), e.get("month", {}).get("result"))
+                   for e in events if e["type"] == "guide"]
+    if guide_steps:
+        report["guide_steps"] = guide_steps
     if end is not None:
         record = end["record"]
         report.update(decision=record["consent"], first=record["right_first_answer"],
@@ -73,6 +83,7 @@ async def run(mode: str) -> bool:
         raise ValueError("Speech service not configured")
     language = "ml" if mode == "malayalam" else "en"
     prompts = {"malayalam":example_steps(), "guide":["Compare both loans", "What if I miss one week?", "Stop"],
+               "month":["Test me.", "I have enough.", "I fall short.", "Stop."],
                "lab":["I was told to say yes.", "No, I do not want the loan."]}[mode]
     pcm = [await asyncio.to_thread(synthesise, text, api_key, language + "-IN") for text in prompts]
     with socket.socket() as free:
@@ -92,7 +103,7 @@ async def run(mode: str) -> bool:
         key = response.json()["key"]
         with contextlib.redirect_stdout(io.StringIO()):
             result = await asyncio.wait_for(converse(port, prompts, pcm, lang=language,
-                                                    guide=mode == "guide", lab=mode == "lab"), timeout=280)
+                                                    guide=mode in ("guide", "month"), lab=mode == "lab"), timeout=280)
         print("Returned audio seconds", round(len(result["bot_audio"]) / 32000, 2))
         print("Synthetic path", diagnostics(result, key))
         return check(mode, result, key)
@@ -103,7 +114,7 @@ async def run(mode: str) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["malayalam","guide","lab"])
+    parser.add_argument("mode", choices=["malayalam","guide","lab","month"])
     parser.add_argument("--live", action="store_true", required=True, help="Use the configured speech service")
     args = parser.parse_args()
     try:

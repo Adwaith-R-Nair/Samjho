@@ -28,7 +28,7 @@ her first answer to her sealed consent.
 | From the original prototype | V2 |
 |---|---|
 | One weekly example | Compare two offers, try a lean week, or reconcile a synthetic statement before starting a supported conversation. |
-| Hindi and English | The stage adds Malayalam beta for both built-in examples. The guide has 30 fixed synthetic audio clips in three languages with slower playback. |
+| Hindi and English | The stage adds Malayalam beta for both built-in examples. The guide has 48 fixed synthetic audio clips in three languages with slower playback. |
 | A turn-by-turn explanation | Ask for the figures again before deciding. The reply lab compares a reference answer with a judge's own spoken or typed ending. |
 | A linked transcript | Keep the sensitive record separate from a signed receipt. Verify the receipt locally in a browser, or offline against a trusted key. |
 | Individual results | The review screen separates first answers, repairs, decision and unresolved concerns. Compare fact-level misses in synthetic or live tests separately. |
@@ -38,6 +38,10 @@ her first answer to her sealed consent.
 1. On **Loan guide** choose A, play the cash explanation and press Slower. With ₹800 after
    essentials, one weekly payment leaves sample A ₹295 short and B ₹115 left. The slider value stays
    in the browser. The guide never recommends a loan.
+   Choose **Test me** or say it to the guide. Imagine ₹4,500 after essentials.
+   Four payments of ₹1,095 leave ₹120. A fifth makes the same month ₹975 short.
+   Say “I have enough”, “I fall short” or “Show me”. Sample B changes both the figures
+   and the order of questions. A practice answer never counts as a loan decision.
 2. Open [Malayalam on the stage](http://localhost:7860/stage?lang=ml), play the synthetic example
    and step through the payout correction. Choose **See outcome** to see 4/5 become 5/5, then No.
 3. Open the signed receipt. Change the decision or review status on a copy and restore it. The browser checks the
@@ -106,7 +110,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements-dev.txt`, then `python -m pytest -q` (2,658 tests) and `python -m eval.run_eval`
+`pip install -r requirements-dev.txt`, then `python -m pytest -q` (2,691 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -160,7 +164,7 @@ at a fact check create a callback without using her two chances to correct a rea
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
   to 13 in a day (each remaining one explained).
 - **V2 synthetic speech.** Two completed Malayalam runs on the browser audio transport went from 4/5 to 5/5 and ended with a refusal. The record and receipt verified in each. Earlier attempts exposed an amount tokenisation error and a dropped speech connection. The English voice guide compared both loans, answered a missed-week question and stopped. The English voice lab asked again after a coached response and heard a refusal. These were generated voices through live Sarvam services, with no telephone or human participants. Later rehearsals also failed, including one where the service split a spoken Malayalam instalment. After the payment and voice fixes a fresh generated Malayalam rehearsal completed all 11 turns with a verified refusal. Live Malayalam is still beta. See [the build log](docs/BUILD_LOG.md) for details.
-- **2,658 automated tests**, run on every push with a fresh-clone docker boot.
+- **2,691 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 
@@ -210,7 +214,7 @@ questions. The language model never grades an answer or decides consent.
 Open [Review](http://localhost:7860/lender) and expand **What to explain again**. Select
 **Synthetic** and follow the suggestion, or open **Test an explanation** directly. Play
 two versions of any of five facts from sample A in Hindi or English. The 20 comparison
-clips and 30 guide clips work with the local server and no provider keys.
+clips and 48 guide clips work with the local server and no provider keys.
 
 For one fresh listener, face the screen away and press **Play one at random**. Ask the
 question after playback and mark recall, a miss or no response. The facilitator judges the

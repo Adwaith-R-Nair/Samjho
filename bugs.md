@@ -61,3 +61,9 @@ testing. The [build log](docs/BUILD_LOG.md) records the sequence of changes. The
 | Records and temporary keys are process-local. | Explicitly label temporary keys and provide local verification. | Durable encrypted storage, role separation, retention policy and controlled key rotation. |
 | Speech costs and network failures are external dependencies. | Limit concurrent workers, keep keyless paths and phone quotas. | Enforce provider spend caps, availability alerts and per-user controls at the deployment boundary. |
 | Seven dependency deprecation warnings during the current test suite. | Silero still loads and mocked worker tests run. | Validate a compatible upstream Pipecat upgrade. |
+
+## An isolated word was unreliable in the spoken practice exercise
+
+The generated voice test reached the five-payment question but an isolated “Short” could
+repeat it. The prompt now offers distinct longer phrases. A missed reply must never be
+counted as correct. The test checks both predicted balances and every incoming audio turn.

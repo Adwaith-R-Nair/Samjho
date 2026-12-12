@@ -47,7 +47,7 @@ flowchart LR
 ```
 
 The diagram shows possible paths. The lab uses synthetic sessions and discards the records.
-The guide never enters the decision flow. Its 30 prerecorded synthetic MP3s are local assets keyed
+The guide never enters the decision flow. The payment month exercise asks about four and five due dates with the same fictional budget. Its 48 prerecorded synthetic MP3s are local assets keyed
 by language and text digest. The queue also has a separate import of synthetic examples
 at startup. The optional recording path is for consented demo recording outside guide mode.
 

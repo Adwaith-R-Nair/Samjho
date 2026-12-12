@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.config import load_settings
 from app.guide import CLIPS, TOPICS, answer, clip_name
 from app.loan import LOANS
+from app.payment_month import STAGES, exercise
 from app.wording import scripts
 
 SPEAKERS = {"hi": "kavya_hi_conversational", "en": "ishita_en_customer", "ml": "kavya_hi_conversational"}
@@ -23,6 +24,9 @@ SPEAKERS = {"hi": "kavya_hi_conversational", "en": "ishita_en_customer", "ml": "
 def prompts() -> dict:
     clips = {}
     for loan in LOANS.values():
+        for stage in STAGES:
+            for lang, text in exercise(loan, stage)[1].items():
+                clips[clip_name(lang, text)] = (lang, text)
         for topic in TOPICS:
             for lang, text in answer(topic, loan).items():
                 clips[clip_name(lang, text)] = (lang, text)

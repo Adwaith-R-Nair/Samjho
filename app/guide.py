@@ -4,6 +4,7 @@ import re
 import unicodedata
 from pathlib import Path
 
+from app import payment_month
 from app.loan import LOANS, SAMPLE_LOAN, SECOND_LOAN, Loan, public
 from app.ml_numbers import words
 from app.numwords import english_words, hindi_words
@@ -95,9 +96,9 @@ def intent(text: str) -> str:
 
 
 _FIXED = {
-    "start": _line("These are practice loans. Ask about fees, weekly payments, a missed week, or say compare. Say stop to finish.",
-                   "ये सिर्फ़ उदाहरण हैं। फ़ीस, किस्त या किस्त छूटने के बारे में पूछिए। तुलना के लिए बोलिए दोनों। रुकने के लिए बोलिए बस।",
-                   "ഇവ ഉദാഹരണങ്ങളാണ്. ഫീസ്, തവണ, അല്ലെങ്കിൽ അടവ് മുടങ്ങിയാൽ എന്താകും എന്ന് ചോദിക്കൂ. താരതമ്യത്തിന് രണ്ടും എന്ന് പറയൂ. നിർത്താൻ മതി എന്ന് പറയൂ."),
+    "start": _line("Practice only. Ask about fees, say compare, or say test me to try a month with your weekly payments. Say stop to finish.",
+                   "ये उदाहरण हैं। फ़ीस या किस्त पूछिए। तुलना के लिए बोलिए दोनों। अभ्यास के लिए बोलिए सवाल पूछो। रुकने के लिए बोलिए बस।",
+                   "ഇവ ഉദാഹരണങ്ങളാണ്. ഫീസ്, തവണ, അല്ലെങ്കിൽ താരതമ്യത്തിന് രണ്ടും എന്ന് പറയൂ. പരിശീലനത്തിന് ചോദ്യം ചോദിക്കൂ എന്ന് പറയൂ. നിർത്താൻ മതി എന്ന് പറയൂ."),
     "stop": _line("Practice finished. You haven't agreed to anything.",
                   "अभ्यास पूरा हुआ। आपने किसी लोन के लिए हाँ नहीं कहा है।",
                   "പരിശീലനം കഴിഞ്ഞു. നിങ്ങൾ ഒരു വായ്പയ്ക്കും സമ്മതം നൽകിയിട്ടില്ല."),
@@ -161,15 +162,24 @@ class Guide:
     """Voice worker protocol, deliberately independent of the consent state machine."""
     state = "guide"
 
-    def __init__(self, loan: Loan, lang: str):
+    def __init__(self, loan: Loan, lang: str, month_stage: str | None = None):
         if not any(loan is v for v in LOANS.values()) or lang not in ("en", "hi", "ml"):
             raise ValueError("Unsupported guide")
         self.loan = loan
         self.lang = lang
         self.done = False
-        self.last = "start"
+        self.last = "month" if month_stage else "start"
+        self.month_stage = month_stage
+        self.guess = "help"
+
+    def _month(self, stage: str, guess: str = "help") -> list[dict]:
+        data, line = payment_month.exercise(self.loan, stage, guess)
+        self.last, self.month_stage, self.guess = "month", stage, guess
+        return [{"type": "guide", "intent": "month", "loan": self.loan.loan_id, "month": data},
+                {"type": "say", "text": line[self.lang], "en": line["en"]}]
 
     def _events(self, topic: str) -> list[dict]:
+        self.month_stage = None
         conversation = answer(topic, self.loan)
         self.last = topic
         self.done = topic == "stop"
@@ -183,10 +193,26 @@ class Guide:
         if self.done:
             return []
         if _clean(text) in ("repeat", "again", "फिर से", "दोहराओ", "दोबारा", "വീണ്ടും", "ഒന്നുകൂടി"):
+            if self.month_stage:
+                return self._month(self.month_stage, self.guess)
             return self._events(self.last)
-        return self._events(intent(text))
+        clean = _clean(text)
+        if clean in payment_month.START:
+            return self._month("first")
+        topic = intent(text)
+        if self.month_stage in ("first", "second"):
+            guess = payment_month.prediction(clean)
+            if guess:
+                return self._month("second" if self.month_stage == "first" else "done", guess)
+            if topic == "unknown":
+                events = self._month(self.month_stage, self.guess)
+                events[0]["month"].pop("result", None)
+                return events
+        return self._events(topic)
 
     def nudge(self) -> list[dict]:
+        if not self.done and self.month_stage in ("first", "second"):
+            return self._month(self.month_stage, self.guess)
         return [] if self.done else self.start()
 
     def abandon(self, reason: str) -> list[dict]:

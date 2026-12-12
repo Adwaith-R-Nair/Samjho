@@ -272,16 +272,17 @@ class GuideIn(BaseModel):
     lang: Literal["hi", "en", "ml"]
     loan: str = Field(max_length=64)
     question: str = Field(min_length=1, max_length=300)
+    month_stage: Literal["first", "second"] | None = None
 
 
 @app.post("/api/guide")
 def guide_answer(body: GuideIn) -> dict:
     if body.loan not in LOANS or not body.question.strip():
         raise HTTPException(422, "Choose a sample and ask about its terms.")
-    session = Guide(LOANS[body.loan], body.lang)
+    session = Guide(LOANS[body.loan], body.lang, body.month_stage)
     events = session.hear(body.question)
     name = clip_name(body.lang, events[-1]["text"])
-    available = session.last in TOPICS and (CLIPS / name).is_file()
+    available = session.last in (*TOPICS, "month") and (CLIPS / name).is_file()
     return {"events": events, "audio": "/static/spoken/" + name if available else None}
 
 

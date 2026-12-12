@@ -227,7 +227,13 @@ MP3 can play at normal or 0.8 speed without a microphone or service keys. `clip_
 language and the first 20 hex characters of SHA-256 of the UTF-8 answer text. A missing or changed
 clip name leaves the written answer available. No guide path creates a decision, receipt or queue row. A typed question still reaches the server and spoken input still goes to Sarvam.
 
-The 30 guide clips cover six topics for both loans across three languages, sharing identical
+In `app/payment_month.py`, sample A has a ₹4,500 practice budget and four then five due dates.
+B has ₹3,000 and reverses the order. The guide computes the balance with integer arithmetic.
+The mic keeps its turn in the socket. Typed practice passes an optional `month_stage` of
+`first` or `second` to `POST /api/guide`. The answer includes a `month` object for the display.
+A standalone prediction reveals the calculation. An unclear reply gets no credit. A question
+on another recognised topic or a stop leaves the exercise. The 18 prepared clips cover three
+turns, both examples and all three languages. The other 30 guide clips cover six topics for both loans across three languages, sharing identical
 answers within a language. With the app running locally they play offline. The server returns
 an `audio` URL for a clip served by `GET /static/spoken/{filename}` or null. `python scripts/build_guide_audio.py` checks
 for missing clips without contacting a provider. Its explicit `--generate` option uses Sarvam
@@ -493,7 +499,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **2,658 tests** and
+Run `python -m pytest -q` in the project environment for the **2,691 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.
