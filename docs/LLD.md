@@ -22,7 +22,7 @@ Module by module, as committed. Anything not built is marked **Planned** with it
 | `web/` | `index.html`, `app.js`, `voice.js`, `mic-worklet.js`, `phone.js`, `replay.js`, `style.css`, `js/voicefield.js` (thumbprint shader; `attach({samjho, her})` takes AnalyserNodes, idle breathing without them), `js/landing.js` (intro, scroll story, view choreography), `js/livefx.js` (`window.samjhoFx`: fact rings, leaders, the number effect on a 2D canvas, the seal), `js/voicenotes.js` (`window.samjhoNotes`: live waveforms from the analysers in voice.js and replay.js, her live note while the mic is open, the phone print driven from call events), `audio/her-teachback.m4a` (one AI stand-in borrower clip, Sarvam TTS); vanilla JS, no build step | Built |
 | `eval/run_eval.py`, `eval/synthetic.jsonl` | False-pass evaluation over 53 synthetic phrases | Built |
 | `scripts/verify_record.py`, `scripts/voice_smoke.py`, `scripts/call_smoke.py` | Seal checker; live browser-voice smoke test (`--record` also checks a replay written under `scratch/replays`); phone smoke test (live or `--simulate`) | Built (not run in CI: they need keys) |
-| `tests/` | 1014 tests, all passing at the time of writing | Built |
+| `tests/` | 1043 tests, all passing at the time of writing | Built |
 | `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` | Image, one-command start, CI | Built |
 | `replays/` | Consented recorded sessions for the replay tile; `replays/README.md` states the consent rule and what is stored | Built; no consented session published in the repository yet |
 
@@ -77,6 +77,12 @@ The tenure (52 weeks) is not graded as a separate fact. Counts such as "52 hafte
   (`app/flow.py` adds `unclear`).
 
 ### `assign(text, loan, target=None) -> dict[str, Evidence]`
+
+An isolated four or five digit run can answer an amount question. Cash and total also accept a two-digit
+group followed by a full stop, a space and three digits. Cash accepts the sanctioned amount less a spoken cut.
+Two bare figures assigned only by size need context. Conflicting alternatives prompt a recheck. When checking
+another fact, a weak mention of a week or month gives no schedule credit. Filler replies consume no repairs.
+After three, the fact stays as last heard, is skipped by `_next()`, and gets a callback.
 1. `parse_numbers(text)`; drop counts: value <= 120 directly followed by a count word (hafte, week, mahine, month,
    kisht, instalment, baar, Devanagari forms). Then `_join_split_amounts(text, numbers)`: speech-to-text sometimes
    cuts one spoken amount at a pause ("ek hazaar pachaanve" came back as "1000. 95" on the first real call). When
@@ -525,7 +531,7 @@ Sarvam-made Hindi answers into a local server over a real WebSocket, prints per-
 `scripts/call_smoke.py` (live call to `MY_PHONE_NUMBER`, or `--simulate`: the real `/api/call`, TwiML,
 `/ws/twilio` and `/ws/watch` with live Sarvam speech, faking only Twilio's dialler and the handset).
 
-## 15. Test map (1014 tests)
+## 15. Test map (1043 tests)
 
 | File | Count | Covers |
 |---|---|---|
@@ -535,6 +541,7 @@ Sarvam-made Hindi answers into a local server over a real WebSocket, prints per-
 | `tests/test_voice.py` | 7 | Serializer in and out; `/ws/browser` refuses politely without a key; turn timeout follows the session state; `Brain` speaks one utterance per reply and ends when done; a latency reading older than the turn is dropped |
 | `tests/test_replay.py` | 30 | Phone numbers masked in many formats, amounts, ids and hashes not masked, masking reaches nested record entries; event times from the start and restarted with the audio; save writes events, audio and manifest; nothing saved when she never spoke; the status gate needs a manifest; listing, events and audio over the API; unknown and unsafe ids rejected; `replay_file` is path safe; `Brain` records every event it sends; a phone call carries the recording choice |
 | `tests/test_app.py` | 7 | No-keys start and main screen; status names missing keys; status never echoes a key |
+| `tests/test_offscript.py` | 29 | Questions, alternatives, pauses, spoken digits, split amounts, contextual schedule and subtraction |
 | `tests/test_eval.py` | 1 | At least 50 phrases, 0 false passes, accuracy at least 95% |
 | `tests/test_source_hygiene.py` | 2 | No control characters and no em dashes in `app/`, `web/`, `tests/`, `docs/` |
 | `tests/conftest.py` | | Clears local provider and call settings for each test |

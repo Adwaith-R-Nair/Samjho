@@ -45,7 +45,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements.txt pytest`, then `python -m pytest -q` (1014 tests) and `python -m eval.run_eval`
+`pip install -r requirements.txt pytest`, then `python -m pytest -q` (1043 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -67,6 +67,10 @@ boot, on every push (`.github/workflows/ci.yml`).
 **Live link: https://samjho-production.up.railway.app** (browser voice, typing and the sealed record; phone calls are switched off on the public link so
 nobody can ring numbers on the demo account). See [docs/ROADMAP.md](docs/ROADMAP.md) for what comes next.
 
+When she repeats both repayment options, asks about an amount, or gives competing figures, Samjho asks again.
+A passing mention of next week during an amount answer no longer earns schedule credit. Three empty fillers
+at a fact check create a callback without using her two chances to correct a real answer.
+
 ## Numbers we measured
 
 - **False passes: 0.** A false pass is a fact marked understood when it was not. `eval/run_eval.py` over 53
@@ -87,7 +91,7 @@ nobody can ring numbers on the demo account). See [docs/ROADMAP.md](docs/ROADMAP
   `docs/BUILD_LOG.md` with a test made from the exact transcript.
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
   to 13 in a day (each remaining one explained).
-- **1014 automated tests**, run on every push with a fresh-clone docker boot.
+- **1043 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 

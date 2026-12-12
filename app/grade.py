@@ -12,7 +12,7 @@ An LLM may later suggest assignments (app/extract.py), but it never decides gree
 import re
 from dataclasses import dataclass
 
-from app.hi_numbers import ParsedNumber, leading_multiplier, parse_frequency, parse_numbers
+from app.hi_numbers import ParsedNumber, leading_multiplier, parse_digit_run, parse_frequency, parse_numbers
 from app.loan import FACTS, TOLERANCE, Loan, truth
 
 CUES = {
@@ -315,8 +315,22 @@ def _bare_scale(raw: str) -> bool:
 def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Evidence]:
     """Map her words to facts. `target` is the fact Samjho just asked about, if any."""
     found: dict[str, Evidence] = {}
+    if target in TOLERANCE:
+        # Only isolated replies to an amount question qualify. Keep the exact input for the read-back.
+        digits = parse_digit_run(text)
+        if digits is not None:
+            return {target: Evidence(target, digits, text)}
+        split = re.fullmatch(r"\s*(\d{2})[.।]\s+(\d{3})[.।]?\s*", text)
+        if split and target in ("cash_in_hand", "total"):
+            return {target: Evidence(target, int(split[1] + split[2]), text)}
     text = _pairs_to_digits(text)
     numbers = _join_split_amounts(text, [n for n in parse_numbers(text) if not _is_count(text, n)])
+    if target == "cash_in_hand" and len(numbers) == 2:
+        base, cut = numbers
+        if (base.value == loan.sanctioned and 0 < cut.value < base.value
+                and not text[:base.start].strip() and text[base.end:cut.start].strip().lower() in ("se", "से")
+                and text[cut.end:].strip(" .।").lower() in ("kam", "कम")):
+            return {target: Evidence(target, base.value - cut.value, text)}
     numbers = [n for n in numbers if not _OUT_OF_AFTER.match(text[n.end :])]
     numbers = [n for n in numbers if not (n.value == loan.sanctioned and _LOAN_BEFORE.search(text[: n.start]))]
     numbers = [n for n in numbers if not _NEGATED_AFTER.match(text[n.end :])]
@@ -366,6 +380,17 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
         found[cue] = Evidence(cue, n.value, n.raw, n.confident, n.alternatives, guessed)
         ends[cue] = n.end
 
+    # Two unlabeled amounts do not establish which one is cash and which is repayment.
+    if not target and len(found) > 1 and all(ev.guessed for ev in found.values()) and not deduction_parts:
+        found.clear()
+    if target in TOLERANCE and len(numbers) == 2:
+        a, b = numbers
+        between = text[a.end:b.start]
+        unlabelled_pair = (not between.strip(" ,") and _nearest_cue(text, a) is None
+                           and _nearest_cue(text, b) is None and _grades_apart(loan, target, a.value, b.value))
+        if a.value != b.value and not _CORRECTION.search(between) and (_HEDGE.search(between) or unlabelled_pair):
+            return {target: Evidence(target, a.value, text, conflict=True)}
+
     # "56940... ya shayad 59640": two close amounts with "or maybe" between them are a guess, even with no cue word.
     for a, b in zip(numbers, numbers[1:]):
         if a.value != b.value and _HEDGE.search(text, a.end, b.start) and not _CORRECTION.search(text, a.end, b.start):
@@ -387,13 +412,14 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
     if "cash_in_hand" not in found and (m := _FULL_IN_HAND.search(text)):
         found["cash_in_hand"] = Evidence("cash_in_hand", float(loan.sanctioned), m.group(0))
 
-    freq = parse_frequency(text)
+    strong_only = bool(target and target != "frequency")
+    freq = parse_frequency(text, strong_only=strong_only)
     last = None
     for last in _CORRECTION.finditer(text):
         pass
     if last is not None:
         # "हर हफ्ते... नहीं नहीं, हर महीने": what she says after correcting herself is her answer
-        freq = parse_frequency(text[last.end() :]) or freq
+        freq = parse_frequency(text[last.end() :], strong_only=strong_only) or freq
     if freq is None:
         if _WEEKDAY.search(text):
             freq = "weekly"  # "every Monday", "1095/week"

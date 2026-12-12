@@ -15,6 +15,7 @@ import uuid
 from app import lines
 from app.answer import answer, fixed_answer, is_repeat_request, warm
 from app.grade import Verdict, assign, grade
+from app.hi_numbers import parse_numbers
 from app.loan import FACTS, SAMPLE_LOAN, Loan
 from app.numwords import english_words, hindi_words, rupees_hi
 from app.record import Ledger
@@ -372,6 +373,7 @@ class Session:
         self.rounds = {f: 0 for f in FACTS}
         self.first_answer: dict[str, str] = {}  # status of her first answer about each fact, before any repair
         self.asked: set[str] = set()
+        self.unanswered: set[str] = set()
         self.target: str | None = None
         self.questions: list[str] = []
         self.questions_asked = 0
@@ -708,9 +710,10 @@ class Session:
         # (29 Nov) "ye bima kya hota hai? bima kitna hai?" during the check was only graded, and she gave up.
         # The word for weeks inside a question ("कितने हफ्तों तक देना होगा?", take 2, 30 Nov) is not her answer about
         # the schedule; it made the question look answered, and it went unanswered.
-        if _QUESTION.search(text) and not _CANT.search(text) and all(
+        asking = text.endswith("?") or re.match(r"^(?:kya\b|क्या)", text, re.IGNORECASE)
+        if _QUESTION.search(text) and not _CANT.search(text) and (asking or all(
             v.status == "grey" for f, v in graded.items() if f != "frequency" or self.target == "frequency"
-        ):
+        )):
             fixed = fixed_answer(text, self.loan)
             if fixed:
                 self.ledger.append("answered", question=text, source="fixed")
@@ -723,6 +726,21 @@ class Session:
                 asked = lines.RECHECK if self.rounds[self.target] else lines.PROBE
                 self._ask(asked[self.target])
             return
+        if (self.target and not _CANT.search(text) and all(v.status == "grey" for v in graded.values())
+                and not parse_numbers(text)):
+            # A pause or greeting gives no evidence about her understanding. Keep the last real answer.
+            self.unclear += 1
+            if self.unclear < MAX_UNCLEAR:
+                self._ask_again()
+            else:
+                self.unanswered.add(self.target)
+                self.unclear = 0
+                label_hi, label_en = lines.FACT_LABEL[self.target]
+                self._case("CALLBACK", f"no usable answer about {label_en}")
+                self._say(lines.unclear(label_hi, label_en))
+                self._next()
+            return
+        self.unclear = 0
         if self.target and _CANT.search(text) and graded.get(self.target, Verdict(self.target, "grey")).status == "grey":
             self._soften = lines.no_pressure()
         for fact, v in graded.items():
@@ -738,7 +756,7 @@ class Session:
     def _next(self) -> None:
         for fact in FACTS:
             v = self.verdicts[fact]
-            if v.status in ("green", "unclear"):
+            if v.status in ("green", "unclear") or fact in self.unanswered:
                 continue
             if v.status == "grey" and fact not in self.asked:
                 self.asked.add(fact)

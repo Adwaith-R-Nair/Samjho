@@ -585,3 +585,10 @@ The first call desk reads four optional environment values. Invalid inputs fall 
 the two-call ceiling and the eight-minute call cap remain unchanged. With a fake dialler, a fourth call from one
 network reached the dialler. A fake clock test allowed 20 calls and refused the 21st at a configured limit of 20.
 No real calls were placed for these checks. 1,014 tests passed and the grader eval matched 71 of 71 checks.
+
+### Recheck ambiguous replies and preserve repair rounds
+A question containing a figure, alternative schedules, and competing amounts no longer earn credit in the
+tested examples. Filler replies keep the last real evidence. Three in a row flag a callback. Added digit runs,
+split amounts and a narrowly scoped subtraction form. Checked all 60 synthetic scenarios again. All met their
+specified expectations, including the existing rounding tolerances. These cases guided the changes and do not
+estimate field accuracy. 1,043 automated tests passed and the separate eval matched all 71 checks.

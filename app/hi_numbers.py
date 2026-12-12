@@ -556,7 +556,25 @@ def _negated(toks: list[_Tok], first: int, last: int) -> bool:
     return False
 
 
-def parse_frequency(text: str) -> str | None:
+def parse_digit_run(text: str) -> int | None:
+    """A whole answer made of four or five individual digits, spoken or written."""
+    words = normalize(text).strip(" .").split()
+    if len(words) not in (4, 5):
+        return None
+    result = 0
+    for word in words:
+        if len(word) == 1 and word.isdecimal():
+            digit = int(word)
+        else:
+            kind, value, _ = _LEX.get(_key(word), ("", 0, ""))
+            if kind != "num" or not (0 <= value <= 9 and value == int(value)):
+                return None
+            digit = int(value)
+        result = result * 10 + digit
+    return result
+
+
+def parse_frequency(text: str, *, strong_only: bool = False) -> str | None:
     """"weekly", "monthly", "fortnightly", "daily" or None.
 
     Rule when several cues appear:
@@ -605,8 +623,13 @@ def parse_frequency(text: str) -> str | None:
             continue  # a bare "din" is too vague to be a schedule
         cues.append((toks[first].start, t.end, freq, strong, first, j))
     live = [c for c in cues if not _negated(toks, c[4], c[5])]
+    if strong_only:
+        live = [c for c in live if c[3]]
     if not live:
         return None
+    for a, b in zip(live, live[1:]):
+        if a[2] != b[2] and re.search(r"\b(?:or|ya)\b|या", text[a[1]:b[0]], re.IGNORECASE):
+            return None  # offering two schedules leaves the choice open
     pool = [c for c in live if c[3]] or live
     amounts = [pn for pn, idxs in found if not _is_unit_noun(toks, _next(toks, idxs[-1]))]
 

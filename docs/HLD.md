@@ -298,6 +298,7 @@ to a lender's grievance officer (and not the field officer) needs lender integra
 | No consented replay saved yet | Replay tile disabled with "No public replay: our testers' calls stay private"; refused calls say "Typing still works." instead of offering replay |
 | Latency clock started before the turn | The reading is dropped instead of shown (`voice.plausible_latency`) |
 | Number word unclear | The parser skips unreadable words and flags confusion pairs. `judge()` returns amber "unclear word, confirm" only if the other reading would change the status, and she is asked again. "pachaas hazaar" for cash in hand is red: 50,000 and 55,000 are both wrong |
+| No usable fact in three filler replies | Leave prior evidence intact and flag a callback. Questions receive answers separately. |
 | Fact still wrong after 2 repairs | UNCLEAR, CALLBACK case, flow continues; the loan is never blocked |
 | Unrecognised yes or no | "Sorry, I did not catch that", same state; after 3 unusable answers in a row a kind exit: a callback at the start, the private question booked for later, `not_given` at the final consent. Never a guess and never a loop |
 | Sarvam down during a session | No specific handling yet. Planned: tell her and offer typing mode |
