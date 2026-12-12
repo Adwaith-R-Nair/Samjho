@@ -1,6 +1,7 @@
 """Samjho web server: serves the one-screen UI and the API it talks to."""
 
 import asyncio
+import json
 import time
 from contextlib import aclosing, asynccontextmanager
 from pathlib import Path
@@ -11,9 +12,10 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from app import phone, recording
+from app import examples, phone, recording
 from app.config import load_settings
 from app.flow import Session
+from app.record import verify_record
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 SESSION_TTL = 30 * 60
@@ -71,7 +73,11 @@ def healthz() -> dict:
 
 @app.get("/api/status")
 def status() -> dict:
-    result = load_settings().status()
+    settings = load_settings()
+    result = settings.status()
+    demo = phone.demo_number() if settings.judge_token and settings.phone_ready else ""
+    result["demo_phone"] = {"ready": bool(demo), "to": phone.mask(demo) if demo else ""}
+    result["access_required"] = bool(settings.judge_token)
     has_replay = recording.has_replays()  # replays/*/manifest.json (SAMJHO_REPLAY_DIR overrides the folder)
     result["replay"] = {"ready": has_replay, "reason": "" if has_replay else "No public replay: our testers' calls stay private"}
     return result
@@ -103,7 +109,52 @@ def text_say(body: SayIn) -> dict:
         raise HTTPException(404, "session expired, start again")
     session = found[1]
     _sessions[body.session_id] = (time.time(), session)
-    return {"events": session.hear(body.text[:500]), "done": session.done}
+    with session.turn_lock:
+        return {"events": session.hear(body.text[:500]), "done": session.done}
+
+
+class TextEndIn(BaseModel):
+    session_id: str
+
+
+@app.post("/api/text/end")
+def text_end(body: TextEndIn) -> dict:
+    found = _sessions.get(body.session_id)
+    if not found:
+        raise HTTPException(404, "Session expired. Start again.")
+    session = found[1]
+    with session.turn_lock:
+        return {"events": session.abandon("ended from the page"), "done": session.done}
+
+
+@app.post("/api/verify")
+async def verify_upload(request: Request) -> dict:
+    """Read a bounded, disposable copy. Malformed records fail verification."""
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > 500_000:
+            raise HTTPException(413, "Record exceeds 500,000 bytes.")
+        body.extend(chunk)
+    try:
+        record = json.loads(body)
+        valid = (isinstance(record, dict) and isinstance(record.get("entries"), list)
+                 and all(isinstance(e, dict) for e in record["entries"]) and verify_record(record))
+    except (TypeError, ValueError, RecursionError, OverflowError):
+        valid = False
+    return {"valid": valid}
+
+
+@app.get("/api/example/{name}")
+def example(name: str, lang: str = "hi") -> dict:
+    scenario = examples.scenarios().get(name)
+    if not scenario:
+        raise HTTPException(404, "Unknown example.")
+    return {"label": "SYNTHETIC", "turns": examples.run(scenario, lang)}
+
+
+@app.get("/stage")
+def stage() -> FileResponse:
+    return FileResponse(WEB_DIR / "stage.html")
 
 
 @app.websocket("/ws/browser")

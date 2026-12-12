@@ -2,7 +2,7 @@
 
 Status words: **Done** (committed and tested), **Partly done**, **Planned** (not built). The build history with
 what broke and how it was fixed is in [BUILD_LOG.md](BUILD_LOG.md). Requirement IDs (FR-n) refer to
-[PRD.md](PRD.md). Test suite at the time of writing: 1043 tests, all passing.
+[PRD.md](PRD.md). Test suite at the time of writing: 1056 tests, all passing.
 
 ## Round 2: 27 to 30 Nov 2026
 
@@ -79,3 +79,5 @@ cue words, spoken lines, fixed answers and tests before it ships; the zero-false
 | Telephony | An Indian telephony provider after KYC, so calls do not arrive labelled "International Call" |
 | Storage | Records and audio retained per the lender's policy, with consent; seal verification as a service |
 | Pricing | Per completed check, to be validated in the pilot |
+
+The finale projector is available at `/stage` with live channels and nine offline synthetic examples.

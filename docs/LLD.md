@@ -22,7 +22,7 @@ Module by module, as committed. Anything not built is marked **Planned** with it
 | `web/` | `index.html`, `app.js`, `voice.js`, `mic-worklet.js`, `phone.js`, `replay.js`, `style.css`, `js/voicefield.js` (thumbprint shader; `attach({samjho, her})` takes AnalyserNodes, idle breathing without them), `js/landing.js` (intro, scroll story, view choreography), `js/livefx.js` (`window.samjhoFx`: fact rings, leaders, the number effect on a 2D canvas, the seal), `js/voicenotes.js` (`window.samjhoNotes`: live waveforms from the analysers in voice.js and replay.js, her live note while the mic is open, the phone print driven from call events), `audio/her-teachback.m4a` (one AI stand-in borrower clip, Sarvam TTS); vanilla JS, no build step | Built |
 | `eval/run_eval.py`, `eval/synthetic.jsonl` | False-pass evaluation over 53 synthetic phrases | Built |
 | `scripts/verify_record.py`, `scripts/voice_smoke.py`, `scripts/call_smoke.py` | Seal checker; live browser-voice smoke test (`--record` also checks a replay written under `scratch/replays`); phone smoke test (live or `--simulate`) | Built (not run in CI: they need keys) |
-| `tests/` | 1043 tests, all passing at the time of writing | Built |
+| `tests/` | 1056 tests, all passing at the time of writing | Built |
 | `Dockerfile`, `docker-compose.yml`, `.github/workflows/ci.yml` | Image, one-command start, CI | Built |
 | `replays/` | Consented recorded sessions for the replay tile; `replays/README.md` states the consent rule and what is stored | Built; no consented session published in the repository yet |
 
@@ -531,7 +531,7 @@ Sarvam-made Hindi answers into a local server over a real WebSocket, prints per-
 `scripts/call_smoke.py` (live call to `MY_PHONE_NUMBER`, or `--simulate`: the real `/api/call`, TwiML,
 `/ws/twilio` and `/ws/watch` with live Sarvam speech, faking only Twilio's dialler and the handset).
 
-## 15. Test map (1043 tests)
+## 15. Test map (1056 tests)
 
 | File | Count | Covers |
 |---|---|---|
@@ -542,6 +542,7 @@ Sarvam-made Hindi answers into a local server over a real WebSocket, prints per-
 | `tests/test_replay.py` | 30 | Phone numbers masked in many formats, amounts, ids and hashes not masked, masking reaches nested record entries; event times from the start and restarted with the audio; save writes events, audio and manifest; nothing saved when she never spoke; the status gate needs a manifest; listing, events and audio over the API; unknown and unsafe ids rejected; `replay_file` is path safe; `Brain` records every event it sends; a phone call carries the recording choice |
 | `tests/test_app.py` | 7 | No-keys start and main screen; status names missing keys; status never echoes a key |
 | `tests/test_offscript.py` | 29 | Questions, alternatives, pauses, spoken digits, split amounts, contextual schedule and subtraction |
+| `tests/test_stage.py` | 13 | Offline assets, examples, verification, hang-up, protected demo number |
 | `tests/test_eval.py` | 1 | At least 50 phrases, 0 false passes, accuracy at least 95% |
 | `tests/test_source_hygiene.py` | 2 | No control characters and no em dashes in `app/`, `web/`, `tests/`, `docs/` |
 | `tests/conftest.py` | | Clears local provider and call settings for each test |
@@ -549,3 +550,15 @@ Sarvam-made Hindi answers into a local server over a real WebSocket, prints per-
 | Planned | | Field phrases in the eval (step 7). Real calls are run by hand with `scripts/call_smoke.py`, not in CI |
 
 Run: `python -m pytest -q`.
+
+## Projector API
+
+- `GET /stage` serves the local conversation view. `GET /api/example/{name}` runs a fixed, labelled synthetic
+  conversation without warming Gemini. The response contains event batches for each turn.
+- `POST /api/text/end` and typed replies share a per-session lock. Ending an unfinished session produces an
+  incomplete record with a callback. A second end returns no events.
+- `POST /api/verify` checks a JSON record and returns a boolean `valid` field. Requests over 500,000 bytes get 413.
+- The `demo` phone alias requires consent, a configured judge token, the correct access code and a valid supervisor
+  number. Status supplies the masked destination only when configured. All ordinary limits still apply.
+- A fact event supplies `expected` after an answer and `tolerance` for amounts. The screen keeps the original
+  record unchanged during edits. The microphone and phone modes on this page never request recording.

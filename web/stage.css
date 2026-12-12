@@ -1,0 +1,136 @@
+/* Ink, voice and verdict colours follow the main Samjho interface. */
+:root {
+  color-scheme: dark;
+  --page:#0e0c18; --panel:#19162a; --soft:#211e35; --rule:#39344f; --ink:#f6f3fc; --quiet:#bcb6d0;
+  --cyan:#67e6e5; --rose:#ffa4c7; --violet:#c0afff; --pass:#72e3ad; --warn:#ffd182; --bad:#ff958b;
+  font: 17px/1.48 "Segoe UI",system-ui,"Nirmala UI",sans-serif;
+}
+.light {
+  color-scheme: light;
+  --page:#f8f6fb; --panel:#fff; --soft:#f2eff8; --rule:#d0cada; --ink:#19152f; --quiet:#57506b;
+  --cyan:#006969; --rose:#9d265b; --violet:#5d42ae; --pass:#086541; --warn:#854800; --bad:#a22424;
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--page); color:var(--ink); font-variant-numeric:tabular-nums }
+[hidden] { display:none!important }
+a { color:var(--quiet); text-underline-offset:5px }
+a:hover { color:var(--cyan) }
+button,input,select,.button {
+  font:inherit; color:var(--ink); background:var(--panel); border:1px solid var(--rule);
+  padding:.6rem 1rem; min-height:46px; border-radius:9px; max-width:100%; min-width:0;
+}
+button,.button { cursor:pointer; font-weight:600; text-decoration:none; font-size:.92rem }
+button:hover:enabled,.button:hover { border-color:var(--cyan); color:var(--cyan) }
+button:disabled { cursor:not-allowed; color:var(--quiet); border-style:dashed; background:var(--page) }
+button.primary,.primary.button { color:var(--page); background:var(--cyan); border-color:var(--cyan) }
+button.primary:hover:enabled,.primary.button:hover { color:var(--page); background:var(--ink); border-color:var(--ink) }
+button.primary:disabled { color:var(--quiet); background:var(--soft); border-color:var(--rule) }
+button.accent { color:var(--violet); background:var(--soft) }
+button.subtle { border-color:transparent; background:transparent; color:var(--quiet); text-decoration:underline; text-underline-offset:4px }
+button.danger,.red,.alert { color:var(--bad) }
+:focus-visible { outline:3px solid var(--violet); outline-offset:3px }
+p,h1,h2,ol { margin:0 }
+.navbar,main { width:min(92%,1370px); margin:auto }
+.navbar,.toolbar,.source,.actions,nav,footer,#answer { display:flex; align-items:center; flex-wrap:wrap; gap:12px }
+.navbar { min-height:83px; border-bottom:1px solid var(--rule); gap:32px }
+.brand { display:flex; align-items:center; gap:11px; text-decoration:none; font:600 1.55rem Georgia,serif; color:var(--ink) }
+.brand span { font:600 1.28rem "Nirmala UI",sans-serif; color:var(--cyan) }
+nav { gap:24px; font-size:.9rem }
+nav a { text-decoration:none; padding:12px 0 }
+nav [aria-current] { color:var(--ink); box-shadow:inset 0 -2px var(--cyan) }
+#theme { margin-left:auto; font-size:.84rem; padding:5px }
+.toolbar,footer { justify-content:space-between; gap:8px; padding:20px 0; font-size:.88rem; color:var(--quiet) }
+.toolbar select { font-size:1rem; margin-left:.6rem; padding:4px 12px }
+.source strong,.eyebrow,.try label,.tag { color:var(--cyan); text-transform:uppercase; font-size:.78rem; font-weight:700; letter-spacing:.11em }
+.dot { width:9px; height:9px; background:var(--cyan); border-radius:100%; box-shadow:0 0 0 5px color-mix(in srgb,var(--cyan) 13%,transparent) }
+.split { display:grid; grid-template-columns:minmax(0,1.52fr) minmax(355px,1fr); gap:24px }
+.story,.facts,.board { border:1px solid var(--rule); border-radius:18px; background:var(--panel); min-width:0 }
+.story { padding:clamp(22px,3vw,48px); display:grid; position:relative; overflow:hidden }
+#start { align-self:center }
+#soundprint { width:calc(100% + 2px); height:clamp(80px,14vh,158px); margin:-20px 0 22px; display:block }
+h1 { font:normal clamp(2.7rem,4.6vw,4.4rem)/1.02 Georgia,serif; letter-spacing:-.042em; margin:14px 0 }
+em { color:var(--rose) }
+h2 { font-size:1.28rem; letter-spacing:-.025em; font-weight:600 }
+.intro,#reason { max-width:49ch; font-size:1.08rem; color:var(--quiet); margin:15px 0 27px }
+.small,#latency,#status,footer,.try label { font-size:.86rem; color:var(--quiet) }
+#availability { margin-top:10px }
+.try,.proof { border-top:1px solid var(--rule); padding-top:22px; margin-top:26px }
+.try select { flex:1; padding-left:12px; font-size:.91rem }
+.try label { display:block; margin-bottom:12px; font-size:.72rem }
+.facts { padding:clamp(20px,2vw,32px); display:flex; flex-direction:column }
+.facts .source { justify-content:space-between; margin-bottom:6px }
+#score { color:var(--pass); font-size:1.28rem }
+ol { padding:0; list-style:none; margin:18px 0; flex:1; display:grid; grid-template-rows:repeat(5,1fr) }
+li { display:flex; border-top:1px solid var(--rule); padding:3px 0 }
+li button { flex:1; display:grid; grid-template-columns:30px 1fr auto; align-items:center; gap:12px; padding:12px 5px; border:0; text-align:left; font-size:1rem }
+li button[aria-pressed="true"] { background:var(--soft) }
+li span { display:block }
+.idx { color:var(--quiet); font: .82rem ui-monospace,monospace }
+.reading { margin-top:3px; font-size:.92rem; font-weight:400; color:var(--quiet); overflow-wrap:anywhere }
+.badge { font-size:.78rem; font-weight:600; border-radius:6px; background:var(--soft); padding:5px 8px; color:var(--quiet) }
+.green,.valid { color:var(--pass) }
+.amber,.unclear,.flags,.later { color:var(--warn) }
+.badge.red { color:var(--bad) }
+#why { border-left:3px solid var(--violet); padding:12px 15px; background:var(--soft); color:var(--quiet); font-size:.94rem; overflow-wrap:anywhere }
+#why strong { display:block; color:var(--violet); margin-bottom:4px }
+#running { min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:20px }
+#dialogue { max-height:55vh; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--rule) transparent; padding-right:6px }
+#dialogue article { padding:0 0 16px; margin-bottom:18px; border-bottom:1px solid var(--rule) }
+#dialogue p { font-size:clamp(1.4rem,2.12vw,2.2rem); line-height:1.4; overflow-wrap:anywhere; margin-top:7px }
+#dialogue .her { color:var(--rose) }
+#dialogue .gloss { color:var(--quiet); font-size:1rem }
+#dialogue.compact p:not(.gloss) { font-size:clamp(1.14rem,1.7vw,1.6rem) }
+#dialogue.compact article { padding-bottom:10px; margin-bottom:10px }
+#answer input { flex:1; background:var(--page) }
+#status { margin:8px 0 }
+progress { accent-color:var(--cyan); width:100%; height:8px; margin-bottom:10px }
+#outcome { min-width:0; align-self:center }
+#decision { color:var(--rose); word-break:break-word }
+code { font-size:.83rem; color:var(--quiet); overflow-wrap:anywhere; display:block; margin:15px 0 22px }
+#proofNote { margin-top:18px }
+#verification { font-weight:bold }
+.alert { padding:14px; margin:0 0 14px; border:1px solid currentColor; border-radius:10px }
+dialog { width:min(95vw,460px); background:var(--panel); border:1px solid var(--rule); padding:28px; border-radius:18px; color:var(--ink) }
+dialog::backdrop { background:rgb(4 3 15 / .78) }
+dialog p,dialog label { margin:18px 0; display:block }
+dialog input:not([type="checkbox"]) { background:var(--page); display:block; width:100%; margin-top:6px }
+input[type="checkbox"] { vertical-align:middle; min-height:0; height:22px; width:22px; accent-color:var(--cyan) }
+@media(max-width:950px) {
+  .split { grid-template-columns:minmax(0,1.3fr) minmax(300px,1fr); gap:15px }
+  .navbar { gap:16px }
+  .try select { flex:auto }
+}
+@media(max-width:780px) {
+  :root { font-size:16px }
+  .split { grid-template-columns:100% }
+  .navbar { gap:3px 18px; padding-top:10px }
+  nav { order:3; width:100%; gap:20px }
+  .toolbar { padding:13px 0 }
+  #soundprint { margin:0 0 10px; height:74px }
+  .actions { gap:8px }
+  #start button { flex:auto }
+  .story,.facts { padding:20px }
+  #dialogue { max-height:47vh }
+  #answer { gap:6px }
+  h1 { font-size:clamp(2.35rem,9vw,3.4rem) }
+  li button { padding:9px 4px; gap:4px }
+  .intro { margin-bottom:18px }
+  .try { margin-top:18px; padding-top:15px }
+}
+@media(min-width:781px) and (max-height:820px) {
+  .navbar { min-height:64px }
+  .toolbar { padding:10px 0 }
+  .story,.facts { padding:20px 26px }
+  #soundprint { height:78px; margin:0 0 8px }
+  h1 { font-size:3.05rem; margin:10px 0 }
+  .intro { margin:8px 0 18px }
+  .try { margin-top:12px; padding-top:12px }
+  ol { margin:10px 0 }
+  li button { padding:6px 4px }
+  #dialogue { max-height:48vh }
+}
+@media(prefers-reduced-motion:no-preference) {
+  button { transition:background-color .18s,border-color .18s,color .18s }
+  @keyframes arrive { from { opacity:.35; transform:translateY(4px) } }
+  #dialogue article,.proof { animation:arrive .2s ease-out }
+}

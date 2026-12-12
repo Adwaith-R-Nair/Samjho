@@ -1,0 +1,115 @@
+{
+  "_note": "Synthetic borrower utterances written for the finale seed. No real person, no tester words. Each step has the Devanagari form (what Sarvam STT usually writes) and a Roman form (typing mode).",
+  "scenarios": [
+    {
+      "id": "clean_pass", "masked": "+91XXXXXX4101", "channel": "phone",
+      "expect": {"consent": "given", "first": 5, "after": 5, "cases": []},
+      "steps": [
+        {"deva": "हाँ जी, शुरू कीजिए", "roman": "haan ji, shuru kijiye"},
+        {"deva": "आगे", "roman": "aage"},
+        {"deva": "हाथ में अड़तालीस हज़ार चार सौ दस आएँगे, पंद्रह सौ नब्बे कटेगा, हर हफ्ते एक हज़ार पचानवे भरना है, कुल छप्पन हज़ार नौ सौ चालीस लौटाना है", "roman": "haath mein adtaalis hazaar chaar sau das aayenge, pandrah sau nabbe katega, har hafte ek hazaar pachaanve bharna hai, kul chhappan hazaar nau sau chaalis lautana hai"},
+        {"deva": "हाँ, अकेली हूँ", "roman": "haan, akeli hoon"},
+        {"deva": "नहीं, किसी ने कुछ नहीं माँगा", "roman": "nahi, kisi ne kuch nahi maanga"},
+        {"deva": "हाँ, मैं समझ गई और सहमत हूँ", "roman": "haan, main samajh gayi aur sahmat hoon"}
+      ]
+    },
+    {
+      "id": "repair_then_pass", "masked": "+91XXXXXX4102", "channel": "phone",
+      "expect": {"consent": "given", "first": 4, "after": 5, "cases": []},
+      "steps": [
+        {"deva": "हाँ", "roman": "haan"},
+        {"deva": "आगे", "roman": "aage"},
+        {"deva": "हाथ में पचास हज़ार आएँगे, पंद्रह सौ नब्बे कटेगा, हर हफ्ते एक हज़ार पचानवे भरना है, कुल छप्पन हज़ार नौ सौ चालीस लौटाना है", "roman": "haath mein pachaas hazaar aayenge, pandrah sau nabbe katega, har hafte ek hazaar pachaanve bharna hai, kul chhappan hazaar nau sau chaalis lautana hai"},
+        {"deva": "अच्छा, हाथ में अड़तालीस हज़ार चार सौ दस आएँगे", "roman": "achha, haath mein adtaalis hazaar chaar sau das aayenge"},
+        {"deva": "हाँ, अकेली हूँ", "roman": "haan, akeli hoon"},
+        {"deva": "नहीं, किसी ने नहीं माँगा", "roman": "nahi, kisi ne nahi maanga"},
+        {"deva": "हाँ, सहमत हूँ", "roman": "haan, sahmat hoon"}
+      ]
+    },
+    {
+      "id": "informed_no", "masked": "+91XXXXXX4103", "channel": "phone",
+      "expect": {"consent": "declined", "first": 3, "after": 5, "cases": []},
+      "steps": [
+        {"deva": "हाँ", "roman": "haan"},
+        {"deva": "आगे", "roman": "aage"},
+        {"deva": "हाथ में पचास हज़ार आएँगे, पंद्रह सौ नब्बे कटेगा, हर महीने एक हज़ार पचानवे भरना है, कुल छप्पन हज़ार नौ सौ चालीस लौटाना है", "roman": "haath mein pachaas hazaar aayenge, pandrah sau nabbe katega, har mahine ek hazaar pachaanve bharna hai, kul chhappan hazaar nau sau chaalis lautana hai"},
+        {"deva": "अड़तालीस हज़ार चार सौ दस", "roman": "adtaalis hazaar chaar sau das"},
+        {"deva": "हर हफ्ते", "roman": "har hafte"},
+        {"deva": "हाँ, अकेली हूँ", "roman": "haan, akeli hoon"},
+        {"deva": "नहीं, किसी ने नहीं माँगा", "roman": "nahi, kisi ne nahi maanga"},
+        {"deva": "नहीं, मुझे यह लोन नहीं लेना", "roman": "nahi, mujhe yeh loan nahi lena"}
+      ]
+    },
+    {
+      "id": "later_ask_husband", "masked": "+91XXXXXX4104", "channel": "phone",
+      "expect": {"consent": "deferred", "first": 5, "after": 5, "cases": ["CALLBACK"]},
+      "steps": [
+        {"deva": "हाँ", "roman": "haan"},
+        {"deva": "आगे", "roman": "aage"},
+        {"deva": "हाथ में अड़तालीस हज़ार चार सौ दस आएँगे, पंद्रह सौ नब्बे कटेगा, हर हफ्ते एक हज़ार पचानवे भरना है, कुल छप्पन हज़ार नौ सौ चालीस लौटाना है", "roman": "haath mein adtaalis hazaar chaar sau das aayenge, pandrah sau nabbe katega, har hafte ek hazaar pachaanve bharna hai, kul chhappan hazaar nau sau chaalis lautana hai"},
+        {"deva": "हाँ, अकेली हूँ", "roman": "haan, akeli hoon"},
+        {"deva": "नहीं, किसी ने नहीं माँगा", "roman": "nahi, kisi ne nahi maanga"},
+        {"deva": "हाँ ठीक है, लेकिन पति से पूछना है", "roman": "haan theek hai, lekin pati se poochna hai"}
+      ]
+    },
+    {
+      "id": "not_alone_callback", "masked": "+91XXXXXX4105", "channel": "phone",
+      "expect": {"consent": "given", "first": 5, "after": 5, "cases": ["CALLBACK"]},
+      "steps": [
+        {"deva": "हाँ", "roman": "haan"},
+        {"deva": "आगे", "roman": "aage"},
+        {"deva": "हाथ में अड़तालीस हज़ार चार सौ दस आएँगे, पंद्रह सौ नब्बे कटेगा, हर हफ्ते एक हज़ार पचानवे भरना है, कुल छप्पन हज़ार नौ सौ चालीस लौटाना है", "roman": "haath mein adtaalis hazaar chaar sau das aayenge, pandrah sau nabbe katega, har hafte ek hazaar pachaanve bharna hai, kul chhappan hazaar nau sau chaalis lautana hai"},
+        {"deva": "नहीं, पति पास में बैठे हैं", "roman": "nahi, pati paas mein baithe hain"},
+        {"deva": "हाँ, मैं समझ गई और सहमत हूँ", "roman": "haan, main samajh gayi aur sahmat hoon"}
+      ]
+    },
+    {
+      "id": "hold_review", "masked": "+91XXXXXX4106", "channel": "phone",
+      "expect": {"consent": "given", "first": 5, "after": 5, "cases": ["HOLD_REVIEW"]},
+      "steps": [
+        {"deva": "हाँ", "roman": "haan"},
+        {"deva": "आगे", "roman": "aage"},
+        {"deva": "हाथ में अड़तालीस हज़ार चार सौ दस आएँगे, पंद्रह सौ नब्बे कटेगा, हर हफ्ते एक हज़ार पचानवे भरना है, कुल छप्पन हज़ार नौ सौ चालीस लौटाना है", "roman": "haath mein adtaalis hazaar chaar sau das aayenge, pandrah sau nabbe katega, har hafte ek hazaar pachaanve bharna hai, kul chhappan hazaar nau sau chaalis lautana hai"},
+        {"deva": "हाँ, अकेली हूँ", "roman": "haan, akeli hoon"},
+        {"deva": "हाँ, एजेंट ने पाँच सौ रुपये माँगे थे, चाय पानी के लिए", "roman": "haan, agent ne paanch sau rupaye maange the, chai pani ke liye"},
+        {"deva": "हाँ, सहमत हूँ", "roman": "haan, sahmat hoon"}
+      ]
+    },
+    {
+      "id": "affordability_review", "masked": "+91XXXXXX4107", "channel": "phone",
+      "expect": {"consent": "deferred", "first": 5, "after": 5, "cases": ["AFFORDABILITY_REVIEW"]},
+      "steps": [
+        {"deva": "हाँ", "roman": "haan"},
+        {"deva": "आगे", "roman": "aage"},
+        {"deva": "हाथ में अड़तालीस हज़ार चार सौ दस आएँगे, पंद्रह सौ नब्बे कटेगा, हर हफ्ते एक हज़ार पचानवे भरना है, कुल छप्पन हज़ार नौ सौ चालीस लौटाना है", "roman": "haath mein adtaalis hazaar chaar sau das aayenge, pandrah sau nabbe katega, har hafte ek hazaar pachaanve bharna hai, kul chhappan hazaar nau sau chaalis lautana hai"},
+        {"deva": "हाँ, अकेली हूँ", "roman": "haan, akeli hoon"},
+        {"deva": "नहीं, किसी ने नहीं माँगा", "roman": "nahi, kisi ne nahi maanga"},
+        {"deva": "सहमत हूँ, लेकिन इतना हर हफ्ते नहीं भर पाऊँगी", "roman": "sahmat hoon, lekin itna har hafte nahi bhar paungi"}
+      ]
+    },
+    {
+      "id": "coached_yes_not_sealed", "masked": "+91XXXXXX4108", "channel": "phone",
+      "expect": {"consent": "not_given", "first": 5, "after": 5, "cases": ["CALLBACK"]},
+      "steps": [
+        {"deva": "हाँ", "roman": "haan"},
+        {"deva": "आगे", "roman": "aage"},
+        {"deva": "हाथ में अड़तालीस हज़ार चार सौ दस आएँगे, पंद्रह सौ नब्बे कटेगा, हर हफ्ते एक हज़ार पचानवे भरना है, कुल छप्पन हज़ार नौ सौ चालीस लौटाना है", "roman": "haath mein adtaalis hazaar chaar sau das aayenge, pandrah sau nabbe katega, har hafte ek hazaar pachaanve bharna hai, kul chhappan hazaar nau sau chaalis lautana hai"},
+        {"deva": "हाँ, अकेली हूँ", "roman": "haan, akeli hoon"},
+        {"deva": "नहीं, किसी ने नहीं माँगा", "roman": "nahi, kisi ne nahi maanga"},
+        {"deva": "हाँ बोल दो मैडम", "roman": "haan bol do madam"},
+        {"deva": "अरे हाँ बोल दो ना मैडम", "roman": "are haan bol do na madam"}
+      ]
+    },
+    {
+      "id": "dropped_call", "masked": "+91XXXXXX4109", "channel": "phone",
+      "expect": {"consent": "incomplete", "first": 4, "after": 5, "cases": ["CALLBACK"]},
+      "steps": [
+        {"deva": "हाँ", "roman": "haan"},
+        {"deva": "आगे", "roman": "aage"},
+        {"deva": "हाथ में पचास हज़ार आएँगे, पंद्रह सौ नब्बे कटेगा, हर हफ्ते एक हज़ार पचानवे भरना है, कुल छप्पन हज़ार नौ सौ चालीस लौटाना है", "roman": "haath mein pachaas hazaar aayenge, pandrah sau nabbe katega, har hafte ek hazaar pachaanve bharna hai, kul chhappan hazaar nau sau chaalis lautana hai"},
+        {"deva": "अड़तालीस हज़ार चार सौ दस", "roman": "adtaalis hazaar chaar sau das"},
+        {"abandon": "the line dropped"}
+      ]
+    }
+  ]
+}

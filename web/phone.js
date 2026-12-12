@@ -38,7 +38,10 @@
   // The access code arrives once in the shared link (?k=...) and is kept for this tab.
   const params = new URLSearchParams(location.search);
   try {
-    if (params.get("k")) sessionStorage.setItem("samjho_k", params.get("k"));
+    if (params.get("k")) {
+      sessionStorage.setItem("samjho_k", params.get("k"));
+      history.replaceState(null, "", location.pathname + location.hash);
+    }
   } catch (e) {
     /* storage blocked: the code is read from the URL each time */
   }

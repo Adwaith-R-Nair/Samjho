@@ -592,3 +592,11 @@ tested examples. Filler replies keep the last real evidence. Three in a row flag
 split amounts and a narrowly scoped subtraction form. Checked all 60 synthetic scenarios again. All met their
 specified expectations, including the existing rounding tolerances. These cases guided the changes and do not
 estimate field accuracy. 1,043 automated tests passed and the separate eval matched all 71 checks.
+
+## Finale build, 13 Dec 2026
+
+### Projector view and verification challenge
+Added a no-CDN stage with live subtitles, per-fact checks and rules, access-controlled demo phone, and a typed
+hang-up that seals an incomplete session. Nine labelled examples exercise the real rules without a call.
+A browser exercise took a synthetic typed reply from four correct facts to five and recorded a refusal.
+The original verified, a changed copy failed and the original verified again. 1,056 tests passed, eval 71 of 71.

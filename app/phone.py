@@ -49,6 +49,11 @@ def valid_number(number: str) -> bool:
     return bool(PHONE_RE.fullmatch(number or ""))
 
 
+def demo_number() -> str:
+    number = os.getenv("SUPERVISOR_PHONE_NUMBER", "").strip()
+    return number if valid_number(number) else ""
+
+
 def mask(number: str) -> str:
     number = number or ""
     return number[:3] + "X" * max(0, len(number) - 7) + number[-4:] if len(number) > 7 else "X" * len(number)
@@ -204,6 +209,12 @@ class CallDesk:
             raise CallRefused(403, "This link needs its access code to place calls. " + still_works())
         if consent is not True:
             raise CallRefused(400, "Please tick the box to agree to receive the demo call.")
+        if number == "demo":
+            if not s.judge_token:
+                raise CallRefused(403, "The demo phone needs an access code.")
+            number = demo_number()
+            if not number:
+                raise CallRefused(503, "The demo phone is not configured.")
         if not valid_number(number):
             raise CallRefused(400, "Enter an Indian mobile number as +91 followed by 10 digits.")
         rid, reason = self.limiter.reserve(number, ip)

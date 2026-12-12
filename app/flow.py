@@ -10,13 +10,14 @@ her speech into text for hear() and speaks the "say" events back.
 
 import logging
 import re
+import threading
 import uuid
 
 from app import lines
 from app.answer import answer, fixed_answer, is_repeat_request, warm
 from app.grade import Verdict, assign, grade
 from app.hi_numbers import parse_numbers
-from app.loan import FACTS, SAMPLE_LOAN, Loan
+from app.loan import FACTS, SAMPLE_LOAN, TOLERANCE, Loan, truth
 from app.numwords import english_words, hindi_words, rupees_hi
 from app.record import Ledger
 
@@ -363,8 +364,10 @@ def consent_answer(text: str) -> bool | None:
 
 
 class Session:
-    def __init__(self, loan: Loan = SAMPLE_LOAN, lang: str = "hi", recording: bool = False) -> None:
+    def __init__(self, loan: Loan = SAMPLE_LOAN, lang: str = "hi", recording: bool = False, *, synthetic: bool = False) -> None:
         self.id = uuid.uuid4().hex[:12]
+        self.synthetic = synthetic
+        self.turn_lock = threading.Lock()  # serialize typed replies and hang-ups for this session only
         self.loan = loan
         self.lang = lang if lang in ("hi", "en") else "hi"
         self.recording = recording  # said aloud in the intro, and logged
@@ -434,6 +437,8 @@ class Session:
                 "quote": v.quote,
                 "reason": v.reason,
                 "round": self.rounds[v.fact],
+                "expected": truth(self.loan, v.fact) if v.status != "grey" else None,
+                "tolerance": TOLERANCE[v.fact][0] if v.fact in TOLERANCE else None,
             }
         )
 
@@ -452,7 +457,8 @@ class Session:
 
     def start(self) -> list[dict]:
         self.ledger.append("session_start", loan_id=self.loan.loan_id, lang=self.lang, recording=self.recording)
-        warm()
+        if not self.synthetic:
+            warm()
         self._state("consent")
         self._say(lines.intro(self.recording))
         return self._flush()
@@ -596,6 +602,11 @@ class Session:
             self._say(lines.not_started())
             self._finish()
 
+    def _answer(self, text: str):
+        if self.synthetic:
+            return fixed_answer(text, self.loan), "fixed"
+        return answer(text, self.loan)
+
     def _early_teachback(self, text: str) -> bool:
         """Recognise a detailed reply before 'aage' without scoring a question or acknowledgement."""
         if _QUESTION.search(text) or _STARTS_MOVE_ON.match(text):
@@ -626,7 +637,7 @@ class Session:
                 self._state("check")
                 self._next()
                 return
-        line, source = (fixed, "fixed") if fixed else answer(text, self.loan)
+        line, source = (fixed, "fixed") if fixed else self._answer(text)
         # "Say it again" is not a question used up: a friend asked twice to hear it again and was moved on to the
         # teach-back anyway ("you moved on before I could even explain", 30 Nov).
         if not repeat:
@@ -677,7 +688,7 @@ class Session:
             # "repeat करने बोला, ये क्या चल रहा है?" (friend 1, 29 Nov) was graded as an answer with nothing right, and
             # he was moved on before he could say it back: "मैं आपको sentence से समझा भी नहीं पाया".
             self.teachback_help += 1
-            line, source = answer(text, self.loan)
+            line, source = self._answer(text)
             if line:
                 self.ledger.append("answered", question=text, source=source)
                 self._say(line)
@@ -865,7 +876,7 @@ class Session:
             # On the Hindi retest (30 Nov) "हाँ... सहमत हूँ लेकिन एक और बार बताओगे?" and "इससे अच्छा कोई loan होगा
             # क्या?" both got "sorry, I did not understand", and the third answer was a tired "चलो छोड़ो... सहमत हूँ".
             # Consent must never be what is left after her questions go unanswered: answer, then ask again.
-            line, source = answer(text, self.loan)
+            line, source = self._answer(text)
             if line:
                 self.ledger.append("answered", question=text, source=source)
             else:

@@ -20,6 +20,13 @@ with Wispr Flow ([how](docs/FLOW_LOG.md)). Theme: Livelihoods and small business
 **Demo video (2:51):** https://youtu.be/Qfu7QaUBOe0, two real Hindi phone calls with a consenting volunteer, from
 her first answer to her sealed consent.
 
+## Start with the live stage
+
+Open [the local stage](http://localhost:7860/stage) after startup. Use the phone with permission, speak in the
+browser or type. Without keys, choose **Understands, then declines** and **Play example**. The nine synthetic
+walkthroughs use the same rules as a call. Pause or step through a correction, select a fact to see its rule,
+then verify the record. **Edit one word** tests a disposable copy. Press **T** to switch contrast.
+
 ## Try it in 60 seconds
 
 No `.env`, keys, accounts or tunnels needed.
@@ -45,7 +52,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements.txt pytest`, then `python -m pytest -q` (1043 tests) and `python -m eval.run_eval`
+`pip install -r requirements.txt pytest`, then `python -m pytest -q` (1056 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -91,7 +98,7 @@ at a fact check create a callback without using her two chances to correct a rea
   `docs/BUILD_LOG.md` with a test made from the exact transcript.
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
   to 13 in a day (each remaining one explained).
-- **1043 automated tests**, run on every push with a fresh-clone docker boot.
+- **1056 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 
