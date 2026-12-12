@@ -83,7 +83,7 @@ def test_signed_projection_matches_sealed_record_without_private_words(scenario)
     assert payload["after"] == record["right_after_samjho"]
     assert payload["mode"] == "synthetic"
     assert payload["seal"] == record["seal_sha256"]
-    assert set(payload) == {"schema", "mode", "seal", "decision", "before", "after",
+    assert set(payload) == {"schema", "mode", "seal", "decision", "before", "after", "review_needed",
                             "sanctioned", "fee", "insurance", "cash", "weeks", "weekly", "total", "language"}
     assert not any(word in json.dumps(receipt) for word in ("transcript", "HOLD_REVIEW", "CALLBACK",
                                                               "session_id", "her_words", "borrower", "officer"))
@@ -104,7 +104,7 @@ def test_abandoned_live_test_keeps_loan_math_without_transcript(loan):
 
 @pytest.mark.parametrize("edit", [
     {"after": 0}, {"decision": "given"}, {"mode": "live test"}, {"fee": 0},
-    {"seal": "0" * 64}, {"extra": "text"}, {"schema": 2}, {"cash": True},
+    {"seal": "0" * 64}, {"extra": "text"}, {"schema": 1}, {"cash": True}, {"review_needed": False},
 ])
 def test_modified_projection_is_rejected(edit):
     receipt = finish()["receipt"]

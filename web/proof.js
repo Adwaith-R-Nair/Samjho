@@ -11,6 +11,7 @@ const choices = {
 const languages = {hi: "हिन्दी · Hindi", ml: "മലയാളം · Malayalam", en: "English"};
 const figures = ["sanctioned", "fee", "insurance", "cash", "weekly", "weeks", "total"];
 const fields = ["schema", "decision", "before", "after", "language", "mode", "seal", ...figures];
+const reviewLabel = needed => needed === undefined ? "Review status unavailable" : needed ? "Needs a person" : "Clear";
 const money = new Intl.NumberFormat("en-IN", {style:"currency", currency:"INR", maximumFractionDigits:0});
 const keyHelp = "This page uses only the server’s public key. It rejects files that include their own key.";
 
@@ -31,18 +32,21 @@ function parseReceipt(text) {
   const receipt = JSON.parse(text);
   if (!exactFields(receipt, ["document", "signature"])) throw new Error();
   const doc = receipt.document;
-  // A v1 receipt has flat ASCII values, whole numbers and no additional fields.
-  if (!exactFields(doc, fields) || doc.schema !== 1 || !["synthetic","live test"].includes(doc.mode)
+  // Legacy receipts omit the status. Never infer it from an agreement or a perfect score.
+  const names = doc?.schema === 2 ? [...fields, "review_needed"] : fields;
+  if (!exactFields(doc, names) || ![1, 2].includes(doc.schema) || !["synthetic","live test"].includes(doc.mode)
+      || (doc.schema === 2 && typeof doc.review_needed !== "boolean")
       || typeof doc.language !== "string" || !Object.hasOwn(languages, doc.language)
       || typeof doc.decision !== "string" || !Object.hasOwn(choices, doc.decision)
       || typeof doc.seal !== "string" || !/^[a-f0-9]{64}$/.test(doc.seal)
       || ![doc.before, doc.after].every(n => Number.isInteger(n) && n >= 0 && n <= 5)
-      || !figures.every(k => Number.isSafeInteger(doc[k]) && doc[k] > 0 && doc[k] <= 99999999)) {
+      || !figures.every(k => Number.isSafeInteger(doc[k]) && doc[k] > 0 && doc[k] <= 99999999)
+      || doc.cash + doc.fee + doc.insurance !== doc.sanctioned || doc.weekly * doc.weeks !== doc.total) {
     throw new Error();
   }
   // JSON.parse keeps the last duplicate field. Reject ambiguous files and float spellings.
-  const structure = text.replace(/"(?:[^"\\]|\\.)*"/g, "");
-  if (structure.split(":").length !== fields.length + 3 || /[.eE-]/.test(structure)) throw new Error();
+  const structure = text.replace(/"(?:[^"\\]|\\.)*"|true|false/g, "");
+  if (structure.split(":").length !== names.length + 3 || /[.eE-]/.test(structure)) throw new Error();
   decodeBase64(receipt.signature, 64);
   Object.freeze(doc);
   return Object.freeze(receipt);
@@ -68,7 +72,7 @@ async function serverKey() {
 async function verifySignature(receipt, issuer) {
   // Match app.receipts._message. This schema has no nested or non-ASCII signed values.
   const json = JSON.stringify(receipt.document, Object.keys(receipt.document).sort());
-  const message = encoder.encode("Samjho receipt v1\n" + json);
+  const message = encoder.encode("Samjho receipt v" + receipt.document.schema + "\n" + json);
   const key = await crypto.subtle.importKey("raw", decodeBase64(issuer.key, 32), "Ed25519", false, ["verify"]);
   return crypto.subtle.verify("Ed25519", key, decodeBase64(receipt.signature, 64), message);
 }
@@ -79,6 +83,9 @@ function drawTicket(doc) {
   $("before").textContent = doc.before + "/5";
   $("after").textContent = doc.after + "/5";
   $("choice").textContent = choices[doc.decision];
+  $("reviewStatus").textContent = reviewLabel(doc.review_needed);
+  $("reviewStatus").dataset.needed = String(doc.review_needed);
+  $("changeReview").hidden = doc.schema !== 2;
   $("sanctioned").textContent = money.format(doc.sanctioned);
   $("fee").textContent = "− " + money.format(doc.fee);
   $("insurance").textContent = "− " + money.format(doc.insurance);
@@ -132,12 +139,13 @@ function badFile(description) {
     "Choose a signed receipt JSON file or return to the stage for a new example.");
 }
 
-async function check({edit = false, focus = false} = {}) {
+async function check({edit = "", focus = ""} = {}) {
   if (!original || $("proof").dataset.state === "checking") return;
   const doc = original.document;
   // The demo reuses the original key and signature. Only a disposable copy changes.
-  const changed = doc.decision === "given" ? "declined" : "given";
-  const copy = edit ? {...original, document:{...doc, decision:changed}} : original;
+  const review = edit === "review_needed";
+  const changed = review ? !doc.review_needed : doc.decision === "given" ? "declined" : "given";
+  const copy = edit ? {...original, document:{...doc, [edit]:changed}} : original;
   checking();
   if (!issuer) {
     try {
@@ -157,16 +165,21 @@ async function check({edit = false, focus = false} = {}) {
     return;
   }
   if (edit && !verified) {
+    const from = review ? reviewLabel(doc.review_needed) : choices[doc.decision];
+    const to = review ? reviewLabel(changed) : choices[changed];
     state("edited", "Change detected", "The edited copy failed the signature check. Your original receipt is unchanged.",
-      "Test copy only", "The copy changed “" + choices[doc.decision] + "” to “" + choices[changed] + "”.");
+      "Test copy only", "The copy changed “" + from + "” to “" + to + "”.");
+    $("restore").dataset.returnTo = review ? "changeReview" : "change";
     $("restore").focus();
   } else if (edit || !verified) {
     state("bad", "Signature mismatch", "This receipt could not be verified with the server’s current public key.",
       "Summary hidden", "Check the original file. If the key changed, use the saved public key offline.");
   } else {
     drawTicket(doc);
-    state("valid", "Signature verified", "The saved figures and decision match what this server signed. The receipt includes no name, transcript or recording.");
-    if (focus) $("change").focus();
+    state("valid", "Signature verified", doc.schema === 2
+      ? "This server signed the figures, decision and review status at close. Reasons stay private. Later reviews are outside this receipt."
+      : "This server signed the figures and decision. The older receipt has no review status.");
+    if (focus) $(focus).focus();
   }
 }
 
@@ -209,8 +222,9 @@ $("receiptFile").onchange = async event => {
   }
   $("checkTitle").focus();
 };
-$("change").onclick = () => check({edit:true});
-$("restore").onclick = () => check({focus:true});
+$("change").onclick = () => check({edit:"decision"});
+$("changeReview").onclick = () => check({edit:"review_needed"});
+$("restore").onclick = () => check({focus:$("restore").dataset.returnTo});
 $("retry").onclick = () => {
   issuer = null;
   check();

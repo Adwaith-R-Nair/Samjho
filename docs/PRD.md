@@ -100,7 +100,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-30 | At the final question recognise a standalone recap request, read the active terms and ask again. The request gives no decision. |
 | FR-31 | Offer Malayalam beta for both samples, one check at a time. Require explicit agreement beyond a bare yes. Unresolved facts or unsafe conditions can end without consent. Validate speech separately. |
 | FR-32 | Compare the same five correct answers with two endings in the lab. Accept one spoken or typed synthetic reply plus an optional follow-up while waiting. Return outcomes without retaining a review case. |
-| FR-33 | When signing is available, issue an Ed25519 receipt without speech or identity. Verify the signature before displaying the receipt's figures and allow offline verification with a trusted key. |
+| FR-33 | When signing is available, issue an Ed25519 receipt without speech or identity. Sign whether review was needed at close without the reason. Show that status as unavailable for older receipts. Verify the signature before displaying the receipt's figures and allow offline verification with a trusted key. |
 | FR-34 | In the reviewer view separate live tests from synthetic cases. Show the denominator for each fact, later corrections, unresolved checks and missing checks. Prioritise first misses. |
 | FR-35 | Scope reviews to the browser plus demo cases by default, or require a configured reviewer code on each request. Protect turns and phone controls with the initiating browser's signed cookie. |
 

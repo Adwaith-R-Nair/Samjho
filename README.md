@@ -40,8 +40,8 @@ her first answer to her sealed consent.
    in the browser. The guide never recommends a loan.
 2. Open [Malayalam on the stage](http://localhost:7860/stage?lang=ml), play the synthetic example
    and step through the payout correction. Choose **See outcome** to see 4/5 become 5/5, then No.
-3. Open the signed receipt. Change the decision on a copy and restore it. The browser checks the
-   signature without uploading a file. A saved receipt still reveals the figures and decision.
+3. Open the signed receipt. Change the decision or review status on a copy and restore it. The browser checks the
+   signature without uploading a file. A saved receipt still reveals figures, choice and whether someone needed to review the case at close. It omits the reason.
 4. Try “I was told to say yes” in **Try a reply**, in English. Repeat it. Look for a callback.
    The lab exercises the decision rules and never creates a review row.
 5. In **Try a reply**, enter “They asked for extra money.” Then try “I agree.” The
@@ -100,7 +100,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements-dev.txt`, then `python -m pytest -q` (2,223 tests) and `python -m eval.run_eval`
+`pip install -r requirements-dev.txt`, then `python -m pytest -q` (2,274 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -154,7 +154,7 @@ at a fact check create a callback without using her two chances to correct a rea
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
   to 13 in a day (each remaining one explained).
 - **V2 synthetic speech.** Two completed Malayalam runs on the browser audio transport went from 4/5 to 5/5 and ended with a refusal. The record and receipt verified in each. Earlier attempts exposed an amount tokenisation error and a dropped speech connection. The English voice guide compared both loans, answered a missed-week question and stopped. The English voice lab asked again after a coached response and heard a refusal. These were generated voices through live Sarvam services, with no telephone or human participants. Later rehearsals also failed, including one where the service split a spoken Malayalam instalment. See [the build log](docs/BUILD_LOG.md) for the retest and limits.
-- **2,223 automated tests**, run on every push with a fresh-clone docker boot.
+- **2,274 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 
@@ -200,6 +200,8 @@ and records the decision separately. Optional Gemini answers some off-script Hin
 questions. The language model never grades an answer or decides consent.
 
 ### Verify a receipt offline
+
+New receipts sign the review status at close. This is separate from the choice and is never a lending decision. Older receipts verify with review status unavailable. The command prints verification on standard output and the verified status on standard error.
 
 Save the receipt and get the issuer's public key independently. Pass the original full record
 only when you are authorised to inspect it. The browser verifier checks the current server key.

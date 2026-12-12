@@ -16,7 +16,7 @@ describe results from a borrower study. The [PRD](PRD.md) defines scope. The
 | B6 | I want to decline even if I answered everything correctly. | Open the Malayalam example and choose See outcome. It ends with 4/5 first, 5/5 after correction and No. The receipt must keep both the final score and refusal. [Session checks](../tests/test_malayalam.py) |
 | B7 | I may be under pressure, just listening or asking for time. | Try a coached answer in the reply lab and repeat it when asked. No agreement is recorded. A personal, unconditional agreement still works. Do not claim to detect who spoke. [Choice checks](../tests/test_choice_v2.py) |
 | B8 | I want to answer a sensitive question only when alone. | Say someone came in. There should be no repetition of the private question and no signed agreement. An explicit refusal still stands. No complaint is transmitted. [Private turn checks](../tests/test_private_safety.py) |
-| B9 | I want to keep what I heard and decided, without sharing my words. | Save the signed summary, then confirm no raw speech, phone number or report appears. Changing the decision invalidates the signature. A trusted key can check the original offline. [Receipt checks](../tests/test_receipts.py) |
+| B9 | I want to keep what I heard and decided, without sharing my words. | Save the signed summary, then confirm no raw speech, phone number or report appears. Changing the decision or the signed review status invalidates the signature. A trusted key can check the original offline. [Receipt checks](../tests/test_receipts.py) |
 
 ## Operator and reviewer
 

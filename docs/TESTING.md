@@ -50,7 +50,7 @@ recording off. Use localhost or the loopback address for WebCrypto. Only one ser
 | Open [Stage](http://127.0.0.1:7860/stage) and check the incorrect statement. | Report a ₹500 discrepancy. No usable token returned. Correct and accept, then confirm the stage uses the new figures. |
 | Use [the Malayalam example](http://127.0.0.1:7860/stage?lang=ml), pause, advance, then see the outcome. | A payout of ₹50,000 fails. ₹48,410 corrects it. The right count moves from four to five. The borrower declines. |
 | Verify the record, edit one word, then verify the original again. | Original valid, edited copy rejected, original still valid. |
-| Open the receipt. Save a copy and the issuer public key separately. Change the decision, restore it, and print. | The ticket is hidden for the edited copy. Restoring shows a verified one-page summary. The downloaded receipt omits raw words. |
+| Open the receipt. Save a copy and the issuer public key separately. Change the decision or review status, restore it, and print. Legacy files show review status unavailable. | The ticket is hidden for the edited copy. Restoring shows a verified one-page summary. The downloaded receipt omits raw words. |
 | Use [Try a reply](http://127.0.0.1:7860/lab) with an English coached answer, then repeat it. | A callback is flagged. Both sides retain 5/5. A new trial starts from the original sample. |
 | End a typed session early and open [Review](http://127.0.0.1:7860/lender). | A separate live-test row shows incomplete and a callback. The lender summary and insights contain no transcript. |
 

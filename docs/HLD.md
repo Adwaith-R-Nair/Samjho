@@ -133,7 +133,7 @@ Browser voice and phone require configured services and are not interchangeable 
    recomputes the chain and compares both summaries. Editing a word breaks the existing seal.
    Anyone able to rewrite the whole file can recompute a consistent chain.
 2. **Receipt.** At completion `app/receipts.py` can sign a compact summary using Ed25519.
-   It binds the mode, language, decision, both scores and loan figures to the full record seal.
+   It binds the mode, language, decision, both scores, review need at close and loan figures to the full record seal. The issuer and queue use the same rule. Legacy receipts omit the review status.
    It omits the transcript, identity and review details. A verified yes may still have unresolved
    questions or non-grievance follow-up. A signature establishes what the issuer signed under a trusted key.
    It cannot establish identity, transcription accuracy, an unpressured choice or legal consent.

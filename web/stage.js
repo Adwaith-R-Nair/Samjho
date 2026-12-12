@@ -197,7 +197,7 @@ function complete(rec,receipt) {
   $("reviewLink").href = example && !seeded ? "/lender" : "/lender#" + (seeded ? $("scenario").value : rec.session_id);
   $("reviewLink").textContent = seeded ? "Review matching example" : example ? "Browse review queue" : "Open in review queue";
   show("ticket",Boolean(receipt));
-  $("ticketHelp").textContent = receipt ? "Check the decision and loan figures without sharing the transcript." :
+  $("ticketHelp").textContent = receipt ? "Verify the signed summary without sharing the transcript." :
     "Signing unavailable. You can still check the record below.";
   $("ticket").onclick = () => {
     const data = JSON.stringify(receipt);
@@ -207,10 +207,10 @@ function complete(rec,receipt) {
       $("ticketHelp").textContent = "Tab storage blocked. Open the downloaded file in Check a saved receipt below.";
     }
   };
-  const reasons = [...flags];
-  if (rec.questions_for_lender?.length) reasons.push("Open questions");
+  const review = receipt?.document?.schema === 2 ? receipt.document.review_needed : undefined;
+  const status = typeof review === "boolean" ? (review ? "Needs a person" : "Clear") : "Review status unavailable";
   $("reason").textContent = rec.right_first_answer + "/5 right first time, " + rec.right_after_samjho +
-    "/5 after Samjho. " + (reasons.length ? "Needs a person · " + reasons.join(" · ") : "No review flags.");
+    "/5 after Samjho. At close · " + status + (rec.questions_for_lender?.length ? " · Open questions" : "");
   $("digest").textContent = "SHA-256  " + rec.seal_sha256;
   $("verify").disabled = $("edit").disabled = false;
   $("proofNote").textContent = rec.entries.length + " linked entries. Verify the original or change a word in a disposable copy.";

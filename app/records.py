@@ -62,6 +62,13 @@ def _action(decision, flags, pending, clear):
     return "No clear agreement. Do not proceed."
 
 
+def needs_review(record: dict) -> bool:
+    """State at close, shared with the receipt. Reasons stay in the private record."""
+    return (record["consent"] != "given" or record["understood_all"] is not True
+            or bool(record["questions_for_lender"])
+            or any(entry["kind"] == "case" for entry in record["entries"]))
+
+
 def row(item):
     rec = item["record"]
     start = rec["entries"][0]
@@ -71,7 +78,7 @@ def row(item):
     flags = list(dict.fromkeys(e["case"] for e in rec["entries"] if e["kind"] == "case"))
     decision = _decisions.get(rec["consent"], "INCOMPLETE")
     pending = len(rec["questions_for_lender"])
-    clear = decision == "YES" and rec["understood_all"] and not flags and not pending
+    clear = not needs_review(rec)
     return {
         **{k: item[k] for k in ("label", "channel", "borrower", "at", "scenario")},
         "session_id": rec["session_id"], "seal": rec["seal_sha256"][:16],

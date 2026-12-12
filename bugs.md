@@ -43,6 +43,7 @@ testing. The [build log](docs/BUILD_LOG.md) records the sequence of changes. The
 | B28 | A pause after the Malayalam cash label hid a wrong amount. A space inside the weekly phrase then led the rehearsal to stop at three facts. | Accept a single stop after the hand label and an optional word boundary in the weekly answer. Require a whole answer and keep contradictory, negative and fractional examples open. [Synthetic full-session checks](tests/test_malayalam.py) passed offline. Live confirmation is pending. |
 | B29 | Asking about a missed-payment fine or a replacement date could result in a clear case after a yes. | Interpret missed costs and timing together. Preserve refusals and known prices. [Payment questions](tests/test_payment_questions.py) |
 | B30 | A new listener at the decision, forced agreement and requests to decide later could get a generic prompt or an ambiguous stop. | Stop discreetly, retain a separate decision and recognise explicit requests for time. [Final choice tests](tests/test_recheck_choice.py) |
+| B31 | The queue could require review even when a receipt showed 5/5 and agreement. A caller inside the app could supply different loan terms under the same ID for signing. | Rebuild figures from the sealed record. Require matching terms and sign the queue rule at close. Keep schema 1 readable without a status. [Compatibility and integrity checks](tests/test_review_receipts.py) |
 
 ## Open risks
 

@@ -111,6 +111,18 @@ h1 { font-size:clamp(2.8rem,4.65vw,4.3rem); text-wrap:balance; margin:18px 0 }
 .scores b,#choice { font-size:clamp(1.34rem,2vw,1.85rem); margin-top:7px; font-weight:600; line-height:1.25 }
 .arrow { color:var(--label); font-size:1.15rem }
 #choice { color:#98244f; text-wrap:balance; letter-spacing:-.025em }
+.review {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:3px 12px;
+  border-bottom:1px solid var(--stroke);
+  padding-bottom:10px;
+  margin-bottom:9px;
+}
+#reviewStatus[data-needed="true"] { color:#873c14 }
+#reviewStatus[data-needed="false"] { color:var(--green) }
 dl { margin:0; font-size:1rem }
 dl div { padding:4px 0; display:flex; align-items:baseline; flex-wrap:wrap; gap:3px 12px }
 dd { margin:0 0 0 auto; font-weight:600; white-space:nowrap }

@@ -49,6 +49,7 @@ async function exercise(browser, width, height) {
   await wait("decision", "No");
   assert(await id("decision").evaluate(node => node === document.activeElement));
   await wait("reason", "4/5");
+  await wait("reason", "Needs a person");
   await click("verify");
   await wait("verification", "VALID");
   await click("edit");
@@ -58,6 +59,13 @@ async function exercise(browser, width, height) {
   await click("ticket");
   await wait("checkTitle", "Signature verified");
   await wait("ticket");
+  await wait("reviewStatus", "Needs a person");
+  await click("changeReview");
+  await wait("checkTitle", "Change detected");
+  assert(await id("ticket").isHidden());
+  await click("restore");
+  await wait("checkTitle", "Signature verified");
+  await wait("reviewStatus", "Needs a person");
   await checkScreen();
   await click("change");
   await wait("checkTitle", "Change detected");
@@ -69,6 +77,8 @@ async function exercise(browser, width, height) {
   const file = await (await download).path();
   const copy = JSON.parse(fs.readFileSync(file));
   assert.equal(copy.document.decision, "declined");
+  assert.equal(copy.document.schema, 2);
+  assert.equal(copy.document.review_needed, true);
   assert(!("entries" in copy.document));
   await go("/proof");
   await wait("choose");

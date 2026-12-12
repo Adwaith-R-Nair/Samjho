@@ -12,7 +12,7 @@ The [LLD](LLD.md) lists the channels and data structures.
 | Guide and lab | Typed questions reach the server. Mic speech goes to Sarvam. The budget slider stays local. | No review entry. A two-turn exercise temporarily keeps the first reply. Standard guide audio is pre-generated from sample text. |
 | Real calls | Twilio receives the destination and carries call audio. Sarvam processes speech. | Call reservations, cooldowns and watcher state are process-local. External provider retention must be reviewed independently. |
 | Optional recording | The machine hosting the demo, if recording was explicitly enabled and requested. | Recorded audio is not redacted. Keep recording off. No public replay endpoint is enabled. A separate demo directory is required even on loopback. |
-| Signed receipt | The person using the stage, anyone given the file, and any script with the same origin and tab storage access. | No transcript, phone, name or report. Figures, scores, decision, language and a seal remain sensitive. Close shared tabs, protect downloads and delete exports when no longer needed. |
+| Signed receipt | The person using the stage, anyone given the file, and any script with the same origin and tab storage access. | No transcript, phone, name or report. Figures, scores, decision, review need at close, language and a seal remain sensitive. Close shared tabs, protect downloads and delete exports when no longer needed. |
 
 ## Controls and remaining risks
 

@@ -362,13 +362,18 @@ sealed copy. `POST /api/verify` accepts up to 500,000 bytes of a disposable full
 `valid`. This sends the copy to the server. It cannot issue a receipt. A consistent rewritten
 chain could pass if an attacker also replaced the seal.
 
-`Session._finish` attempts `receipts.issue` on its own verified record with a matching loan ID.
+`Session._finish` attempts `receipts.issue` on its verified record with matching loan fields.
 A signing error leaves the record available. A queue insertion error can likewise leave a valid
 record outside the queue. The receipt consists of `document` and a base64 Ed25519 `signature`.
-The signed message is the prefix `b"Samjho receipt v1\n"` followed by compact, sorted, ASCII JSON
-of a flat document. Its fields are `schema` (1), `mode` (`synthetic` or `live test`), `seal`,
+The domain prefix is `Samjho receipt v2` followed by a newline (v1 for legacy files).
+The rest is compact, sorted ASCII JSON with `schema`, `mode` (an issuer label), `seal`,
 `language`, `decision`, `before`, `after`, `sanctioned`, `fee`, `insurance`, `cash`, `weeks`,
-`weekly` and `total`. It excludes speech, contact, review flags, questions and stated APR.
+`weekly` and `total`. Schema 2 adds a required Boolean `review_needed`. The queue and the
+issuer both use `records.needs_review`. It describes the case at completion. No subsequent
+review action changes this historical value. Schema 1 has no review status. Both versions
+exclude speech, contact details, flags, questions and stated APR. The verifier checks the
+exact fields, types, arithmetic and signature. With a record it also rebuilds the expected
+summary from the same sealed session. Only the issuer attests to the mode label.
 
 - `SAMJHO_SIGNING_KEY` takes a base64-encoded raw 32-byte private key. Absent configuration
   generates a temporary process key. Invalid configuration disables signing. `GET /api/receipt-key`
@@ -455,7 +460,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **2,223 tests** and
+Run `python -m pytest -q` in the project environment for the **2,274 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

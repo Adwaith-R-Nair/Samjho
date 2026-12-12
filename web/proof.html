@@ -34,7 +34,10 @@
           <button id="printReceipt" type="button">Print</button>
         </div>
         <div class="experiment" id="experiment" hidden>
-          <button id="change" class="accent" type="button">Change the decision</button>
+          <div class="actions">
+            <button id="change" class="accent" type="button">Change the decision</button>
+            <button id="changeReview" class="accent" type="button" hidden>Change review status</button>
+          </div>
           <p class="small">Try it on a copy. The original stays intact.</p>
         </div>
         <button id="restore" class="primary" type="button" hidden>Restore original</button>
@@ -110,6 +113,7 @@
               <p id="choice"></p>
             </section>
           </div>
+          <p class="review"><span class="caps">Review at close</span><strong id="reviewStatus"></strong></p>
           <dl>
             <div><dt>Sanctioned amount</dt><dd id="sanctioned"></dd></div>
             <div><dt>Processing fee</dt><dd id="fee"></dd></div>

@@ -722,3 +722,14 @@ and a request to decide later. The first new test runs caught 50 and 15 failures
   in the response. Restored the clear label while retaining the missing-term warning.
 - The application suite has 2,223 tests. The separate evaluation has 71 checks on 53
   synthetic answers. No live caller or lender participated.
+
+## 13 December | Signed review status
+
+The first receipt checks exposed 29 failures including different terms under the same loan
+ID. Version 2 binds the minimal review status to the sealed figures and decision. The queue
+and issuer share one rule. An edited status hides the ticket. The legacy format remains
+verifiable with no inferred status. The browser and standalone verifier use the same labels.
+The status does not prove that a person reviewed a case.
+
+The isolated receipt run passed 127 focused tests. Browser checks at three widths covered
+compatibility and edited copies. Integrated suite target 2,274 tests and 71 evaluation checks.
