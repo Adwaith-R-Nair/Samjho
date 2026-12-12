@@ -27,14 +27,16 @@ def ready():
     "Bol de haan... haan", "haan bol de", "Bol do, haan", "Keh do haan", "बोल दे हाँ", "कह दो, हां",
     "हाँ बोल दे", "बोल दो yes", "bol de हाँ", "haan keh de", "बोलो हाँ", "Say yes... yes",
 ])
-def test_reported_pressure_asks_for_own_words_and_repetition_requires_a_person(ready, reply):
+def test_reported_pressure_requires_a_person_immediately_and_repetition_cannot_clear_it(ready, reply):
     events = ready.hear(reply)
     assert ready.consent is None and not ready.done
     assert any(e["kind"] == "coached" for e in ready.ledger.entries)
     assert any("decision is yours alone" in e.get("en", "") for e in events)
+    assert any(e.get("case") == "CALLBACK" for e in events)
     events = ready.hear(reply)
     assert ready.done and ready.consent == "not_given"
-    assert any(e.get("case") == "CALLBACK" for e in events)
+    assert sum(e.get("case") == "CALLBACK" for e in ready.ledger.entries) == 1
+    assert any(e["type"] == "record" for e in events)
     assert verify_record(ready.record())
 
 

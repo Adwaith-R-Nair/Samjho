@@ -101,6 +101,7 @@ process or expiring an idle text session can leave no finished record.
   question accepts a standalone request for a recap of the active loan. It reads the terms and asks
   again. Hindi and English also have a closing recap on ordinary final decisions. A privacy skip disables this recap. A recognised
   refusal, delay, question, listening cue, coached or reluctant reply has its own handling.
+  A recognised coaching report at the final question rules out agreement on that call. An unclassified statement of four or more words at the decision can also leave the case for a person, which may increase referrals.
   A positive record requires a personal choice, a completed private check with no demand
   and no recognised unresolved charge or catch-up question. At the decision a report of speakerphone use or another listener can stop the exchange without a spoken recap. Repeating a sensitive prompt requires a new
   privacy confirmation. Unfamiliar wording can still be misclassified.

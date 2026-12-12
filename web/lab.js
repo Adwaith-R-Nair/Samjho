@@ -42,7 +42,7 @@ const explanations = {
   terms_read_back: "Samjho read the amounts again. The choice is still open.",
   question_for_lender: "Samjho left a question for the lender to answer.",
   privacy: "Privacy changed. Samjho stopped without reading back the amounts.",
-  coached: "The wording suggests someone else may be prompting her.",
+  coached: "Someone may be prompting her. A later yes on this call cannot clear the concern.",
   listening_not_consent: "Samjho heard a cue to keep talking. She can still choose.",
   consent_rechecked: "The reply sounded hesitant or conditional. Samjho asked again.",
   numbers_in_english: "Samjho repeated the amounts in English.",

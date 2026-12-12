@@ -11,8 +11,8 @@ from fastapi.testclient import TestClient
 from app import examples
 from tests.phone_fakes import call
 
-# The demo makes no referral promises and withholds agreement on an unresolved private check.
-GOLDEN = "1b0b2c24aa39007a38ce4a094dfd7f09be72fb36cc447eaa0ac9f8ff71c7ff3b"
+# The coaching prompt offers refusal or time. It no longer gives an agreement script or recap.
+GOLDEN = "7f7e2c7d15525ccc59ea45667fcb99983b531199192ba2d1d9270200dad01e2c"
 
 SECOND_STEPS = ["हाँ", "आगे", "हाथ में तीस हज़ार आएँगे, एक हज़ार कटेगा, हर हफ्ते छह सौ पचासी भरना है, कुल चौंतीस हज़ार दो सौ पचास लौटाना है",
                 "अच्छा, हाथ में उनतीस हज़ार आएँगे", "हाँ, अकेली हूँ", "नहीं, किसी ने नहीं माँगा", "हाँ, सहमत हूँ"]

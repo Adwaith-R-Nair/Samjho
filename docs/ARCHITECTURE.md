@@ -82,7 +82,8 @@ A review callback is a request for a human, never an automatic second call.
 | Speech to numbers | Explicit amounts, tolerances, targeted questions and repeat requests | A fluent but incorrect transcription can still fool a deterministic check. |
 | Understanding to choice | Independent final question, renewed privacy check before repetition and withheld agreement for unresolved safety checks | Phrase matching cannot identify the speaker or prove freedom from pressure. |
 | Browser to server | Signed HttpOnly viewer cookie, same-origin checks and bounded payloads | A browser session cannot identify a borrower. The optional operator code grants broad review access. |
-| Record to receipt | SHA-256 chain plus an Ed25519 signature over a reduced summary and the final seal | A verifier needs an independently trusted issuer key. No signature proves that speech was heard correctly. |
+| Record to receipt | SHA-256 chain plus an Ed25519 signature over a reduced summary, the need for review at close and the final seal | A verifier needs an independently trusted issuer key. No signature proves that speech was heard correctly. |
+| Review to rehearsal | The selected fact can open two sample A explanations. Only local practice tallies and cost estimates are used. | [Rehearsal](PILOT.md) does not track delayed outcomes. |
 | Review to action | Figure-level counts and limited case summaries, no automatic approval | There is no staffed escalation service or durable case storage. |
 
 ## Deployment decisions

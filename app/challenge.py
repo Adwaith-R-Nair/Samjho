@@ -216,7 +216,7 @@ class VoiceChallenge:
 
         # A clear choice on the second reply does not remove a concern from the first.
         lesson = trial["consent"] or trial["turns"][-1]["event"]
-        if "AFFORDABILITY_REVIEW" in trial["flags"]:
+        if "AFFORDABILITY_REVIEW" in trial["flags"] and lesson != "declined":
             lesson = "AFFORDABILITY_REVIEW"
         keys = [lesson]
         if "HOLD_REVIEW" in trial["flags"] and lesson != "HOLD_REVIEW":

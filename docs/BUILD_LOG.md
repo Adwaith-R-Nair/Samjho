@@ -790,3 +790,24 @@ on earlier builds. First audio arrived at 4,735 ms and the slowest reply took 1,
 All 11 turns received audio. The score went from 4/5 to 5/5, the person declined in the
 script and the signature verified. A single generated run cannot establish reliability on a
 human call. Keep Malayalam in beta. The suite now contains 2,473 tests.
+
+## 13 December | Keep a pressure disclosure attached to the decision
+
+Two reviewers independently found that a second yes could clear a coaching report. A
+refusal mentioning affordability could become a delay. Added 132 checks across pressure,
+new listeners, personal cash requests, affordability, denial and choice. Of the first 77
+checks, 70 failed on the previous version. A further 16 of 30 exposed additional wording. Five pressure variants were then paired with five possible endings.
+
+Move the callback flag to the first disclosure. Offer refusal or time without dictating a yes.
+Suppress the recap in this path. Preserve a refusal alongside an affordability flag. Treat
+unresolved conditions and longer unclassified answers conservatively. This may add unnecessary
+referrals. The rule cannot detect every threat or missing term.
+
+Rechecked all scripted cases in both languages against the previous version. Only the coached
+scenario changed its speech. Updated its checksum after confirming the invitation to agree
+and the recap were removed. The earlier callback test now requires the flag on the first turn
+and checks there is only one. An older control let a repeated yes clear an explicit Hindi statement of compulsion. Split it from ordinary fatigue and require review. The integrated suite has 2,605 tests.
+
+A fresh English lab rehearsal after the prompt change used two generated speech turns
+through the live speech service. It closed cleanly after the refusal. First audio took
+3,359 ms and the slowest reply took 844 ms. No participant or telephone was involved.

@@ -1218,15 +1218,24 @@ def test_a_coached_yes_asks_for_her_own_words_then_is_not_sealed():
     assert s.consent == "not_given" and any(c["case"] == "CALLBACK" for c in _cases(s))
 
 
-@pytest.mark.parametrize("text", ["चलो छोड़ो जाने दो। सहमत हूँ मैं इससे।", "आप लोग लूटते हो, पर मजबूरी है, हाँ",
+@pytest.mark.parametrize("text", ["चलो छोड़ो जाने दो। सहमत हूँ मैं इससे।",
                                   "Yeah sure whatever, just finish it, I'm tired"])
-def test_a_tired_or_forced_yes_hears_that_no_is_fine_and_is_asked_once_more(text):
+def test_a_tired_yes_hears_that_no_is_fine_and_is_asked_once_more(text):
     s = Session(lang="en")
     to_final_consent(s)
     out = says(s.hear(text))
     assert "Saying no is completely fine" in out[0]["en"] and s.consent is None
     s.hear("हाँ, मैं समझ गई और सहमत हूँ")
     assert s.consent == "given"  # a clear, free yes the second time is sealed
+
+
+def test_an_explicit_statement_of_compulsion_cannot_be_cleared_by_repeating_yes():
+    s = Session(lang="en")
+    to_final_consent(s)
+    out = says(s.hear("आप लोग लूटते हो, पर मजबूरी है, हाँ"))
+    assert "No agreement" in out[0]["en"] and s.consent is None
+    s.hear("हाँ, मैं समझ गई और सहमत हूँ")
+    assert s.consent == "not_given" and any(c["case"] == "CALLBACK" for c in _cases(s))
 
 
 def test_the_same_reluctant_yes_twice_is_not_sealed():

@@ -436,7 +436,7 @@ def deferred() -> dict:
 
 
 def free_to_say_no() -> dict:
-    """Said once when a yes sounds tired, forced or conditional ('chalo chhodo, sahmat hoon', 'majboori hai, haan')."""
+    """A tired or conditional reply can be clarified. Explicit pressure has a separate exit."""
     return L(
         "ना कहना भी बिल्कुल ठीक है। आप सोचने के लिए समय भी माँग सकती हैं। क्या आप इन शर्तों पर यह लोन लेना चाहती हैं?",
         "Saying no is completely fine. You can also ask for time to think. Do you want this loan on these terms?",
@@ -453,10 +453,8 @@ def not_sure_yet() -> dict:
 def own_words_consent() -> dict:
     """'Haan bol do madam', 'mere pati keh rahe hain haan bol do': someone else is answering for her."""
     return L(
-        "यह फ़ैसला सिर्फ़ आपका है, किसी और के कहने से नहीं। अगर आप ख़ुद यह लोन चाहती हैं, तो अपने शब्दों में बोलिए: "
-        "हाँ, मैं समझ गई और सहमत हूँ। नहीं तो ना बोलिए।",
-        "This decision is yours alone, not anyone else's. If you yourself want this loan, say it in your own words: "
-        "yes, I understand and I agree. If not, say no.",
+        "यह फ़ैसला सिर्फ़ आपका है। अभी सहमति दर्ज नहीं होगी। आप ना कह सकती हैं या समय माँग सकती हैं।",
+        "This decision is yours alone. No agreement will be recorded on this call. You can say no or ask for time.",
     )
 
 

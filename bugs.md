@@ -49,6 +49,8 @@ testing. The [build log](docs/BUILD_LOG.md) records the sequence of changes. The
 | B34 | Four indirect payment requests could end clear after a yes. Two late listener disclosures led to spoken recaps. A delayed transfer question got the weekly figure. | Retain a demand before stopping, protect a newly shared call and leave missing settlement costs open. [Payment reports](tests/test_reporting_phrases.py) and [listener checks](tests/test_recheck_choice.py) |
 | B35 | Seven incorrect answers in a fresh review reached 5/5 by quoting the right figure in the wrong context or changing the schedule. | Recheck fractions, ownership, extra charges and changing schedules. Preserve explicit corrections and separate component amounts. [Fact context](tests/test_fact_context.py) |
 | B36 | A question about a short payout could be interpreted as a missed payment. | Separate short deposits from delayed settlements in the guide and fixed answers. [Payout checks](tests/test_wording.py) |
+| B37 | Coaching followed by a yes could produce a clear signed decision. An affordability concern could override a no. | Carry the first concern forward, remove the suggested affirmative wording, retain both a refusal and a review flag, and check the signed result. [Choice consistency](tests/test_choice_consistency.py) |
+| B38 | Additional listener, side payment and pressure wording could evade checks. | Extend listener and personal payment cues. Require review after unclassified longer statements or unresolved conditions, with a risk of extra referrals. [Follow-up controls](tests/test_choice_consistency.py) |
 
 ## Open risks
 
