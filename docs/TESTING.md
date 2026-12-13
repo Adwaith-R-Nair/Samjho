@@ -152,3 +152,14 @@ Run `node --test tests/browser_voice.test.cjs tests/rehearsal.test.cjs tests/cal
 counter and weekly date tests. The optional browser walkthrough simulates permission denial and checks that
 a failed attempt survives a reload and clears on request. Offline phone tests use generated
 8 kHz frames, simulated services and a mock socket. They do not test a real carrier.
+
+## Illustrated story
+
+The browser runner also checks keyboard entry, slower playback, seeking, pause and reduced motion, both payment predictions,
+language changes and the two signed endings. It simulates a lost request, missing audio and a delayed
+response after switching chapters. The original Stage receipt must survive a story verification.
+The runner recomputes SHA-256 independently and compares the exact count of changed bits.
+
+To try this manually, open the root page. Skip to Two endings. Compare the two agreement lines,
+then select Refusal and More time. Open the second receipt and change its review status on a copy.
+Restore it and return to Conversation. Only the latter can start a new live test from the story.

@@ -1,4 +1,4 @@
-"""Samjho web server: serves the one-screen UI and the API it talks to."""
+"""Samjho pages, local assets, conversation channels and APIs."""
 
 import asyncio
 import hmac
@@ -21,7 +21,7 @@ from fastapi import (
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field, StrictBool
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from app.config import load_settings
 
@@ -315,6 +315,18 @@ def try_replies(body: ChallengeIn) -> dict:
         raise HTTPException(422, "Use a short sample reply.") from None
 
 
+class StoryIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    lang: Literal["hi", "en", "ml"]
+    ending: Literal["agree", "decline", "pressure", "later"]
+
+
+@app.post("/api/challenge/story")
+def story_ending(body: StoryIn) -> dict:
+    from app import challenge
+    return challenge.story(body.lang, body.ending)
+
+
 @app.get("/stage")
 def stage() -> FileResponse:
     return FileResponse(WEB_DIR / "stage.html")
@@ -509,6 +521,11 @@ def replay_audio(rid: str, request: Request) -> FileResponse:
 
 @app.get("/")
 def index() -> FileResponse:
+    return FileResponse(WEB_DIR / "story.html")
+
+
+@app.get("/classic")
+def classic() -> FileResponse:
     return FileResponse(WEB_DIR / "index.html")
 
 

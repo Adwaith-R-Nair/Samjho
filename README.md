@@ -13,7 +13,7 @@ The [NCAER study for MFIN, pp. 84 and 85](https://ncaer.org/wp-content/uploads/2
 found a striking gap between recall of an instalment and recall of a processing fee. Samjho checks
 combined deductions during the conversation. Later recall and impact on real borrowers remain open.
 
-**V2 demo** · [Compare](http://localhost:7860/guide) · [Talk](http://localhost:7860/stage) ·
+**V2 demo** · [Play the story](http://localhost:7860/) · [Compare](http://localhost:7860/guide) · [Talk](http://localhost:7860/stage) ·
 [Try a reply](http://localhost:7860/lab) · [Check a receipt](http://localhost:7860/proof) ·
 [Review](http://localhost:7860/lender) · [Run locally](#run-it)
 
@@ -22,6 +22,18 @@ with Wispr Flow ([how](docs/FLOW_LOG.md)). Theme: Livelihoods and small business
 
 **Demo video (2:51):** https://youtu.be/Qfu7QaUBOe0, two real Hindi phone calls with a consenting volunteer, from
 her first answer to her sealed consent.
+
+## Play the story
+
+Select English, Hindi or Malayalam beta and press **Play story**. The first two chapters play captioned
+synthetic explanations. Try **Enough** for four payments and **Short** for five. The third chapter
+uses text to compare two fictional sessions with identical scores. An extra payment demand changes what
+happens to the very same agreement. Open either signed receipt, change its review status on a copy,
+then restore the original. **Try your own reply** opens the lab. **Conversation** starts a separate test.
+
+The story runs locally with the server, without provider keys or a microphone. Illustrations, sound
+and fonts are bundled. The illustrations depict a fictional caller. Font licenses are in
+[web/print](web/print). The [classic interface](http://localhost:7860/classic) still uses external resources.
 
 ## What changed for the finale
 
@@ -103,7 +115,7 @@ If a judge code is set, enter it to check a typed statement.
 No `.env`, keys, accounts or tunnels needed.
 
 - **Hosted demo** (may be an earlier revision) · https://samjho-production.up.railway.app, then **Type instead** (or Talk in the browser).
-- **Local:** `docker compose up --build`, open http://localhost:7860, click **Type instead**. The first build
+- **Local:** `docker compose up --build`, open http://localhost:7860/stage, click **Type instead**. The first build
   downloads dependencies and takes a few minutes.
 
 Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee 1,000 + insurance 590),
@@ -123,7 +135,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements-dev.txt`, then `python -m pytest -q` (3,152 tests) and `python -m eval.run_eval`
+`pip install -r requirements-dev.txt`, then `python -m pytest -q` (3,175 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -177,7 +189,7 @@ at a fact check create a callback without using her two chances to correct a rea
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
   to 13 in a day (each remaining one explained).
 - **V2 synthetic speech.** Two completed Malayalam runs on the browser audio transport went from 4/5 to 5/5 and ended with a refusal. The record and receipt verified in each. Earlier attempts exposed an amount tokenisation error and a dropped speech connection. The English voice guide compared both loans, answered a missed-week question and stopped. The English voice lab asked again after a coached response and heard a refusal. These were generated voices through live Sarvam services, with no telephone or human participants. Later rehearsals also failed, including one where the service split a spoken Malayalam instalment. After the payment and voice fixes a fresh generated Malayalam rehearsal completed all 11 turns with a verified refusal. Live Malayalam is still beta. See [the build log](docs/BUILD_LOG.md) for details.
-- **3,152 automated tests**, run on every push with a fresh-clone docker boot.
+- **3,175 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 
@@ -185,7 +197,7 @@ at a fact check create a callback without using her two chances to correct a rea
 docker compose up --build
 ```
 
-Open http://localhost:7860/stage for V2 or http://localhost:7860 for the classic interface. The first build takes a few minutes. With no keys, "Type instead" works fully. For
+Open http://localhost:7860 for the story, http://localhost:7860/stage to talk or http://localhost:7860/classic for the original interface. The first build takes a few minutes. With no keys, "Type instead" works fully. For
 voice, copy `.env.example` to `.env`
 and add `SARVAM_API_KEY` (and optionally `GOOGLE_API_KEY`), then restart. The browser mic works on localhost
 without HTTPS.

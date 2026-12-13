@@ -31,6 +31,15 @@ describe results from a borrower study. The [PRD](PRD.md) defines scope. The
 | R3 | I want to compare two explanations of the same number. | Play A and B for a preview. For a fresh listener play one random version, then mark the unaided response. Changing language separates the counts. [Pilot method](PILOT.md) |
 | R4 | I need to estimate review effort. | Enter aggregate costs for all attempts and the count of completed checks. Changing the completion count must change the unit cost. |
 
+## Presenter
+
+- I can present a single turn to a room. Start a walkthrough, choose **Focus view** and pause.
+  Check that the five marks match the detailed view after Escape.
+- I can demonstrate the difference between remembering terms and agreeing. Play **Two endings**
+  and compare the same agreement with an extra payment demand. The replay should go to private
+  review even with five facts correct. Change a copy of its signed receipt and restore it.
+  The signed original must still verify. [Story tests](../tests/test_story.py)
+
 ## Conditions for a real pilot
 
 A lender would need a safe, authorised call route, borrower identity and privacy procedures,

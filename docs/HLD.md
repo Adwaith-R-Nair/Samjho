@@ -55,7 +55,8 @@ at startup. The optional recording path is for consented demo recording outside 
 
 | Screen | What runs | Boundary |
 |---|---|---|
-| `/` | Classic landing and test interface with typing, browser mic, phone and local playback when available. The WebGL print has an SVG fallback. | Its animations load third-party scripts. Use the stage for a locally served presentation. |
+| `/` | Play two captioned guide chapters, then compare fixed text endings run through separate sessions. A summary can go to the receipt checker. | All inputs are fictional. No mic, personal data, provider keys or live review rows. Selecting an ending cannot issue a real loan. |
+| `/classic` | Classic landing and test interface with typing, browser mic, phone and local playback when available. The WebGL print has an SVG fallback. | Its animations load third-party scripts. Use the stage for a locally served presentation. |
 | `/stage` | Live test by typing, mic or phone. Focus view projects the current exchange and five checks. Exit for the detailed first and latest checks. Both views can open a receipt. | Masking helps during projection. The operator still receives session events and can download a sensitive record. Use synthetic input only. |
 | `/guide` | Compare weekly budgets and explore dated payments across two adjacent months. Ask about deductions, cost, timing or a missed payment. Play available synthetic explanations at normal or slower speed, or use the mic for a live question. | Fixed answers only. No underwriting, loan decision, signed receipt or queue entry. |
 | `/lab` | Replay a successful five-fact check twice. Compare an affirmative reference with a chosen last reply and optionally one follow-up. | Synthetic and independent of the stage. Typed trials run offline. Optional microphone trials use Sarvam. A second reply runs only while the engine is waiting. |

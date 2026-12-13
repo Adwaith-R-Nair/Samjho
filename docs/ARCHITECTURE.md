@@ -5,7 +5,7 @@ An explanation can change what the borrower knows. It cannot turn five correct n
 a yes. The [HLD](HLD.md) covers components and trade-offs. The [LLD](LLD.md) covers wire
 formats, recognition rules and limits.
 
-## One loan, three paths
+## Paths through a sample loan
 
 ```mermaid
 flowchart LR
@@ -15,7 +15,10 @@ flowchart LR
     T["Typed statement"] --> V{"Figures reconcile?"}
     V -->|No| X["Explain the mismatch"]
     V -->|Yes| F
-    G --> B["Compare weeks locally"]
+    Home["Interactive story"] --> G
+    Home --> Fixed["Server-owned synthetic endings"]
+    Fixed --> F
+    G --> B["Compare weeks and calendar months locally"]
     G --> A["Fixed explanations"]
     L --> S["Synthetic comparison only"]
     F --> D["Teach and check"]
@@ -24,12 +27,16 @@ flowchart LR
     P --> R["Seal record"]
     I --> R
     R --> E["Signed summary"]
-    R --> Q["Bounded review queue"]
+    R -->|Live tests only| Q["Bounded review queue"]
     Q --> Triage["Check a proposed staff step"]
     Q -. optional .-> Recovery["Encrypted local instructions at close"]
     E --> C["Local signature check"]
     Q --> M["Per-fact improvement counts"]
 ```
+
+**Story.** At the root, two narrated chapters use the guide and a third uses separate fixed
+synthetic sessions. Both scripted outcomes can include signed receipts. The browser can open
+one for verification without replacing its Stage receipt. Synthetic stories bypass the review queue.
 
 **Guide.** Pick a statement and ask a question. The application classifies it into a small set
 of topics, reads the statement and serves a fixed response. A content hash associates an answer

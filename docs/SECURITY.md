@@ -25,7 +25,7 @@ The [LLD](LLD.md) lists the channels and data structures.
   the page. Keep it out of links. With no code, review results are scoped to this browser's live
   tests plus synthetic examples. Treat the operator screen as sensitive.
 - API responses disable storage by caches. Provider logging is reduced. This does not govern
-  reverse proxies, browser extensions or external providers. The classic landing page uses
+  reverse proxies, browser extensions or external providers. The page at `/classic` uses
   third-party scripts. Use the locally served stage for a controlled demonstration.
 - Bound request sizes, session counts, phone rate limits and voice concurrency reduce exposure.
   Public speech access with a configured key still costs money. Use upstream quotas and a

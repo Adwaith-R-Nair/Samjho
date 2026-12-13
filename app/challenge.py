@@ -2,6 +2,7 @@
 
 import re
 
+from app.flow import Session
 from app.loan import FACTS, SAMPLE_LOAN
 from app.sessions import make_session
 
@@ -19,16 +20,20 @@ _EVENTS = ("question_for_lender", "answered", "terms_read_back", "coached", "pri
            "consent_rechecked", "numbers_in_english")
 
 
-def _play(lang: str, replies: list[str]) -> dict:
+def _opening(lang: str) -> Session:
     session = make_session(loan=SAMPLE_LOAN, lang=lang, recording=False, synthetic=True)
     session.start()
     for text in _OPENING[lang]:
         session.hear(text)
-    summary = session.summary()
-    if (session.state != "final_consent" or summary["right_first_answer"] != len(FACTS)
+    if (session.state != "final_consent" or session.summary()["right_first_answer"] != len(FACTS)
             or not session.private_asked or session.extra_money_reported is not False):
         raise RuntimeError("The sample did not reach the decision with all facts correct.")
+    return session
 
+
+def _play(lang: str, replies: list[str]) -> dict:
+    session = _opening(lang)
+    summary = session.summary()
     turns = []
     flags = []
     for reply in replies:
@@ -79,6 +84,43 @@ def run(lang: str, replies: list[str]) -> dict:
 
 def _line(en: str, hi: str, ml: str) -> dict[str, str]:
     return {"en": en, "hi": hi, "ml": ml}
+
+
+_ENDINGS = {
+    "agree": _REFERENCE,
+    "pressure": _REFERENCE,
+    "decline": _line("Yes, but I don't want this loan.", "हाँ, समझ गई। लोन नहीं लेना।", "എനിക്ക് വായ്പ വേണ്ട"),
+    "later": _line("I need time.", "मुझे समय चाहिए।", "എനിക്ക് സമയം വേണം"),
+}
+_DEMAND = _line("They asked for extra money.", "अलग से पैसे माँगे।", "അവർ അധികം പണം ചോദിച്ചു.")
+
+
+def story(lang: str, ending: str) -> dict:
+    """Issue a sample receipt only for a finished, server-authored script."""
+    if lang not in _OPENING or ending not in _ENDINGS:
+        raise ValueError("Choose a story language and ending.")
+    session = _opening(lang)
+    line = _ENDINGS[ending][lang]
+    lead = _DEMAND[lang] if ending == "pressure" else None
+    # Malayalam stops at the first report. Both clauses belong to that single turn.
+    replies = [line]
+    if lead:
+        replies = [f"{lead} {line}"] if lang == "ml" else [lead, line]
+    events = []
+    for reply in replies:
+        events = session.hear(reply)
+    closed = next((event for event in events if event["type"] == "record"), None)
+    if not closed or any(entry["kind"] == "error" for entry in session.ledger.entries):
+        raise RuntimeError("The sample story could not finish.")
+    record = closed["record"]
+    return {
+        "line": line,
+        "lead": lead,
+        "after": record["right_after_samjho"],
+        "consent": record["consent"],
+        "flags": [entry["case"] for entry in record["entries"] if entry["kind"] == "case"],
+        "receipt": closed["receipt"],
+    }
 
 
 # Only these fixed lines reach speech. The comparison contains no transcript.

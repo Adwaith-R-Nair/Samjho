@@ -222,6 +222,8 @@ connectForm("attempt", "reply", line => compare([line], null));
 connectForm("follow", "second", line => followUp?.(line));
 $("retry").onclick = () => retry?.();
 $("language").onchange = startLab;
+const requestedLang = new URLSearchParams(location.search).get("lang");
+if (["en","hi","ml"].includes(requestedLang)) $("language").value = requestedLang;
 window.addEventListener("pagehide", () => {
   if (micSession) { window.samjhoVoice.stop(); micMode(false); }
   active?.abort();

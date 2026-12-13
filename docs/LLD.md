@@ -19,7 +19,7 @@ entries and temporary signing keys are local to that process.
 | Speech and calls | `app/voice.py`, `app/browser_serializer.py`, `app/voice_failure.py`, `app/voice_logging.py`, `app/phone.py`, `app/limits.py` | Audio, error handling, event delivery and bounded dialling |
 | Evidence | `app/record.py`, `app/receipts.py`, `app/recording.py` | Event ledger, signature and separately authorised replay files |
 | Review | `app/records.py`, `app/insights.py` | In-memory record copies, scoped summaries and per-fact counts |
-| Web | `web/` | Classic page and separate stage, guide, lab, proof and lender screens. Shared scripts include `desk.js` and `voice.js`. |
+| Web | `web/` | Illustrated story at `/`, classic page at `/classic` and separate stage, guide, lab, proof and lender screens. Shared scripts include `desk.js` and `voice.js`. |
 | Verification | `scripts/verify_record.py`, `scripts/verify_receipt.py`, `eval/`, `tests/` | Offline checks, labelled phrases and automated tests |
 
 ## 2. Statement selection and eligibility
@@ -219,7 +219,20 @@ multi-fact parser do not run here. The walkthrough tests the scripted path only.
 | `GET /api/guide` | `examples` with both loans, including fee, insurance, stated APR and total above cash. |
 | `POST /api/guide` | `lang`, sample `loan` and a nonblank `question` of 1 to 300 characters. A fresh `Guide` returns `guide` and `say` events plus an optional `audio` URL. |
 | `GET /api/example/{name}` | Scripted `turns` labelled `SYNTHETIC`. Nine scenarios for Hindi or English. For Malayalam use `GET /api/example/malayalam?lang=ml`. |
+| `POST /api/challenge/story` | Only `lang` and `ending` (`agree`, `pressure`, `decline`, `later`). Reject extra fields. Return a fixed line, optional lead, score, decision, flags and an optional synthetic receipt. |
 | `POST /api/challenge` | `lang` in `hi`, `en` or `ml` and `replies` with one or two nonblank strings of 1 to 300 characters each. Returns `reference_line`, `reference`, `trial` and `lang`. |
+
+`web/story.js` reads the first sample by ID. The first two scenes fetch fixed guide answers
+and draw the seek bar from each local MP3. If decoding fails the native slider stays available.
+Rain and dust follow the clip clock. Pausing freezes them and reduced motion hides them. An abort controller isolates every new scene and language selection. No mic or recording starts.
+The web server allows only listed artwork and fonts alongside the existing page and audio types.
+
+For the last scene the server runs the same synthetic opening as the reply lab, checks the five
+grades and private opening, then feeds fixed words into the normal session. English and Hindi
+use a demand followed by agreement. Malayalam closes immediately on a demand, so the example
+uses both clauses in one turn. Only these fixed scripts can yield a story receipt. No client
+choice can specify a grade or verdict. The free reply endpoint remains separate. A story
+receipt travels via `samjho_story_receipt` to `/proof#story`. The Stage receipt has its own key.
 
 `/guide` uses fixed topics, asks the lender to clarify unspecified terms and avoids personal
 advice. `web/guide.js` computes each weekly surplus or shortfall locally. A calendar uses UTC dates at seven-day intervals, groups payments by month and marks the first date above a fixed monthly budget. The two samples start at fictional dates. The slider and date never leave the browser. Selecting a sample
@@ -521,7 +534,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **3,152 tests** and
+Run `python -m pytest -q` in the project environment for the **3,175 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

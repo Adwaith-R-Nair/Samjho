@@ -36,6 +36,105 @@ async function exercise(browser, width, height) {
   for (const channel of ["phone", "voice", "extract", "record", "replay"]) {
     assert.equal(status[channel].ready, false, "Expected an isolated instance");
   }
+  await go("/");
+  await wait("playStory");
+  await checkScreen();
+  assert.equal(await id("live").getAttribute("href"), "/stage?lang=en");
+  if (width === 390) {
+    await click("menu");
+    assert(await id("guide").evaluate(a => document.activeElement === a));
+    await page.keyboard.press("Escape");
+    assert(await id("menu").evaluate(a => document.activeElement === a));
+  }
+  assert.equal(await id("clip").getAttribute("src"), null);
+  await id("playStory").focus();
+  await page.keyboard.press("Enter");
+  await wait("copy", "48,410");
+  await page.waitForFunction(() => !document.querySelector("#clip").paused);
+  assert(await id("weather").isHidden());
+  await click("pause");
+  await click("slow");
+  assert.equal(await id("clip").evaluate(c => c.playbackRate), 0.8);
+  await id("seek").press("End");
+  await checkScreen();
+  await page.locator("#actions button").first().click();
+  await wait("headline", "4,500");
+  if (width === 1366) {
+    await page.emulateMedia({ reducedMotion:"no-preference" });
+    await wait("weather");
+    await page.waitForFunction(() => {
+      const canvas = document.getElementById("weather");
+      return canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data.some(n => n);
+    });
+    await click("pause");
+    const still = await id("weather").evaluate(c => c.toDataURL());
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    assert.equal(await id("weather").evaluate(c => c.toDataURL()) === still, true);
+    await page.emulateMedia({ reducedMotion:"reduce" });
+    await id("weather").waitFor({state:"hidden"});
+    await page.waitForFunction(() => document.getElementById("weather").hidden);
+  }
+  await page.getByRole("button", {name:"Enough",exact:true}).click();
+  await wait("copy", "120");
+  assert.equal(await page.locator(".weeks span").count(), 5);
+  await checkScreen();
+  await page.getByRole("button", {name:"Short",exact:true}).click();
+  await wait("headline", "975 short");
+  await page.locator("#actions button").first().click();
+  await wait("copy","Private review");
+  await checkScreen();
+  await page.getByRole("button", {name:"Refusal"}).click();
+  await wait("copy","Declined");
+  await id("language").selectOption("ml");
+  await wait("copy","വായ്പ");
+  await page.getByRole("button", {name:"Extra demand"}).click();
+  await wait("copy","Private review");
+  await page.evaluate(() => sessionStorage.setItem("samjho_receipt","untouched"));
+  await page.getByRole("button", {name:"Verify receipt for Replay"}).click();
+  await wait("checkTitle", "Signature verified");
+  await wait("reviewStatus", "Needs a person");
+  await wait("choice", "No agreement recorded");
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("samjho_receipt")), "untouched");
+  await click("changeReview");
+  await wait("bitCount", "of 256 bits changed");
+  const storyReceipt = await page.evaluate(() => JSON.parse(sessionStorage.getItem("samjho_story_receipt")));
+  const digest = doc => require("node:crypto").createHash("sha256")
+    .update("Samjho receipt v2\n" + JSON.stringify(doc, Object.keys(doc).sort())).digest();
+  const before = digest(storyReceipt.document);
+  const after = digest({...storyReceipt.document, review_needed:false});
+  const distance = before.reduce((n, b, i) => n + (b ^ after[i]).toString(2).replaceAll("0","").length, 0);
+  assert.equal(await id("bitCount").textContent(), distance + " of 256 bits changed");
+  assert(await id("ticket").isHidden());
+  assert(await id("impressions").isVisible());
+  await checkScreen();
+  await click("restore");
+  await wait("checkTitle", "Signature verified");
+  assert(await id("impressions").isHidden());
+  if (width === 390) {
+    await go("/");
+    await page.route("**/api/guide", route => route.abort(), {times:1});
+    await click("playStory");
+    await wait("headline", "unavailable");
+    await checkScreen();
+    await page.route("**/static/spoken/*", route => route.abort());
+    await page.getByRole("button", {name:"Try again"}).click();
+    await wait("audioNotice","Audio unavailable");
+    await wait("caption", "forty-eight");
+    await page.unroute("**/static/spoken/*");
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route("**/api/guide", async route => { await gate; await route.continue(); }, {times:1});
+    await page.locator("#actions button").first().click();
+    await wait("loading");
+    await page.locator('[data-scene="3"]').click();
+    await wait("copy","Private review");
+    release();
+    await page.getByRole("button", {name:"More time"}).click();
+    await wait("copy","Later");
+    assert(await id("clip").evaluate(c => c.paused && !c.getAttribute("src")));
+    await click("back");
+    await wait("playStory");
+  }
   await go("/stage?lang=ml");
   await wait("loanTools");
   await checkScreen();

@@ -295,9 +295,10 @@ document.addEventListener("keydown", event => {
 });
 try { theme(sessionStorage.getItem("samjho_theme") === "light"); } catch {}
 
-if (location.hash === "#latest") {
+if (location.hash === "#latest" || location.hash === "#story") {
   let text;
-  try { text = sessionStorage.getItem("samjho_receipt"); } catch {}
+  const name = location.hash === "#story" ? "samjho_story_receipt" : "samjho_receipt";
+  try { text = sessionStorage.getItem(name); } catch {}
   if (text) {
     fromStage = true;
     openReceipt(text);

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#052421">
+  <title>Samjho | Her voice. Her choice.</title>
+  <meta name="description" content="Hear a sample loan, count the payments and compare two endings. Samjho checks what she understood and records her choice separately.">
+  <link rel="preload" as="image" href="/static/print/call.webp">
+  <link rel="stylesheet" href="/static/story.css">
+  <script defer src="/static/story.js"></script>
+  <script defer src="/static/weather.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="triangle" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4.4q0-1.9 1.6-1l13 7.6q1.6 1 0 2l-13 7.6Q6 21.5 6 19.6z"/></symbol>
+    <symbol id="bars" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+  </svg>
+  <div id="art" aria-hidden="true">
+    <img class="visible" data-still="call" src="/static/print/call.webp" alt="" fetchpriority="high">
+    <img data-still="cash" src="/static/print/cash.webp" alt="" fetchpriority="low">
+    <img data-still="rain" src="/static/print/rain.webp" alt="" fetchpriority="low">
+    <canvas id="weather" hidden></canvas>
+  </div>
+  <header>
+    <a href="/" class="brand" aria-label="Samjho home">
+      <svg viewBox="0 0 44 44" aria-hidden="true"><path stroke-width="3.6" d="M3 20v5m6-12v18m6-24v31m6-35v38m6-30v22m6-18v14m6-9v4"/></svg>Samjho
+    </a>
+    <nav id="nav" aria-label="Samjho">
+      <a id="guide" href="/guide">Loan guide</a>
+      <a id="lab" href="/lab">Try a reply</a>
+      <a href="/lender">Review</a>
+      <a href="/proof">Verify receipt</a>
+    </nav>
+    <a class="live" href="/stage" id="live">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4q1-1 4-1l2.1 5-2.3 2.2a17 17 0 0 0 6 6l2.2-2.3 5 2.1q0 3-1 4C16 24 0 8 4 4z"/></svg>
+      <span>Conversation</span>
+    </a>
+    <button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 16h18"/></svg></button>
+  </header>
+  <main>
+    <div id="cover">
+      <p class="kicker">An interactive voice story</p>
+      <h1>Her voice.<br><em>Her choice.</em></h1>
+      <p class="deck">Before she says yes to a loan, can she explain what it will cost her?</p>
+      <div class="row">
+        <button id="playStory" class="primary"><svg aria-hidden="true"><use href="#triangle"/></svg>Play story</button>
+        <label class="language" id="languageControl">
+          <svg aria-hidden="true"><use href="#sound"/></svg>
+          <select id="language" aria-label="Story language">
+            <option value="en">English</option><option lang="hi" value="hi">हिन्दी</option><option lang="ml" value="ml">മലയാളം · Beta</option>
+          </select>
+        </label>
+      </div>
+      <p class="fine">Synthetic loan and voice <span>·</span> No mic needed</p>
+      <noscript>Enable JavaScript to play this story.</noscript>
+    </div>
+    <section id="scene" hidden aria-label="Interactive story">
+      <div class="sceneTop"><button id="back" aria-label="Back to title"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        <span class="kicker" id="chapter"></span><div id="languages"></div>
+      </div>
+      <div id="frame" aria-busy="false">
+        <h2 tabindex="-1" id="headline"></h2>
+        <div id="copy"></div>
+        <div id="narrator" hidden>
+          <div class="player">
+            <button id="pause" class="round" aria-label="Play explanation"><svg aria-hidden="true"><use href="#triangle"/></svg></button>
+            <div id="track">
+              <svg viewBox="0 0 384 40" preserveAspectRatio="none" aria-hidden="true"><path id="wave" stroke-width="2.7"/><use id="played" href="#wave"/></svg>
+              <input type="range" min="0" max="100" value="0" step="0.1" id="seek" aria-label="Seek in explanation">
+            </div>
+            <span id="time"></span>
+            <button id="slow" aria-pressed="false" aria-label="Slower playback">1×</button>
+          </div>
+          <audio id="clip" preload="none"></audio>
+          <p id="caption"></p>
+        </div>
+        <p id="audioNotice" role="status"></p>
+        <div class="row" id="actions"></div>
+      </div>
+      <p role="status" id="loading" hidden>Opening the example…</p>
+      <p class="fine" id="note"></p>
+    </section>
+    <div id="error" role="alert" hidden></div>
+  </main>
+  <footer>
+    <nav aria-label="Story chapters" id="chapters">
+      <button data-scene="1"><img src="/static/print/cash.webp" alt=""><span><small>01</small>Cash in hand</span></button>
+      <button data-scene="2"><img src="/static/print/rain.webp" alt=""><span><small>02</small>The fifth week</span></button>
+      <button data-scene="3"><img src="/static/print/call.webp" alt=""><span><small>03</small>Two endings</span></button>
+    </nav>
+    <a id="classic" href="/classic#start">Classic view</a>
+    <button id="screen" class="round" aria-label="Full screen" title="Full screen" hidden><svg aria-hidden="true"><use href="#expand"/></svg></button>
+  </footer>
+</body>
+</html>

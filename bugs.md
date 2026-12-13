@@ -6,6 +6,11 @@ testing. The [build log](docs/BUILD_LOG.md) records the sequence of changes. The
 
 ## Fixed and covered
 
+- **Motion preference change.** While the payment scene was paused, a browser check read the previous canvas visibility before the motion preference event arrived. A CSS media query now hides the layer immediately, and the test separately waits for the JavaScript handler to stop drawing.
+
+- **Story navigation.** At 320 pixels the header ran three pixels wide. Tab skipped the expanded mobile links. The first English selection also linked to the default Hindi stage. Reduced the small wordmark, moved focus into the open menu and synchronised the selected language on initial load and on changes. Checked the menu, Escape, three language choices and narrow screens.
+- **Late and missing story responses.** Added request cancellation, a retry and readable captions. With a delayed guide response, switching to a text ending keeps the old audio stopped. Blocking MP3 playback leaves the explanation and controls usable.
+
 - **Narrow payment calendar.** Month cost and remaining funds crowded each other at small widths. The mobile layout now stacks the figures, shows the first uncovered date, and keeps every month reachable by keyboard. Checked in Chrome down to 320 pixels.
 
 | ID | What went wrong | Cause and fix | Regression evidence |

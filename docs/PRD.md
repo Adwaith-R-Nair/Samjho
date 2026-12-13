@@ -49,10 +49,14 @@ channel access and review capacity. No customer contract, revenue or adoption is
 
 ## 3. Experience
 
+The home page lets a visitor play a fictional loan story. A visitor can enter any chapter, change the
+language, rewind a spoken explanation and predict what happens with a fifth payment. The final chapter
+replays fixed decisions. A live test is always a separate action.
+
 1. On `/guide` compare two weekly examples and try a weekly budget. Play the available synthetic
    explanations at normal or reduced speed. Ask by text or, with speech configured, microphone. Continue with a chosen sample and language in a fresh conversation.
 2. On `/stage` start by typing, browser mic or an explicitly requested phone call. The classic
-   page at [the site root](http://localhost:7860/) also supports live tests. Ask permission before the explanation. Ask separately
+   page at [the original interface](http://localhost:7860/classic) also supports live tests. Ask permission before the explanation. Ask separately
    for permission to save a recording wherever saving is offered.
 3. Explain the loan, answer questions and invite the person to say it back. Check net payout,
    total deductions, instalment, frequency and total repayment. Clarify only where needed.
@@ -114,6 +118,8 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-44 | Let a user explore the full payment calendar for either example. Show the first date above a fictional monthly budget. Keep date and budget changes local. |
 | FR-45 | Let a presenter enlarge captions and see five current grades. Keep controls and masking intact. Restore the detailed view on Escape. |
 | FR-46 | After a verified receipt is edited on a copy, show the failed signature check and the number of changed hash bits. Restore by rechecking the original. |
+| FR-47 | Serve a self-contained story in three chapters. Preserve captions if voice playback fails. Support English, Hindi and Malayalam beta for the sample material. The surrounding interface is in English. |
+| FR-48 | Compare a normal agreement to an extra demand, a refusal or a request for time. Accept only fixed endings. Display actual session results and offer separate synthetic receipts when signing is available. Leave live records and the Stage receipt untouched. |
 
 ## 5. Quality goals and evidence
 
