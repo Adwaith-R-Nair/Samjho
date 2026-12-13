@@ -101,6 +101,7 @@ process or expiring an idle text session can leave no finished record.
   seconds and checks the returned numbers against an allowed set. This cannot ensure every claim
   is correct. Direct fact checks use fixed replies. Open questions can remain for lender review.
 - **Choice.** The private question follows an alone check. A skipped check can leave a callback.
+  The private check recognises some amount-specific demands even without the word “extra”.
   Recognised extra-money demands and affordability concerns create independent flags. The final
   question accepts a standalone request for a recap of the active loan. It reads the terms and asks
   again. Hindi and English also have a closing recap on ordinary final decisions. A privacy skip disables this recap. A recognised

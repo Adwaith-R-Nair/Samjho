@@ -173,7 +173,7 @@ _REPORT = re.compile(
     r"धमका|धमकी|वादा|पैसे\s+माँग|पैसे\s+मांग|रिश्वत|कमीशन|dhamka|dhamki|vaada|wada|paise\s+maang|rishwat|commission|"
     r"threat|promis|bribe|asked\s+(?:me\s+)?for\s+money|"
     r"\b(?:made me|asked (?:me )?to|had to|forced me to|want(?:ed)? me to)\s+(?:pay|give|hand over)\b|"
-    r"\b(?:asked me for|took money|pay me or else)\b|"
+    r"\b(?:asked me for(?! (?:my |the )?(?:address|name|documents?)\b)|took money|pay me or else)\b|"
     r"(?:ne ma+ng[aei]|ने म[ांँ]+ग[ाेी])",
     re.IGNORECASE,
 )
@@ -533,6 +533,49 @@ def _staff_payment(text: str) -> bool:
     return False
 
 
+_REQUEST_VERB = re.compile(
+    r"\b(?:ask(?:ed|ing)?|charged|took|wants?|wanted|requested|demand(?:ed|ing)?|ma+ng\w*)\b|म[ांँ]+ग"
+)
+_DENIED_AMOUNT = re.compile(
+    r"\b(?:nobody|no one|not|never|didn't|wasn't|nahin?|nhi) (?:me |us )?$|नहीं? $|"
+    r"\b(?:(?:nobody|no one) said|(?:not true|false) that)\b"
+)
+_ORDINARY_AMOUNT = re.compile(
+    r"\s+(?:(?:rupees?|rupaye|रुपये|रुपए) )?(?:(?:as|for) )?(?:(?:the|my|an?) )?"
+    r"(?:(?:weekly|monthly|(?:each|every|per) (?:week|month)|instal{1,2}ments?|processing fees?|"
+    r"fees?|insurance|(?:more )?(?:things?|cop(?:y|ies)|documents?|photos?|signatures?|witness(?:es)?)|days?|weeks?|"
+    r"minutes?|hours?|months?|years?|id cards?|har hafte|kisht|bima)\b|हर हफ्ते|किश्त|किस्त|बीमा)"
+)
+_SIDE_PAYMENT = re.compile(
+    r"\b(?:extra|additional|bribe|tip|gift|privately|separately|on the side|on top of|alag se|aur ma+ng\w*)\b|"
+    r"अलग से|और म[ांँ]+ग|ऊपर से|रिश्वत"
+)
+_REPORT_BREAK = re.compile(
+    r"[.!?।;]|,(?!\d)|\b(?:but|lekin)\b|लेकिन|"
+    r"\bpar (?=agent|usne|unhone|sahab)| पर (?=एजेंट|अधिकारी|उसने|उन्होंने|साहब)|"
+    r"\band (?=(?:the|an?|he|she|they|i|we|someone|threatened|demanded|asked|took) )"
+)
+
+
+def _report_clauses(text: str):
+    """Keep an unrelated denial, hypothetical or ordinary fee out of amount reports."""
+    text = re.sub(r"\brs\.", "rs", text.lower().replace("’", "'"))
+    text = re.sub(r", (?:just |only )?(?:the )?(?=processing fee|insurance|weekly instalment)", " ", text)
+    for part in _REPORT_BREAK.split(" ".join(text.split())):
+        clause = part.strip()
+        verbs = list(_REQUEST_VERB.finditer(clause))
+        if verbs and (amounts := parse_numbers(clause)):
+            # Two requests can arrive without punctuation. A denial before
+            # the first one does not apply to a subsequent demand.
+            if all(_IF.search(clause, 0, verb.start()) or _DENIED_AMOUNT.search(clause[:verb.start()])
+                   or re.search(r"\b(?:i|we) $", clause[:verb.start()]) for verb in verbs):
+                continue
+            if (len(verbs) == 1 and not _SIDE_PAYMENT.search(clause)
+                    and any(_ORDINARY_AMOUNT.match(clause, n.end) for n in amounts)):
+                continue
+        yield clause
+
+
 def _private_answer(text: str) -> bool | None:
     clean = re.sub(r"[\s,.!।]+", " ", text.lower().replace("’", "'")).strip()
     # Her own promise to repay is separate from anything offered by an agent.
@@ -547,9 +590,15 @@ def _private_answer(text: str) -> bool | None:
         return True
     if re.fullmatch(r"(?:what do you mean by|what is) (?:extra money|a bribe|a threat|a different promise)\??", clean):
         return None
-    if (_DEMAND.search(clean) or _REPORT.search(clean) or _STRONG_DEMAND.search(clean) or _staff_payment(clean)
-            or _EXTRA_REQUEST.search(clean) or _personal_payment_report(text)):
+    # A routine amount must never hide a separate threat, promise or payment.
+    if (_THREAT.search(clean) or re.search(r"promis|vaada|wada|वादा", clean)
+            or _staff_payment(clean) or _personal_payment_report(text)):
         return True
+    for clause in _report_clauses(text):
+        clean = _OWN_PROMISE.sub("", re.sub(r"[\s,]+", " ", clause).strip())
+        if (_DEMAND.search(clean) or _REPORT.search(clean) or _STRONG_DEMAND.search(clean)
+                or _EXTRA_REQUEST.search(clean) or _reported_payment(clause)):
+            return True
     return None
 
 
@@ -557,12 +606,25 @@ def _private_answer(text: str) -> bool | None:
 # Look for a reported request or collection, not a scheduled weekly payment.
 _REPORTED_PAYMENT = re.compile(
     rf"(?:{_INTERMEDIARY}|\b(?:he|she|they|someone)\b) (?:has |had )?"
-    r"(?:(?:asked|wanted|took|requested|demanded) (?:me |us )?(?:for )?"
-    r"(?:an? )?(?:additional |extra )?(?:(?:cash|money)\b(?! in hand)|"
-    r"(?:(?:rs\.? *|₹ *)?\d[\d,]*\b|(?:\w+ ){1,4}rupees?\b)(?! (?:rupees? )?(?:weekly|every|per|instalment)))"
+    r"(?:(?:asked|wanted|wants|took|requested|demanded|charged|(?:is|are) (?:asking|demanding)) (?:me |us )?(?:for )?"
+    r"(?:an? )?(?:another |additional |extra )?(?:(?:cash|money)\b(?! in hand)|"
+    r"(?:\w+ ){1,4}rupees?\b|(?:(?:rs|inr|₹) *)?(?P<amount>(?=\w)))"
     r"|(?:said|says) (?:the )?(?:money|cash) (?:is |was )?for (?:his|her|their) (?:own )?pocket\b)",
     re.IGNORECASE,
 )
+
+
+def _reported_payment(clause: str) -> bool:
+    for report in _REPORTED_PAYMENT.finditer(clause):
+        if _IF.search(clause, 0, report.start()):
+            continue
+        if report.group("amount") is None:
+            return True
+        # The number must begin the request. Keep looking after unrelated requests.
+        amounts = parse_numbers(clause[report.end():])
+        if amounts and amounts[0].start == 0:
+            return True
+    return False
 
 
 def _payment_report(text: str) -> bool:
@@ -572,11 +634,7 @@ def _payment_report(text: str) -> bool:
         return True
     if _personal_payment_report(text):
         return True
-    for clause in re.split(r"[!?।]|\bbut\b|लेकिन", text, flags=re.IGNORECASE):
-        report = _REPORTED_PAYMENT.search(" ".join(clause.split()))
-        if report and not _IF.search(clause, 0, report.start()):
-            return True
-    return False
+    return any(_reported_payment(clause) for clause in _report_clauses(text))
 
 
 def _delayed_private_denial(text: str) -> bool:

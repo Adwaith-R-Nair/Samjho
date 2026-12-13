@@ -29,7 +29,7 @@ a legacy receipt and removal of the comparison after an edit or a failed check.
 ## Off-script review
 
 ```sh
-python -m pytest -q tests/test_frequency_safety.py tests/test_amount_safety.py tests/test_private_safety.py tests/test_demo_promises.py tests/test_judge_scenarios.py
+python -m pytest -q tests/test_frequency_safety.py tests/test_amount_safety.py tests/test_private_safety.py tests/test_private_demand_amount.py tests/test_demo_promises.py tests/test_judge_scenarios.py
 ```
 
 The review started from the release at `67d778a`. A targeted 57-case development suite passed

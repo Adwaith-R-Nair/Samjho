@@ -176,6 +176,11 @@ decision rules use `consent_answer` plus context checks.
   An explicit refusal during teaching can end the session. In guided recall, a new red or
   amber verdict replaces a previous green and reopens the fact within its remaining repair
   budget. The first answer is preserved. Exhausted attempts stay closed.
+- The private question can recognise an intermediary asking for a specific amount, including
+  number words. The same report detector also runs outside this question. Check the object
+  of the request and look for a separate report alongside an ordinary payment or denial.
+  A bare number, a question about a hypothetical fee or a count of documents alone does
+  not establish a demand. The examples are regression cases, not complete language coverage.
 - In Hindi and English, a detected demand or missing private answer prevents `given`.
   A recognised open question about unpriced payment charges has the same effect. Keep the
   actual words in the restricted record, append `agreement_withheld` and issue `not_given`.
@@ -540,7 +545,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **3,175 tests** and
+Run `python -m pytest -q` in the project environment for the **3,280 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

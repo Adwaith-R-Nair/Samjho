@@ -88,3 +88,12 @@ fact and carry unresolved statements forward. An assertion caught an extra callb
 a private threat. Keep the confidential hold. Another check found that “feels” matched
 the substring “fee”. The guide and fixed answer now match the complete word.
 See `tests/test_early_report.py`, `tests/test_changed_answer.py` and the handset tests.
+
+## 13 December 2026 | A request for a sum during the private question
+
+On the second fictional loan, “The agent asked for five hundred rupees” could be missed.
+A later “no” was then treated as a denial of extra money and “yes” could close as clear.
+The private question now checks direct requests for amounts alongside other reports.
+The initial filter also hid a second report after a denial and a threat beside a routine
+fee. Preserve these separately and retain a later refusal. Added positive and negative
+examples in `tests/test_private_demand_amount.py`. Unfamiliar speech can still be missed.

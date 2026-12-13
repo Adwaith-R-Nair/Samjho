@@ -885,3 +885,15 @@ The staff checks passed 19/19. The integrated Python suite has 3,152 tests.
 - Checked fresh typed sessions using fictional terms on both samples in Chrome at 1366, 390 and
   320 pixels. A refusal and an extra demand stayed separate. The review exercise blocked redial
   and simple closure while preserving confidential review. No live speech or calls in this test.
+
+## 13 December 2026 | Preserve a reported demand and a refusal
+
+- Reproduced a false clear result on a fully understood fictional loan. A request for five
+  hundred rupees could be missed at the private question even though an earlier prompt could
+  recognise it. Applied the amount check there too. The first fix filtered an entire statement
+  on a denial or routine fee. Independent review found it also suppressed a second demand or
+  a separate threat. Revised the checks and added mixed statements with no punctuation.
+- Added 105 synthetic tests covering digits, number words, Hindi, English, refusals, review flags,
+  ordinary charges, denials, hypothetical questions and non-financial counts. A further pass
+  caught requests in the present tense and false holds on “one more document”. All 105 passed
+  in the targeted run. These tests do not measure real speech recognition or field performance.
