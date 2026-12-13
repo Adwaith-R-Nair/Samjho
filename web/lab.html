@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/static/stage.css">
   <link rel="stylesheet" href="/static/ink.css">
   <link rel="stylesheet" href="/static/lab.css">
+  <script defer src="/static/js/voicefield.js"></script>
   <script defer src="/static/ink.js"></script>
   <script defer src="/static/desk.js"></script>
   <script defer src="/static/voice.js"></script>
@@ -31,10 +32,12 @@
       </label>
     </div>
     <div class="labHeading">
-      <h1>Same five facts. <em>Different decisions.</em></h1>
-      <svg aria-hidden="true" class="ink" viewBox="0 0 320 90"></svg>
+      <div>
+        <h1>Same five facts. <em>Different decisions.</em></h1>
+        <p class="lead">She explained the loan correctly. Change her answer to <strong>“Do you want this loan?”</strong></p>
+      </div>
+      <span class="liveInk" aria-hidden="true"><svg class="ink whorl" viewBox="0 0 100 106"></svg><canvas></canvas></span>
     </div>
-    <p class="lead">She explained the loan correctly. Change her answer to <strong>“Do you want this loan?”</strong></p>
     <noscript>Turn on JavaScript to run the two synthetic conversations.</noscript>
     <div id="problem" hidden>
       <p id="error" role="alert"></p><button type="button" id="retry">Try again</button>

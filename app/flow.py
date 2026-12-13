@@ -1332,6 +1332,15 @@ class Session:
         self._ask_again()
         return True
 
+    def _read_back_rounded(self, graded: dict[str, Verdict]) -> bool:
+        """Rounding can earn credit, but only the loan supplies the exact figures we say."""
+        rounded = [fact for fact in TOLERANCE if fact in graded and graded[fact].status == "green"
+                   and graded[fact].said != truth(self.loan, fact)]
+        if not rounded:
+            return False
+        self._say(lines.exact_amounts(self.loan, rounded))
+        return True
+
     def _on_teachback(self, text: str) -> None:
         if self._someone_else_answered(text):
             return
@@ -1354,8 +1363,9 @@ class Session:
             return
         for v in graded.values():
             self._fact(v)
-        right = sum(1 for v in self.verdicts.values() if v.status == "green")
-        self._say(lines.praise(right, len(FACTS)))
+        if not self._read_back_rounded(graded):
+            right = sum(1 for v in self.verdicts.values() if v.status == "green")
+            self._say(lines.praise(right, len(FACTS)))
         # "हाथ में 48410 आएंगे, पर ये बताइए कि बीमा क्यों लिया है?": the question was dropped (simulator, 30 Nov).
         if re.search(r"\?|बताइए कि|bataiye ki|batao ki|\bwhy\b|क्यों|kyun", text, re.IGNORECASE):
             # Only the clause that asks, so "हाथ में" in her answer does not choose the answer to her question.
@@ -1370,7 +1380,7 @@ class Session:
     def _on_check(self, text: str) -> None:
         if self._someone_else_answered(text):
             return
-        graded = grade(text, self.loan, self.target)
+        graded = grade(text, self.loan, self.target, monday_recheck=self.rounds["frequency"] > 0)
         # A question instead of an answer gets answered, then Samjho asks its own question again. On a friend's call
         # (29 Nov) "ye bima kya hota hai? bima kitna hai?" during the check was only graded, and she gave up.
         # The word for weeks inside a question ("कितने हफ्तों तक देना होगा?", take 2, 30 Nov) is not her answer about
@@ -1418,7 +1428,8 @@ class Session:
                 revised = True
             elif fact == self.target or previous not in ("green", "unclear"):
                 self._fact(v)
-        if not revised and self.target and self.verdicts[self.target].status == "green":
+        rounded = self._read_back_rounded(graded)
+        if not rounded and not revised and self.target and self.verdicts[self.target].status == "green":
             self._say(lines.well_done(self.praised))
             self.praised += 1
         self._next()

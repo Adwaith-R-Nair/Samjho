@@ -955,3 +955,29 @@ pixels. The SIP page also fit 320 pixels. Each language completed a generated se
 speech check over the browser audio transport. These runs did not test people, a room microphone
 or a telephone. The 60-case loan challenge had no wrong passes, wrong failures or stalls.
 Rendered seven Mermaid diagrams and checked 209 local links and images across 16 documents.
+
+## 13 December 2026 | Scroll, listen and check the figures
+
+Restored the changing fingerprint during the conversation and in Focus view. A mismatch, a
+recheck and a match have distinct colours and text. The private decision returns to neutral.
+The artwork reacts to the existing audio connection. It requires no extra mic permission.
+Added four native scroll sections and localised the story and SIP controls for English, Hindi
+and Malayalam beta. A tap starts narration. Added Malayalam SIP practice, bounded amount
+parsing, native number words, a separate speech check and a quiz in each language.
+
+A follow-up exposed a financial error. The old filter could accept an amount under the wrong
+label. Replaced generated wording with optional topic selection. The current question can reach
+Gemini. Only an allowed topic can select a local reply. Added tests using synthetic alternative
+statements and malformed model output. Added an exact readback after rounded recall and taught
+the Monday recheck more Hindi variants. See [bugs and fixes](../bugs.md).
+
+The previous hosted English SIP check received audio for seven turns but missed two commands.
+The hosted Hindi sequence passed. After switching to practice-specific speech hints, a generated
+English sequence and a Malayalam sequence each completed all seven turns locally. They are
+controlled speech checks. No recording or real caller is included.
+
+Release checks passed with 3,726 Python tests, 13 existing warnings, 71/71 evaluation checks
+and 20 Node tests. The 60-case loan challenge had no wrong passes, wrong failures or stalls.
+Browser exercises passed at 390, 1366 and 1440 pixels. SIP controls and quiz were also checked
+across three languages at 320, 390, 910, 1100 and 1366 pixels. Verified keyboard playback,
+silent scrolling, synthetic grade reactions, reduced motion and fallback artwork.

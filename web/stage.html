@@ -11,9 +11,9 @@
   <script defer src="/static/voice.js"></script>
   <script defer src="/static/loans.js"></script>
   <script defer src="/static/rehearsal.js"></script>
-  <script defer src="/static/stage.js"></script>
   <script defer src="/static/js/voicefield.js"></script>
   <script defer src="/static/stage-field.js"></script>
+  <script defer src="/static/stage.js"></script>
 </head>
 <body>
   <header class="navbar">
@@ -82,6 +82,9 @@
           </div>
         </div>
         <div id="running" hidden>
+          <figure id="voiceArt">
+            <figcaption id="inkCaption" role="status"></figcaption>
+          </figure>
           <div id="dialogue" role="log" aria-live="polite" aria-label="Latest exchange" tabindex="0"></div>
           <div class="controls">
             <div class="flags" id="flags"></div>

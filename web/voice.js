@@ -60,7 +60,7 @@
     if (text === lastStatus) return;
     lastStatus = text;
     const el = ui();
-    el.text.textContent = text;
+    el.text.textContent = window.sipUI?.t(text) ?? text;
     el.end.hidden = !live;
   }
 

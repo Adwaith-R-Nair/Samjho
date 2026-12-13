@@ -22,6 +22,8 @@ from app.receipts import verify
 from scripts.voice_smoke import converse, synthesise, wait_for_server
 
 INVEST_PROMPTS = {
+    "invest-ml": ["മാസം രണ്ടായിരം രൂപ", "വിപണി ഇടിഞ്ഞാൽ", "ബജറ്റ്", "ചോദ്യം ചോദിക്കൂ",
+                  "ഇല്ല", "കൂടുതൽ യൂണിറ്റ്", "നിർത്തൂ"],
     "invest": ["Invest two thousand a month.", "Market crash.", "Check my budget.",
                "Quiz me.", "No.", "More units.", "Stop."],
     "invest-hi": ["हर महीने दो हजार रुपये लगाओ।", "गिरावट दिखाओ।", "बजट बताओ।",
@@ -119,7 +121,7 @@ async def run(mode: str) -> bool:
     if not api_key:
         raise ValueError("Speech service not configured")
     invest = mode in INVEST_PROMPTS
-    language = {"malayalam": "ml", "invest-hi": "hi"}.get(mode, "en")
+    language = {"malayalam": "ml", "invest-hi": "hi", "invest-ml": "ml"}.get(mode, "en")
     prompts = {"malayalam":example_steps(), "guide":["Compare both loans", "What if I miss one week?", "Stop"],
                "month":["Test me.", "I have enough.", "I fall short.", "Stop."],
                "lab":["I was told to say yes.", "No, I do not want the loan."], **INVEST_PROMPTS}[mode]

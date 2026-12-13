@@ -412,7 +412,7 @@ async def ws_browser(websocket: WebSocket, lang: str = "hi", record: int = 0, lo
     # A page on another site must not open voice sessions here: WebSockets skip CORS, and four idle tabs from
     # anywhere would lock everyone out of browser voice (code review, 30 Nov).
     if (not privacy.same_origin(websocket) or (loan and loan not in LOANS)
-            or invest not in (0, 1) or (invest and (loan or guide or lab or record or lang not in ("en", "hi")))
+            or invest not in (0, 1) or (invest and (loan or guide or lab or record or lang not in ("en", "hi", "ml")))
             or guide not in (0, 1) or lab not in (0, 1) or (lab and (guide or loan))
             or ((guide or lab) and (record or lang not in ("hi", "en", "ml")))):
         await websocket.close(code=1008)

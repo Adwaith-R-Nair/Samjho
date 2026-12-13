@@ -34,7 +34,7 @@ flowchart TD
     practiceAPI -->|Synthetic challenges| engine
     engine --> rules["Language-specific session"]
     rules --> grader["Number parser and fact checks"]
-    rules -.-> gemini["Gemini for optional Hindi or English questions"]
+    rules -.-> gemini["Optional Gemini topic selection"]
     voice -.-> disk["Opt-in local recording"]
 ```
 
@@ -51,13 +51,15 @@ at startup. The optional recording path is for consented demo recording outside 
 | `/classic` | Classic landing and test interface with typing, browser mic, phone and local playback when available. The WebGL print has an SVG fallback. | Its animations load third-party scripts. Use the stage for a locally served presentation. |
 | `/stage` | Live test by typing, mic or phone. Focus view projects the current exchange and five checks. Exit for the detailed first and latest checks. Both views can open a receipt. | Masking helps during projection. The operator still receives session events and can download a sensitive record. Use synthetic input only. |
 | `/guide` | Compare weekly budgets and explore dated payments across two adjacent months. Ask about deductions, cost, timing or a missed payment. Play available synthetic explanations at normal or slower speed, or use the mic for a live question. | Fixed answers only. No underwriting, loan decision, signed receipt or queue entry. |
-| `/invest` | Run a monthly SIP against two invented fund prices, simulate a final 20% drop, check a monthly budget with four or five instalments and answer two questions. | English or Hindi, by text or browser mic. No fund selection, market feed, orders, advice, recording, receipts or review rows. |
+| `/invest` | Run a monthly SIP against two invented fund prices, simulate a final 20% drop, check a monthly budget with four or five instalments and answer two questions. | English, Hindi or Malayalam beta, by text or browser mic. No fund selection, market feed, orders, advice, recording, receipts or review rows. |
 | `/lab` | Replay a successful five-fact check twice. Compare an affirmative reference with a chosen last reply and optionally one follow-up. | Synthetic and independent of the stage. Typed trials need the app server but no provider key. Mic trials use Sarvam. A second reply runs only while the engine is waiting. |
 | `/proof` | Check a receipt from this tab or a JSON file with Web Crypto. After verification, compare a reported instalment exactly over the signed term in the browser. A disposable edit also shows how the hash of the signed message changed. | File contents stay in this browser. A server public key is required for this check. |
 | `/lender` | Review first and final grades, separate decisions and case flags. Verify stored records, print a summary and inspect aggregated first misses. | Session summaries have masked contact information. Aggregate counts omit speech and identity. No case is assigned or sent. |
 
 The story opening and conversation share a violet fingerprint animation with an SVG fallback.
-It represents sound and activity. It has no biometric input. Comparison pages use smaller SVG
+It responds to speech levels and fact outcomes, with text and symbols alongside the colours.
+The landing page scrolls through three chapters after its cover. Scrolling starts no sound.
+The thumbprint is drawn from equations. It has no biometric input. Comparison pages use smaller SVG
 accents. Reduced motion keeps the exercises usable without the animation.
 
 ## 3. Conversation and grading
@@ -98,9 +100,9 @@ finished record.
   a recheck. Each fact gets up to two explanations after an attempt. Unresolved facts or repeated
   filler can trigger a callback. The system measures immediate replies within those tolerances.
 - **Questions.** Fixed answers come first. For some uncovered Hindi or English questions,
-  `app/answer.py` can send the question and loan facts to Gemini. It limits the wait to three
-  seconds and checks the returned numbers against an allowed set. This cannot ensure every claim
-  is correct. Direct fact checks use fixed replies. Open questions can remain for lender review.
+  `app/answer.py` can send the question to Gemini to select one of eight topics. A three-second
+  timeout, unknown topic or unexpected format yields no answer from that route. Samjho renders
+  the selected topic from the current statement. Topic selection can still be wrong. Direct fact checks use fixed replies. Open questions can remain for lender review.
 - **Choice.** The private question follows an alone check. A skipped check can leave a callback.
   The private check recognises some amount-specific demands even without the word “extra”.
   Recognised extra-money demands and affordability concerns create independent flags. The final

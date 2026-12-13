@@ -1,5 +1,6 @@
 // Display the two illustrative paths supplied by the server. No market feed or forecast.
 (() => {
+  const t = text => window.sipUI?.t(text) ?? text;
   const months = 12, initial = 6;
   const money = n => "₹" + n.toLocaleString("en-IN");
   const units = n => n.toLocaleString("en-IN", {maximumFractionDigits:2});
@@ -35,19 +36,19 @@
     const details = element("div", "sipDetails");
     const paths = model.paths;
     for (const path of paths) legend.append(element("span", path.id, names[path.id]));
-    for (const [mode, text] of [["price","Unit price"], ["value","Value"]]) {
+    for (const [mode, text] of [["price",t("Unit price")], ["value",t("Value")]]) {
       const button = element("button", "", text);
       button.type = "button";
       button.dataset.mode = mode;
       button.onclick = () => { state.mode = mode; render(); };
       modes.append(button);
     }
-    head.append(legend, element("span", "sipHint", "Tap or drag to inspect a month"), modes);
+    head.append(legend, element("span", "sipHint", t("Tap or drag to inspect a month")), modes);
     frame.tabIndex = 0;
     frame.setAttribute("role", "slider");
     frame.setAttribute("aria-valuemin", "1");
     frame.setAttribute("aria-valuemax", String(months + 1));
-    frame.setAttribute("aria-description", "Use arrow keys to explore months. End shows the value after the final purchase.");
+    frame.setAttribute("aria-description", t("Use arrow keys to explore months. End shows the value after the final purchase."));
     frame.append(plot, axis);
     readout.append(label, details);
     chart.append(head, frame, readout);
@@ -72,8 +73,8 @@
       cursor.replaceChildren();
       details.replaceChildren();
       const holdings = atEnd || state.mode === "value";
-      const period = atEnd ? "End" : `Month ${index+1}`;
-      label.textContent = `${period} · units ${holdings ? "held" : "bought"}`;
+      const period = atEnd ? t("End") : `${t("Month")} ${index+1}`;
+      label.textContent = `${period} · ${t(holdings ? "units held" : "units bought")}`;
       const announcement = [label.textContent];
       for (const path of paths) {
         const point = element("i", path.id);
@@ -82,7 +83,7 @@
         const quantity = units(holdings ? path.holdings[atEnd ? months-1 : index] : path.units[index]);
         const price = money(atEnd ? path.end_nav : path.nav[index]);
         const value = money(atEnd ? path.value : path.values[index]);
-        const text = state.mode === "price" ? `${quantity} at ${price}` : `${value} · ${quantity} units`;
+        const text = state.mode === "price" ? `${quantity} × ${price}` : `${value} · ${quantity} ${t("units")}`;
         const line = element("span", path.id);
         line.append(element("b", "", names[path.id]), document.createTextNode(text));
         details.append(line);
@@ -96,7 +97,7 @@
       const ticks = range();
       y = value => 100 * (ticks.at(-1) - value) / (ticks.at(-1) - ticks[0]);
       for (const button of modes.children) button.setAttribute("aria-pressed", String(state.mode === button.dataset.mode));
-      frame.setAttribute("aria-label", state.mode === "price" ? "Unit price by month" : "Account value by month");
+      frame.setAttribute("aria-label", state.mode === "price" ? t("Unit price by month") : t("Account value by month"));
       frame.style.setProperty("--y-width", (money(ticks.at(-1)).length + 1) + "ch");
       plot.replaceChildren();
       axis.replaceChildren();
@@ -107,7 +108,7 @@
         axis.append(grid);
       }
       for (let i=0; i<=months; i++) {
-        const text = element("span", "sipMonth", i === months ? "End" : String(i+1));
+        const text = element("span", "sipMonth", i === months ? (document.documentElement.lang === "ml" ? "◆" : t("End")) : String(i+1));
         text.style.left = x(i) + "%";
         if (i % 3) text.classList.add("minor");
         axis.append(text);

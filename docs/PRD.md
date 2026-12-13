@@ -144,6 +144,8 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-47 | Serve a self-contained story in three chapters. Preserve captions if voice playback fails. Support English, Hindi and Malayalam beta for the sample material. The surrounding interface is in English. |
 | FR-48 | Compare a normal agreement to an extra demand, a refusal or a request for time. Accept only fixed endings. Display actual session results and offer separate synthetic receipts when signing is available. Leave live records and the Stage receipt untouched. |
 | FR-49 | Compare a whole-rupee quote against the exact verified weekly figure in the browser. Project the difference across the original number of weeks. Clear the comparison on a new check, failure or edit. Never change the signed choice or review outcome. |
+| FR-50 | Scroll the story silently in English, Hindi and Malayalam. Provide explicit narration, reduced motion, a fallback for disabled graphics and keyboard controls. |
+| FR-51 | Show fact feedback through colour, text and symbols. Return to a neutral state for the decision. Read exact figures when the accepted recall was rounded. |
 
 ### Mutual fund practice
 
@@ -162,7 +164,7 @@ or write to the loan record. See [SIP lab](SIP.md).
 | NFR-2 | Demonstrate the core flow without service credentials. | Typing, text guide, examples and lab support this. Live speech requires providers. |
 | NFR-3 | Aim for zero false passes on labelled critical facts. | `python -m eval.run_eval` reports 71 correct checks across 53 synthetic phrases, zero false positives and zero false negatives. This tests selected text and the first loan. It excludes live recognition and decision safety. |
 | NFR-4 | Keep follow-up separate from choice. | Withhold agreement on a reported demand, missing privacy check or recognised unpriced payment question. Other open questions and missed facts still require follow-up even after a yes. Clear requires all five facts, agreement and no open flags or questions. It confers no approval. |
-| NFR-5 | Keep model output away from grades and consent. | Numerical checks constrain optional answers. Incorrect non-numerical advice remains possible. |
+| NFR-5 | Keep model output away from grades and consent. | Only a known topic can be selected. Application code supplies the words and figures. The selection can still be irrelevant. |
 | NFR-6 | Minimise disclosure. | Queue summaries omit speech. Logs suppress selected provider output. Operators, downloads, in-memory records, browser storage, vendors and optional recordings still require protection. |
 | NFR-7 | Keep credentials out of responses, URLs and application logs. | Use environment configuration and header or body access codes. Shared codes and browser cookies do not provide named users or role separation. |
 | NFR-8 | Detect changes to records and signed summaries. | A recomputed chain alone can be forged. Receipt trust depends on the signing key. The default temporary key changes on restart. |

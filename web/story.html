@@ -24,12 +24,13 @@
     <symbol id="sound" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
   </svg>
   <div id="art" aria-hidden="true">
-    <canvas id="field"></canvas>
-    <svg id="fieldFallback" hidden></svg>
     <img class="visible" data-still="call" src="/static/print/call.webp" alt="" fetchpriority="high">
     <img data-still="cash" src="/static/print/cash.webp" alt="" fetchpriority="low">
     <img data-still="rain" src="/static/print/rain.webp" alt="" fetchpriority="low">
+    <canvas id="field"></canvas>
+    <svg id="fieldFallback" hidden></svg>
     <canvas id="weather" hidden></canvas>
+    <div id="printLabel" hidden><small></small><strong></strong></div>
   </div>
   <header>
     <a href="/" class="brand" aria-label="Samjho home">
@@ -37,10 +38,10 @@
     </a>
     <nav id="nav" aria-label="Samjho">
       <a id="guide" href="/guide">Loan guide</a>
-      <a href="/invest">SIP lab</a>
+      <a id="invest" href="/invest">SIP lab</a>
       <a id="lab" href="/lab">Try a reply</a>
-      <a href="/lender">Review</a>
-      <a href="/proof">Verify receipt</a>
+      <a id="review" href="/lender">Review</a>
+      <a id="proof" href="/proof">Verify receipt</a>
       <a class="compactClassic" href="/classic#start">Classic view</a>
     </nav>
     <a class="live" href="/stage" id="live">
@@ -50,7 +51,8 @@
     <button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M3 16h18"/></svg></button>
   </header>
   <main>
-    <div id="cover">
+    <div id="cover" class="storyPanel">
+     <div>
       <p class="kicker">An interactive voice story</p>
       <h1>Her voice.<br><em>Her choice.</em></h1>
       <p class="deck">Before she says yes to a loan, can she explain what it will cost her?</p>
@@ -64,8 +66,13 @@
         </label>
       </div>
       <p class="fine">Synthetic loan and voice <span>·</span> No mic needed</p>
+      <a href="#cash" id="scrollCue"><svg aria-hidden="true"><use href="#arrow"/></svg><span>Scroll to explore</span></a>
       <noscript>Enable JavaScript to play this story.</noscript>
+     </div>
     </div>
+    <div id="cash" class="storyPanel"><div class="preview"></div></div>
+    <div id="weeks" class="storyPanel"><div class="preview"></div></div>
+    <div id="endings" class="storyPanel"><div class="preview"></div></div>
     <section id="scene" hidden aria-label="Interactive story">
       <div class="sceneTop"><button id="back" aria-label="Back to title"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
         <span class="kicker" id="chapter"></span><div id="languages"></div>
@@ -96,9 +103,9 @@
   </main>
   <footer>
     <nav aria-label="Story chapters" id="chapters">
-      <button data-scene="1"><img src="/static/print/cash.webp" alt=""><span><small>01</small>Cash in hand</span></button>
-      <button data-scene="2"><img src="/static/print/rain.webp" alt=""><span><small>02</small>The fifth week</span></button>
-      <button data-scene="3"><img src="/static/print/call.webp" alt=""><span><small>03</small>Two endings</span></button>
+      <a href="#cash" data-scene="1"><img src="/static/print/cash.webp" alt=""><span><small>01</small>Cash in hand</span></a>
+      <a href="#weeks" data-scene="2"><img src="/static/print/rain.webp" alt=""><span><small>02</small>The fifth week</span></a>
+      <a href="#endings" data-scene="3"><img src="/static/print/call.webp" alt=""><span><small>03</small>Two endings</span></a>
     </nav>
     <a id="classic" href="/classic#start">Classic view</a>
     <button id="motion" class="round" aria-label="Pause animation" title="Pause animation" hidden><svg aria-hidden="true"><use href="#bars"/></svg></button>

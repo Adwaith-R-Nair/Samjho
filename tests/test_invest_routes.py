@@ -88,7 +88,7 @@ def test_quiz_corrections_and_stop(client, lang, commands):
 @pytest.mark.parametrize("body", [
     {"amount": 99}, {"amount": 10001}, {"amount": "1000"}, {"amount": 1000.0},
     {"budget": -1}, {"budget": 50001}, {"budget": True}, {"shock": 1}, {"shock": "false"},
-    {"lang": "ml"}, {"quiz": "complete"}, {"question": "x" * 301}, {"question": None},
+    {"lang": "fr"}, {"quiz": "complete"}, {"question": "x" * 301}, {"question": None},
     {"record": True}, {"loan": SAMPLE_LOAN.loan_id}, {"phone": "synthetic-only"},
 ])
 def test_strict_and_private_validation(client, body):
@@ -120,7 +120,7 @@ def test_reject_foreign_origin_and_large_requests(client):
 
 @pytest.mark.parametrize("query", [
     "invest=2", "invest=1&guide=1", "invest=1&lab=1", "invest=1&record=1",
-    "invest=1&lang=ml", "invest=1&lang=de", f"invest=1&loan={SAMPLE_LOAN.loan_id}",
+    "invest=1&lang=ml&record=1", "invest=1&lang=de", f"invest=1&loan={SAMPLE_LOAN.loan_id}",
 ])
 def test_reject_mixed_voice_modes(client, query):
     url = f"wss://{HOST}/ws/browser?{query}"
@@ -129,7 +129,7 @@ def test_reject_mixed_voice_modes(client, query):
     assert refused.value.code == 1008
 
 
-@pytest.mark.parametrize("lang", ["en", "hi"])
+@pytest.mark.parametrize("lang", ["en", "hi", "ml"])
 def test_hosted_mic_requires_viewer_and_never_records(client, monkeypatch, lang):
     seen = []
 

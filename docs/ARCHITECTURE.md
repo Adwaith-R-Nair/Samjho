@@ -49,7 +49,8 @@ holder sees only whether review was needed at close.
 
 ## Practice stays separate
 
-**Story.** At the root, two narrated chapters use the guide and a third uses separate fixed
+**Story.** Scroll through a cover and three chapters in English, Hindi or Malayalam. A scroll
+does not start playback. At the root, two narrated chapters use the guide and a third uses separate fixed
 synthetic sessions. Both scripted outcomes can include signed receipts. The browser can open
 one for verification without replacing its Stage receipt. Synthetic stories bypass the review queue.
 

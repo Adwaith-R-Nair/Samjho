@@ -47,6 +47,12 @@ async function exercise(browser, width, height) {
     assert(await id("menu").evaluate(a => document.activeElement === a));
   }
   assert.equal(await id("clip").getAttribute("src"), null);
+  assert(await page.evaluate(() => document.documentElement.scrollHeight > 2 * innerHeight));
+  await id("cash").evaluate(panel => panel.scrollIntoView({behavior:"instant"}));
+  await wait("copy", "48,410");
+  assert(await id("clip").evaluate(clip => clip.paused));
+  await id("cover").evaluate(panel => panel.scrollIntoView({behavior:"instant"}));
+  await wait("playStory");
   await id("playStory").focus();
   await page.keyboard.press("Enter");
   await wait("copy", "48,410");
@@ -87,10 +93,11 @@ async function exercise(browser, width, height) {
   await wait("copy","Declined");
   await id("language").selectOption("ml");
   await wait("copy","വായ്പ");
-  await page.getByRole("button", {name:"Extra demand"}).click();
-  await wait("copy","Private review");
+  assert.equal(await id("invest").getAttribute("href"), "/invest?lang=ml");
+  await page.getByRole("button", {name:"അധിക പണം"}).click();
+  await wait("copy","സ്വകാര്യ പരിശോധന");
   await page.evaluate(() => sessionStorage.setItem("samjho_receipt","untouched"));
-  await page.getByRole("button", {name:"Verify receipt for Replay"}).click();
+  await page.getByRole("button", {name:"വീണ്ടും കേട്ടത് എന്നതിന്റെ രസീത് പരിശോധിക്കുക"}).click();
   await wait("checkTitle", "Signature verified");
   await wait("reviewStatus", "Needs a person");
   await wait("choice", "No agreement recorded");
@@ -352,7 +359,20 @@ async function exercise(browser, width, height) {
   await wait("dipValue","14,223");
   assert.equal(await cursor.getAttribute("aria-valuenow"), "7");
   await id("language").selectOption("hi");
-  await wait("translation","rupees");
+  await wait("translation","12,000");
+  await wait("response","मुनाफ़ा");
+  await checkScreen();
+  await id("language").selectOption("ml");
+  await wait("response","ലാഭം");
+  await id("question").fill("മാസം രണ്ടായിരം രൂപ");
+  await id("question").press("Enter");
+  await wait("paid","24,000");
+  await click("quiz");
+  await wait("no","ഇല്ല");
+  await click("no");
+  await wait("yes","കൂടുതൽ യൂണിറ്റ്");
+  await click("yes");
+  await wait("topic","പരിശീലനം പൂർത്തിയായി");
   await checkScreen();
 
   if (width === 390) {

@@ -89,6 +89,12 @@ from app.recording import Recorder
 from app.sessions import make_session
 from app.voice_failure import REASON, VoiceFailureGuard, unavailable_notice
 
+SIP_TERMS = {
+    "en": ["SIP", "NAV", "mutual fund", "invest", "thousand", "a month", "market crash", "check budget",
+           "quiz me", "more units", "fewer units"],
+    "hi": ["एस आई पी", "म्यूचुअल फंड", "हज़ार", "बजट", "गिरावट", "सवाल पूछो", "यूनिट"],
+    "ml": ["എസ് ഐ പി", "രൂപ", "ആയിരം", "വിപണി", "ബജറ്റ്", "ചോദ്യം", "യൂണിറ്റ്"],
+}
 STT_MODEL = "saaras:v4"
 TTS_MODEL = "bulbul:v4-flash"
 # Female voices accepted by bulbul:v4-flash (checked against the live API, 27 Nov 2026).
@@ -522,7 +528,7 @@ def build_worker(
         api_key=api_key,
         mode="codemix",
         sample_rate=rate,
-        keyterms=ML_TERMS if lang == "ml" else KEYTERMS,
+        keyterms=SIP_TERMS[lang] if isinstance(session, SipPractice) else ML_TERMS if lang == "ml" else KEYTERMS,
         settings=SarvamSTTService.Settings(model=STT_MODEL, language=LANGS[lang]),
     )
     tts = SarvamTTSService(

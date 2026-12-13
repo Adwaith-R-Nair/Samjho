@@ -77,8 +77,8 @@ async def wait_for_server(port: int, proc: subprocess.Popen) -> None:
 
 async def converse(port: int, texts: list[str], utterances: list[bytes], record: bool = False,
                    *, lang: str = "hi", guide: bool = False, lab: bool = False, invest: bool = False) -> dict:
-    if invest and (record or guide or lab or lang not in ("en", "hi")):
-        raise ValueError("SIP practice needs a separate, unrecorded English or Hindi session")
+    if invest and (record or guide or lab or lang not in ("en", "hi", "ml")):
+        raise ValueError("SIP practice needs a separate, unrecorded English, Hindi or Malayalam session")
     events: list[dict] = []
     bot_audio = bytearray()
     st = {"last_audio": 0.0, "speech_end": None, "client_latency": [], "audio_after_record": 0,

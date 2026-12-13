@@ -3,8 +3,9 @@
 .board { padding:clamp(18px,2vw,30px); min-width:0 }
 .labGrid .board { background:radial-gradient(ellipse at 90% 5%,var(--glow),transparent 55%),var(--panel) }
 .controls .source,.marketTop,.shockBar,.editRow,.pair,.askLine { display:flex; justify-content:space-between; align-items:center; gap:10px }
-.controls .source .ink { width:115px }
-h1 { font-size:clamp(2.1rem,3.25vw,3.25rem); line-height:1.04; margin:7px 0 14px }
+.controls .liveInk { float:right; width:29%; max-width:145px; margin:-7px -7px 0 4px }
+.controls>p { clear:right }
+h1 { font-size:clamp(2.1rem,2.78vw,2.58rem); line-height:1.08; margin:7px 0 14px }
 h1 em { color:var(--violet) }
 h2 { font:500 clamp(1.28rem,2.1vw,1.85rem)/1.12 var(--display); letter-spacing:-.025em }
 h3 { font-size:.9rem; margin:0 0 4px }
@@ -20,7 +21,7 @@ input[type=number] { width:6.7em; max-width:9rem }
 .askLine input { width:100% }
 #shortcuts,#answers { gap:7px; margin-top:12px }
 #shortcuts button,#answers button,#reset { padding:7px 12px; font-size:.83rem; min-height:40px }
-#shortcuts button { border-radius:22px }
+#shortcuts button { border-radius:22px; padding-inline:7px }
 #answerBox { margin-top:18px; padding:14px 16px; background:var(--soft); border-radius:4px 14px 14px 4px; border-left:3px solid var(--cyan); font-size:.94rem }
 #answerBox p { margin-top:5px }
 #translation { padding-top:6px; border-top:1px solid var(--rule) }
@@ -34,9 +35,14 @@ input[type=number] { width:6.7em; max-width:9rem }
 .contrib { text-align:right }
 .contrib strong,.totals strong { font:530 clamp(1.4rem,2.3vw,2.05rem)/1.2 var(--display); letter-spacing:-.03em }
 #chart { min-width:0; min-height:220px; border-top:1px solid var(--rule); padding-top:12px }
+#chart .sipPlot { background:linear-gradient(to bottom,color-mix(in srgb,var(--rose) 6%,transparent),transparent 48%,color-mix(in srgb,var(--cyan) 7%,transparent)) }
+#chart .sipPlot svg { filter:drop-shadow(0 2px 4px color-mix(in srgb,currentColor 30%,transparent)) }
 .totals,#cashflow { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
 .totals { margin-top:16px }
 .totals>div,#cashflow>div { border-radius:12px; border:1px solid var(--rule); background:var(--page); padding:12px 14px }
+.totals .dip { --path:var(--cyan) }
+.totals .rally { --path:var(--rose) }
+.totals>div { background:linear-gradient(130deg,color-mix(in srgb,var(--path) 12%,var(--page)),var(--page) 92%); border-color:color-mix(in srgb,var(--path) 30%,var(--rule)) }
 .totals h3 { color:var(--cyan) }
 .totals .rally h3 { color:var(--rose) }
 .totals h3 span { color:var(--quiet); font-weight:400; font-size:.8rem; padding-left:6px }
@@ -53,6 +59,12 @@ input[type=number] { width:6.7em; max-width:9rem }
 .runway p { font-size:.86rem }
 #cashflow span { font-size:.81rem; color:var(--quiet); display:block }
 #cashflow strong { display:block; margin-top:8px; font-size:1.15rem }
+#cashflow>div { --balance:var(--pass); background:linear-gradient(130deg,color-mix(in srgb,var(--balance) 8%,var(--page)),var(--page)) }
+#cashflow>div:has(.loss) { --balance:var(--bad) }
+#cashflow>div::after {
+  content:""; display:block; height:7px; border-radius:4px; margin-top:10px; width:var(--extent);
+  background:linear-gradient(to right,var(--violet) var(--sip),var(--cyan) var(--sip) var(--covered),var(--balance) var(--covered));
+}
 #method { border-block:1px solid var(--rule); padding:14px 0 }
 summary { cursor:pointer; padding:8px 0; font-weight:600; line-height:1.5 }
 #method p { margin:9px 0; max-width:86ch }
@@ -79,7 +91,7 @@ summary { cursor:pointer; padding:8px 0; font-weight:600; line-height:1.5 }
   .labGrid,.runway { grid-template-columns:minmax(0,1fr) }
   h1 { font-size:clamp(2.25rem,8.25vw,3rem) }
   .labGrid .marketTop h2 { font-size:1.5rem }
-  .controls .source .ink { width:83px }
+  .controls .liveInk { width:26%; max-width:128px }
   #cashflow { gap:8px }
   #cashflow>div,.totals>div { padding:10px }
   .totals { gap:8px }
@@ -104,4 +116,16 @@ summary { cursor:pointer; padding:8px 0; font-weight:600; line-height:1.5 }
   .totals>div,.shockBar button { transition:background-color .2s,border-color .2s }
   .totals .dip:hover { border-color:var(--cyan) }
   .totals .rally:hover { border-color:var(--rose) }
+}
+
+html:is(:lang(ml),:lang(hi)) .controls h1 { font-size:clamp(1.75rem,2.8vw,2.8rem); line-height:1.35; letter-spacing:0 }
+html:is(:lang(ml),:lang(hi)) :is(h2,h3,.eyebrow) { line-height:1.4; letter-spacing:0 }
+html:is(:lang(ml),:lang(hi)) :is(.board, .navbar, .toolbar, .sipDetails) { overflow-wrap:anywhere }
+html:is(:lang(ml),:lang(hi)) .marketTop { row-gap:6px }
+html:is(:lang(ml),:lang(hi)) .marketTop h2 { flex:1 1 180px }
+html:is(:lang(ml),:lang(hi)) .sipReadout { flex-wrap:wrap }
+html:is(:lang(ml),:lang(hi)) .runway { grid-template-columns:minmax(0,1fr) auto minmax(0,1.2fr) }
+@media (max-width:1090px) {
+  html:is(:lang(ml),:lang(hi)) .runway { grid-template-columns:minmax(0,1fr) }
+  html:is(:lang(ml),:lang(hi)) #setBudget { max-width:100% }
 }

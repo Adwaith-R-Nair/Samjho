@@ -4,6 +4,8 @@ Amounts are written as words in Hindi so the voice reads them the way people say
 from the loan, so a different Key Fact Statement changes the words without changing the code.
 """
 
+from decimal import Decimal
+
 from app.loan import Loan
 from app.numwords import hindi_words, rupees_en, rupees_hi
 
@@ -226,6 +228,23 @@ def repair(loan: Loan, fact: str, quote: str, reason: str) -> dict:
         ),
     }[fact]
     return L(said_hi + text["hi"], said_en + text["en"])
+
+
+def exact_amounts(loan: Loan, facts: list[str]) -> dict:
+    """Read back only the rounded figures, in one short turn from the statement."""
+    terms = {
+        "cash_in_hand": L(f"आपको {rupees_hi(loan.cash_in_hand)} मिलेंगे।",
+                          f"You receive {rupees_en(loan.cash_in_hand)}."),
+        "deductions": L(f"कुल {rupees_hi(loan.deductions)} कटेंगे।",
+                        f"Deductions total {rupees_en(loan.deductions)}."),
+        "instalment": L(f"हर किस्त {rupees_hi(loan.instalment)} की है।",
+                        f"Each instalment is {rupees_en(loan.instalment)}."),
+        "total": L(f"आप कुल {rupees_hi(loan.total_repayable)} लौटाएँगी।",
+                   f"You repay {rupees_en(loan.total_repayable)} in total."),
+    }
+    intro = "Here is the exact amount. " if len(facts) == 1 else "Here are the exact figures. "
+    return L("सही रकम सुनिए। " + " ".join(terms[f]["hi"] for f in facts),
+             intro + " ".join(terms[f]["en"] for f in facts))
 
 
 def praise(n_right: int, n_total: int) -> dict:
@@ -562,13 +581,18 @@ def longer_plan(loan: Loan) -> dict:
 
 def how_total_is_made(loan: Loan) -> dict:
     extra = loan.total_repayable - loan.sanctioned
+    rate = format(Decimal(str(loan.apr_percent)).normalize(), "f")
+    whole, _, fraction = rate.partition(".")
+    spoken_rate = hindi_words(int(whole))
+    if fraction:
+        spoken_rate += " दशमलव " + " ".join(hindi_words(int(d)) for d in fraction)
     return L(
-        f"{hindi_words(loan.instalments)} हफ्ते, हर हफ्ते {rupees_hi(loan.instalment)}: कुल {rupees_hi(loan.total_repayable)}। "
-        f"यह लोन के {rupees_hi(loan.sanctioned)} से {rupees_hi(extra)} ज़्यादा है। यह ज़्यादा पैसा ब्याज है, "
-        f"सालाना लगभग {hindi_words(round(loan.apr_percent))} प्रतिशत।",
+        f"{hindi_words(loan.instalments)} हफ्ते, हर हफ्ते {rupees_hi(loan.instalment)}। कुल {rupees_hi(loan.total_repayable)}। "
+        f"यह लोन के {rupees_hi(loan.sanctioned)} से {rupees_hi(extra)} ज़्यादा है। "
+        f"कागज़ में ए पी आर, यानी लोन की सालाना लागत, {spoken_rate} प्रतिशत लिखी है।",
         f"{loan.instalments} weekly instalments of {rupees_en(loan.instalment)} make {rupees_en(loan.total_repayable)}. "
-        f"That is {rupees_en(extra)} more than the {rupees_en(loan.sanctioned)} loan; the extra is the interest, "
-        f"about {loan.apr_percent} percent a year.",
+        f"That is {rupees_en(extra)} more than the {rupees_en(loan.sanctioned)} loan. "
+        f"The statement lists the APR, the yearly cost of borrowing, as {rate} percent.",
     )
 
 

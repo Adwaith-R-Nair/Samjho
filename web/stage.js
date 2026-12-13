@@ -110,6 +110,37 @@ function refreshFacts() {
   $("first").textContent = Object.keys(first).length ?
     Object.values(first).filter(g => g === "green").length + " / 5 right on first answer" : "Waiting for her first answer";
   if (selected) explain(selected);
+  paintChecks();
+}
+
+// Pass only the five check states to the illustration. A decision has no grade.
+function paintChecks() {
+  const keys = [...rows.keys()];
+  const states = keys.map(key => results[key]?.status || "grey");
+  const choice = current === "final_consent";
+  const privateTurn = current === "private";
+  let label = "In conversation";
+  let active = -1;
+  if (choice) label = "Her choice · Yes, no or later";
+  else if (privateTurn) label = "Private response";
+  else if (current === "done") label = "Conversation complete";
+  else if (current === "unavailable") label = "Session unavailable";
+  else {
+    for (const grade of ["red","amber","unclear","green"]) {
+      active = states.indexOf(grade);
+      if (active >= 0) break;
+    }
+    if (active >= 0) {
+      const grade = states[active];
+      if (grade === "green") {
+        const count = states.filter(s => s === "green").length;
+        label = count === 5 ? "All five facts match" : count + " of 5 facts matched";
+      } else label = labels[keys[active]] + " · " + grades[grade];
+    } else if (current) label = phaseNames[current] || label;
+  }
+  if ($("inkCaption").textContent !== label) $("inkCaption").textContent = label;
+  $("voiceArt").dataset.tone = states[active] || "neutral";
+  if (typeof stageInk === "function") stageInk(states, keys.map(key => first[key]), active);
 }
 
 function clearEvidence() {
@@ -136,6 +167,7 @@ function start(mode, title) {
   show("loanTools", false);
   show("outcome", false);
   show("running");
+  $("voiceArt").prepend($("stageField").parentElement);
   show("focusView");
   $("mode").textContent = title;
   $("phase").textContent = "Starting...";
@@ -157,6 +189,8 @@ function finish(message) {
 
 function fail(error) {
   finish("");
+  current = "unavailable";
+  paintChecks();
   $("phase").textContent = "Session unavailable";
   notice(error.message || String(error));
 }
@@ -184,8 +218,9 @@ function line(ev) {
 function fitDialogue() {
   const log = $("dialogue");
   log.classList.remove("compact", "dense");
-  if (log.scrollHeight > log.clientHeight) log.classList.add("compact");
-  if (!$("factSeals").hidden && log.scrollHeight > log.clientHeight) log.classList.add("dense");
+  // The arrival animation translates the last article by four pixels.
+  if (log.scrollHeight > log.clientHeight + 4) log.classList.add("compact");
+  if (!$("factSeals").hidden && log.scrollHeight > log.clientHeight + 4) log.classList.add("dense");
   // A manual walkthrough starts at the beginning of each exchange. Live captions follow speech.
   log.scrollTop = kind === "example" ? 0 : log.scrollHeight;
   captionNavigation();
@@ -195,12 +230,14 @@ function captionNavigation() {
   if ($("factSeals").hidden) return show("moreLines", false);
   const log = $("dialogue");
   const overflow = log.scrollHeight - log.clientHeight;
-  const more = overflow > 1;
+  const more = overflow > 4;
   show("moreLines", more);
   const label = log.scrollTop + 1 < overflow ? "More lines ↓" : "First lines ↑";
   if (more && $("moreLines").textContent !== label) $("moreLines").textContent = label;
 }
 $("dialogue").addEventListener("scroll", captionNavigation);
+$("dialogue").addEventListener("animationend", captionNavigation);
+if (window.ResizeObserver) new ResizeObserver(captionNavigation).observe($("dialogue"));
 $("moreLines").onclick = () => {
   // Let the audience finish reading a long bilingual example at their own pace.
   if (kind === "example") {
@@ -276,6 +313,7 @@ function receive(ev) {
   if (ev.type === "state") {
     current = ev.state;
     $("phase").textContent = phaseNames[current] || current;
+    paintChecks();
   }
   if (ev.type === "fact") {
     first[ev.fact] ??= ev.status;

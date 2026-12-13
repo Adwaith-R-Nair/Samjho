@@ -66,14 +66,27 @@ _FREQ_WORDS = re.compile(
     re.IGNORECASE,
 )
 _MAX_DEDUCTION_SHARE = 0.2  # a "deduction" bigger than this share of the loan is not a deduction
+_MONDAY = r"(?:som[vw]aa?r|monday|सोमवार|मंडे)"
 _DAYS = (
-    r"(?:somvar|somvaar|mangalvar|mangalvaar|budhvar|budhvaar|guruvar|guruvaar|shukravar|shukravaar|shanivar|"
-    r"shanivaar|ravivar|ravivaar|monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
-    r"सोमवार|मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार)"
+    rf"(?:{_MONDAY}|mangalvar|mangalvaar|budhvar|budhvaar|guruvar|guruvaar|shukravar|shukravaar|shanivar|"
+    r"shanivaar|ravivar|ravivaar|tuesday|wednesday|thursday|friday|saturday|sunday|"
+    r"मंगलवार|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार)"
 )
-# Only read when Samjho just asked about the schedule ("next Monday" means weekly, "next month" monthly).
+_NEXT = r"(?:agle|agla|agli|aglee|next|अगले|अगला|अगली)"
+_PAYMENT = r"(?:किस्त|किश्त|kisht|kist|payment|instal{1,2}ment)"
+_NEXT_DAY = re.compile(rf"{_NEXT}\s+(?:{_PAYMENT}\s+)?{_DAYS}", re.IGNORECASE)
+# The recheck supplies a Monday anchor. A different weekday, denial, question or
+# second possible date cannot establish a seven-day interval.
+_MONDAY_REPLY = re.compile(
+    rf"(?:(?:जी|हाँ|हां|ji|haan|yes),?\s+)?"
+    rf"(?:on |(?:the )?{_NEXT} {_PAYMENT} (?:(?:is )?due )?(?:on )?)?"
+    rf"{_NEXT} (?:{_PAYMENT} )?{_MONDAY}(?: को| ko)?"
+    rf"(?:(?: {_PAYMENT})? (?:(?:भर|दे)न[ाी] (?:है|होग[ाी])|दूँगी|दूंगी|भरूँगी|भरूंगी|होगी|"
+    r"hai|(?:de|bhar)n[ai] (?:hai|hog[ai])))?[.!।]*",
+    re.IGNORECASE,
+)
 _NEXT_WEEK = re.compile(
-    rf"(?:agle|agla|next|अगले|अगला)\s+{_DAYS}|(?:saat|7|सात)\s+(?:din|दिन|days)|"
+    r"(?:saat|7|सात)\s+(?:din|दिन|days)|"
     r"(?:ek|1|एक)\s+(?:hafte|हफ्ते|हफ़्ते|week)\s+(?:baad|बाद|later)",
     re.IGNORECASE,
 )
@@ -405,7 +418,7 @@ def _term_conflict(text: str, loan: Loan) -> bool:
     return False
 
 
-def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Evidence]:
+def assign(text: str, loan: Loan, target: str | None = None, *, monday_recheck: bool = True) -> dict[str, Evidence]:
     """Map her words to facts. `target` is the fact Samjho just asked about, if any."""
     found: dict[str, Evidence] = {}
     if target in TOLERANCE:
@@ -519,7 +532,10 @@ def assign(text: str, loan: Loan, target: str | None = None) -> dict[str, Eviden
     if last is not None:
         # "हर हफ्ते... नहीं नहीं, हर महीने": what she says after correcting herself is her answer
         freq = parse_frequency(text[last.end() :], strong_only=strong_only) or freq
-    if freq is None:
+    if target == "frequency" and _NEXT_DAY.search(text):
+        reply = " ".join(text.split())
+        freq = "weekly" if monday_recheck and _MONDAY_REPLY.fullmatch(reply) else None
+    elif freq is None:
         if _WEEKDAY.search(text):
             freq = "weekly"  # "every Monday", "1095/week"
         elif _PER_MONTH.search(text):
@@ -569,9 +585,9 @@ def judge(loan: Loan, fact: str, ev: Evidence | None) -> Verdict:
     return Verdict(fact, status, ev.value, ev.quote, reason)
 
 
-def grade(text: str, loan: Loan, target: str | None = None) -> dict[str, Verdict]:
-    """Verdicts only for the facts she actually spoke about (or the one she was asked)."""
-    evidence = assign(text, loan, target)
+def grade(text: str, loan: Loan, target: str | None = None, *, monday_recheck: bool = True) -> dict[str, Verdict]:
+    """Grade spoken facts and the requested target. Set monday_recheck=False for the first frequency probe."""
+    evidence = assign(text, loan, target, monday_recheck=monday_recheck)
     verdicts = {fact: judge(loan, fact, ev) for fact, ev in evidence.items() if fact in FACTS}
     if target and target not in verdicts:
         verdicts[target] = judge(loan, target, None)

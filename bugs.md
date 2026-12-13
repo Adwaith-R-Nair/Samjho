@@ -135,3 +135,22 @@ initial matches, five after the payout correction and a refusal. Recognition err
   sets the ended status. A browser test simulates leaving before mic permission arrives.
 - At ₹204 a month, Dip held about 29.014987 units. Rounding twice showed 29.02. The chart now
   receives 29.01 directly from the exact fraction. The rupee value was already correct.
+
+## 13 December 2026 | A real number in the wrong role
+
+- A numeric allowlist could accept the sanctioned amount as the amount to repay. Both numbers
+  belong to the same loan, so membership alone cannot protect a spoken answer. Removed generated
+  answers from the conversation. Optional Gemini can now select one known topic. The app supplies
+  all amounts, labels and wording. Added fixed repayment arithmetic for more Hindi follow-ups,
+  with separate routes for named fees and insurance. A classifier can still misunderstand a topic.
+- A close answer within the existing recall tolerance could receive exact praise. A rounded match
+  now triggers an exact readback from the active statement. The receipt and score rules stay the same.
+- Some natural Hindi replies to the Monday question triggered another prompt. The recheck now
+  recognises inflections of next Monday and checks the whole reply for conflicts. A different day
+  or a question cannot establish the interval.
+- The cover could be played or clicked but had no vertical route through the story. Added native
+  scroll sections, a visible scroll cue, language-specific controls and silent chapter entry.
+  Reduced motion and missing WebGL keep a usable illustration and text.
+- One hosted English SIP test missed the amount and quiz commands. The recogniser received loan
+  vocabulary during practice. Added separate SIP word hints for each language. The same generated
+  English test then passed locally. Real-world recognition remains variable.

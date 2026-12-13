@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/static/stage.css">
   <link rel="stylesheet" href="/static/ink.css">
   <link rel="stylesheet" href="/static/guide.css">
+  <script defer src="/static/js/voicefield.js"></script>
   <script defer src="/static/ink.js"></script>
   <script defer src="/static/desk.js"></script>
   <script defer src="/static/voice.js"></script>
@@ -30,7 +31,7 @@
     <button id="retry" hidden>Try again</button>
     <div class="panes" id="panes" hidden>
       <section class="ask">
-        <h1>Where does <br>the <em>money go?</em><svg aria-hidden="true" class="ink whorl" viewBox="0 0 100 106"></svg></h1>
+        <h1>Where does <br>the <em>money go?</em><span class="liveInk" aria-hidden="true"><svg class="ink whorl" viewBox="0 0 100 106"></svg><canvas></canvas></span></h1>
         <p class="hint">Pick a sample. No application, credit check or decision.</p>
         <div class="choices" role="group" aria-label="Ask about a sample" id="loans"></div>
         <div class="actions">
@@ -45,14 +46,14 @@
           <div><input id="question" autocomplete="off" required aria-describedby="privacy"><button type="submit">Ask</button></div>
         </form>
         <div class="prompts" id="prompts" aria-label="Suggested questions" role="group"></div>
-        <article id="answerBox" role="status" aria-live="polite" aria-atomic="true">
+        <div id="answerBox" role="status" aria-live="polite" aria-atomic="true">
           <span class="eyebrow" id="topic">Samjho</span>
           <p id="response"></p><p id="translation" class="small" hidden></p>
           <div id="month" hidden>
             <div id="schedule"></div>
             <p id="math"></p>
           </div>
-        </article>
+        </div>
         <div id="predictions" class="prompts" role="group" aria-label="Try a practice answer" hidden></div>
         <div id="sound" hidden>
           <button id="listen">▶ Hear it</button>

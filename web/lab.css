@@ -5,7 +5,8 @@ main { width:min(92%,1240px) }
 .toolbar label { display:flex; align-items:center }
 .toolbar select { min-width:9rem }
 .labHeading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 0 10px }
-.labHeading .ink { width:clamp(115px,16vw,230px) }
+.labHeading .liveInk { width:clamp(85px,10vw,138px) }
+.labHeading .lead { margin-top:10px; margin-bottom:0 }
 h1 { font-size:clamp(2.2rem,4.12vw,3.74rem); margin:0 }
 .lead { color:var(--quiet); font-size:1.06rem; margin-bottom:22px }
 .lead strong { color:var(--ink); font-weight:500 }
@@ -57,7 +58,7 @@ footer { font-size:.84rem }
   footer { padding:12px 0 }
 }
 @media(max-width:1030px) {
-  .labHeading .ink { display:none }
+  .labHeading .liveInk { width:clamp(65px,14vw,104px) }
   #presets { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .controls { grid-template-columns:1fr }
   #follow { flex-wrap:wrap }

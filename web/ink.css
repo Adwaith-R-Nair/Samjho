@@ -11,12 +11,34 @@
 }
 .ink:not(.whorl) { mask-image:linear-gradient(90deg,transparent,#000 16% 84%,transparent) }
 .ink.whorl { transform:rotate(19deg) }
+body { --feedback:var(--violet) }
+body[data-ink=pass] { --feedback:var(--pass) }
+body[data-ink=warn] { --feedback:var(--warn) }
+body[data-ink=bad] { --feedback:var(--bad) }
+.liveInk {
+  display:block; position:relative; isolation:isolate; flex:none; overflow:clip;
+  width:120px; aspect-ratio:1; border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--feedback) 15%,transparent),transparent 69%);
+}
+.liveInk .whorl,.liveInk canvas {
+  position:absolute; inset:0; width:100%; height:100%;
+}
+.liveInk .whorl { padding:5%; filter:drop-shadow(0 0 6px color-mix(in srgb,var(--feedback) 65%,transparent)) }
+.liveInk .whorl stop:nth-child(2) { stop-color:var(--feedback) }
+.liveInk canvas { opacity:0; mix-blend-mode:screen; mask-image:radial-gradient(circle,#000 49%,transparent 71%); filter:brightness(1.3) saturate(1.18) }
+.light .liveInk canvas { mix-blend-mode:multiply; filter:invert(1) hue-rotate(180deg) saturate(1.9) }
+.liveInk.lit .whorl { opacity:0 }
+.liveInk.lit canvas { opacity:1 }
+body:is([data-ink=pass],[data-ink=warn],[data-ink=bad]) :is(#topic,#voiceLine) { color:var(--feedback) }
+body:is([data-ink=pass],[data-ink=warn],[data-ink=bad]) #answerBox { border-left-color:var(--feedback) }
 @media(prefers-reduced-motion:no-preference) {
+  .liveInk canvas,.liveInk .whorl { transition:opacity .45s }
+  .liveInk:has(canvas:hover) { box-shadow:0 0 32px color-mix(in srgb,var(--feedback) 14%,transparent) }
   .ink path { stroke-dasharray:100 101; animation:drawInk 1.35s cubic-bezier(.2,.65,.3,1) both }
   .ink path:nth-child(3n+1) { animation-delay:.1s }
   .ink path:nth-child(3n+2) { animation-delay:.2s }
   @keyframes drawInk { from { stroke-dashoffset:100 } to { stroke-dashoffset:0 } }
 }
 @media print, (forced-colors:active) {
-  svg.ink { display:none!important }
+  svg.ink,.liveInk { display:none!important }
 }

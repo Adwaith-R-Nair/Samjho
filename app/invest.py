@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app import invest_ml
 from app.hi_numbers import parse_numbers
 from app.numwords import english_words, hindi_words
 from app.sip_math import simulate
@@ -19,7 +20,7 @@ class Plan(BaseModel):
 
 
 class InvestRequest(Plan):
-    lang: Literal["en", "hi"] = "en"
+    lang: Literal["en", "hi", "ml"] = "en"
     question: str = Field("", max_length=300)
 
     def plan(self) -> Plan:
@@ -120,8 +121,8 @@ class SipPractice:
     state = "invest"
 
     def __init__(self, lang: str, plan: Plan | None = None):
-        if lang not in ("en", "hi"):
-            raise ValueError("SIP practice supports English or Hindi")
+        if lang not in ("en", "hi", "ml"):
+            raise ValueError("SIP practice supports English, Hindi or Malayalam")
         self.lang = lang
         self.plan = plan or Plan()
         self.done = False
@@ -130,9 +131,12 @@ class SipPractice:
     def _reply(self, intent: str, en: str, hi: str) -> list[dict]:
         self.last_reply = (intent, en, hi)
         p = self.plan
-        return [{"type": "invest", "intent": intent, "model": simulate(p.amount, p.budget, p.shock),
-                 "plan": p.model_dump(), "finished": self.done},
-                {"type": "say", "text": hi if self.lang == "hi" else en, "en": en}]
+        model, plan = simulate(p.amount, p.budget, p.shock), p.model_dump()
+        text = hi if self.lang == "hi" else en
+        if self.lang == "ml":
+            text = invest_ml.reply(intent, model, plan)
+        return [{"type": "invest", "intent": intent, "model": model, "plan": plan, "finished": self.done},
+                {"type": "say", "text": text, "en": en}]
 
     def start(self) -> list[dict]:
         return self._reply("start",
@@ -217,17 +221,20 @@ class SipPractice:
         if self.done:
             return []
         s = _clean(text)
+        ml = self.lang == "ml"
+        if ml:
+            s = invest_ml.command(s)
         if s in ("exit quiz", "skip quiz", "end quiz", "सवाल छोड़ो", "क्विज़ छोड़ो"):
             self.plan = self.plan.model_copy(update={"quiz": None})
             return self._market()
-        if _STOP.search(s):
+        if _STOP.search(s) or (ml and invest_ml.STOP.search(s)):
             self.done = True
             self.plan = self.plan.model_copy(update={"quiz": None})
             return self._reply("stop", "Practice ended. No investment was made.", "अभ्यास बंद। कोई निवेश नहीं हुआ।")
-        if _SECRET.search(s):
+        if _SECRET.search(s) or (ml and invest_ml.SECRET.search(s)):
             return self._reply("private", "Use fictional amounts only. Never share account details or codes.",
                                "काल्पनिक रकम ही बोलिए। खाते की जानकारी या गुप्त कोड न बताएं।")
-        if _ADVICE.search(s):
+        if _ADVICE.search(s) or (ml and invest_ml.ADVICE.search(s)):
             p = self.plan
             five = simulate(p.amount, p.budget, p.shock)["five"]
             return self._reply(
@@ -281,12 +288,14 @@ class SipPractice:
                                "puts in a fixed sum regularly. Its value can fall. Say compare or market crash.",
                                "म्यूचुअल फ़ंड कई लोगों की रकम मिलाकर निवेश करता है। एस आई पी में तय रकम नियमित रूप से "
                                "लगती है। नुकसान भी हो सकता है। तुलना या गिरावट दिखाओ बोलिए।")
-        if _RISK.search(s):
+        if _RISK.search(s) or (ml and invest_ml.RISK.search(s)):
             return self._reply("risk_info", "A mutual fund can lose value. A regular investment does not guarantee "
                                "profit. Look at the scheme’s Riskometer and the date you need the money.",
                                "म्यूचुअल फ़ंड में नुकसान हो सकता है। नियमित निवेश से मुनाफ़ा पक्का नहीं है। "
                                "योजना का जोखिम स्तर और पैसे की ज़रूरत की तारीख देखिए।")
         change = _amount_command(s) if "?" not in text or s.startswith(("what if i ", "what happens if i ")) else None
+        if not change and ml and "?" not in text:
+            change = invest_ml.amount_command(s)
         if change:
             field, value = change
             self.plan = self.plan.model_copy(update={field: value})

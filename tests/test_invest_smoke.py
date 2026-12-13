@@ -50,6 +50,8 @@ class PracticeSocket:
 
 
 @pytest.mark.parametrize("mode,lang,prompts", [
+    ("invest-ml", "ml", ["മാസം രണ്ടായിരം രൂപ", "വിപണി ഇടിഞ്ഞാൽ", "ബജറ്റ്", "ചോദ്യം ചോദിക്കൂ",
+                        "ഇല്ല", "കൂടുതൽ യൂണിറ്റ്", "നിർത്തൂ"]),
     ("invest", "en", ["Invest two thousand a month.", "Market crash.", "Check my budget.",
                       "Quiz me.", "No.", "More units.", "Stop."]),
     ("invest-hi", "hi", ["हर महीने दो हजार रुपये लगाओ।", "गिरावट दिखाओ।", "बजट बताओ।",
@@ -90,7 +92,7 @@ def test_opt_in_command_routes_each_prompt_and_reads_all_replies(monkeypatch, ca
     assert "Two fictional" not in output and "दो काल्पनिक" not in output
 
 
-@pytest.mark.parametrize("mode", ["invest", "invest-hi"])
+@pytest.mark.parametrize("mode", ["invest", "invest-hi", "invest-ml"])
 def test_no_service_access_without_live_flag(monkeypatch, mode):
     monkeypatch.setattr(sys, "argv", ["pilot_smoke.py", mode])
     monkeypatch.setattr(pilot_smoke, "load_settings", lambda: pytest.fail("Live check must be explicit"))
@@ -99,7 +101,7 @@ def test_no_service_access_without_live_flag(monkeypatch, mode):
     assert error.value.code == 2
 
 
-@pytest.mark.parametrize("extra", [{"record": True}, {"guide": True}, {"lab": True}, {"lang": "ml"}])
+@pytest.mark.parametrize("extra", [{"record": True}, {"guide": True}, {"lab": True}, {"lang": "de"}])
 def test_mixed_modes_rejected_before_connection(monkeypatch, extra):
     monkeypatch.setattr(voice_smoke.websockets, "connect", lambda *a, **kw: pytest.fail("Unexpected socket"))
     with pytest.raises(ValueError):

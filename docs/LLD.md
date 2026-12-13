@@ -19,7 +19,7 @@ entries and temporary signing keys are local to that process.
 | Speech and calls | `app/voice.py`, `app/browser_serializer.py`, `app/voice_failure.py`, `app/voice_logging.py`, `app/phone.py`, `app/limits.py` | Audio, error handling, event delivery and bounded dialling |
 | Evidence | `app/record.py`, `app/receipts.py`, `app/recording.py` | Event ledger, signature and separately authorised replay files |
 | Review | `app/records.py`, `app/insights.py`, `app/recovery.py` | In-memory record copies, scoped summaries, per-fact counts and optional recovery of encrypted instructions |
-| SIP lab | `app/invest.py`, `app/sip_math.py`, `web/invest.js`, `web/sip-chart.js` | Separate practice commands, exact purchase arithmetic and an interactive chart |
+| SIP lab | `app/invest.py`, `app/invest_ml.py`, `app/sip_math.py`, `web/invest.js`, `web/invest-i18n.js`, `web/sip-chart.js` | Separate practice commands, exact purchase arithmetic and an interactive chart |
 | Practice | `app/payment_month.py`, `app/wording.py`, `web/calendar.js`, `web/pilot.js` | Payment questions, dated budgets and two wordings per fact |
 | Browser checks | `web/rehearsal.js`, `web/proof.js` | Device attempt counts, receipt verification and exact weekly comparisons |
 | Web | `web/` | Illustrated story at `/`, classic page at `/classic` and separate stage, guide, reply lab, SIP lab, proof and lender screens. Shared scripts include `desk.js` and `voice.js`. |
@@ -117,6 +117,10 @@ separately records heard text subject to language-specific masking.
 
 For amounts use `abs(said - truth) / truth`. Green and amber limits are inclusive. Beyond the
 amber limit the ordinary result is red. These are chosen demo tolerances.
+A green response that differs from the exact amount triggers a spoken readback of the affected
+statement figures in Hindi or English. The first grade and signed amount are unchanged. A short
+reply naming next Monday can establish a weekly schedule after the explicit Monday recheck.
+A different weekday, a contradiction or a question cannot supply this evidence.
 
 | Fact | First sample | Green gap | Amber gap | Example |
 |---|---:|---:|---:|---|
@@ -206,11 +210,14 @@ decision rules use `consent_answer` plus context checks.
 `app/answer.py` tries fixed intents first. It covers the selected statement, including the
 insurance cost and stated cover where available. Multiplication questions can compare total
 payments with both sanction and cash received. `app/payment.py` recognises missing fees and catch-up terms across the guide, Hindi and English, including turns without a question mark. The session keeps that question for human review and withholds agreement. The Hindi and English session can retain a recognised unofficial payment report before acting on a stop, refusal or privacy change. At the final choice a recognised new listener or force stops the exchange without a recap. An explicit refusal stands. For some uncovered questions during explanation,
-teach-back help or the decision, an enabled Hindi or English session can send a question and loan
-facts to Gemini. A four-thread pool bounds parallel requests. The caller waits at most three seconds.
-The response filter checks parsed numbers against `allowed_numbers` and drops recognised nonanswers.
-The filter cannot validate every claim or number phrasing. Unknown questions can be recorded for
-the lender. Direct fact checks use fixed replies. Gemini never assigns facts, grades or decides.
+teach-back help or the decision, an enabled Hindi or English session can send the current
+question to Gemini. The prompt lists topic labels and omits the loan object. A four-thread pool
+bounds parallel requests. The caller waits at most three seconds. `_selected_answer` accepts
+one JSON key named `topic` and one recognised value. The eight options cover cash, payments,
+duration, repayment total, processing fee, insurance, yearly cost and deductions. Duplicate or
+extra keys, free text and unknown labels fail closed. Only a fixed application query is resolved
+against the selected loan. The model can pick the wrong topic. Its words and amounts never
+become the answer. Direct fact checks use fixed replies. Unknown questions can remain open.
 
 ### Malayalam beta
 
@@ -228,8 +235,8 @@ multi-fact parser do not run here. The walkthrough tests the scripted path only.
 
 | Endpoint | Contract |
 |---|---|
-| `GET /invest` | SIP practice page. Optional `lang=hi` selects Hindi replies. |
-| `POST /api/invest` | Strict JSON. Optional `lang` (en, hi), integer `amount` (100 to 10,000), integer `budget` (0 to 50,000), boolean `shock`, `quiz` (risk, units or null) and `question` up to 300 characters. Returns `invest` and `say` events. |
+| `GET /invest` | SIP practice page. Optional `lang=hi` or `lang=ml` selects Hindi or Malayalam beta. |
+| `POST /api/invest` | Strict JSON. Optional `lang` (en, hi, ml), integer `amount` (100 to 10,000), integer `budget` (0 to 50,000), boolean `shock`, `quiz` (risk, units or null) and `question` up to 300 characters. Returns `invest` and `say` events. |
 | `GET /api/wording` | Public sample A only. Two fixed scripts per fact per language (English and Hindi) with the URL of each available generated clip. No records or incoming data. |
 | `GET /api/guide` | `examples` with both loans, including fee, insurance, stated APR and total above cash. |
 | `POST /api/guide` | `lang`, sample `loan` and a nonblank `question` of 1 to 300 characters. A fresh `Guide` returns `guide` and `say` events plus an optional `audio` URL. |
@@ -238,7 +245,7 @@ multi-fact parser do not run here. The walkthrough tests the scripted path only.
 | `POST /api/challenge` | `lang` in `hi`, `en` or `ml` and `replies` with one or two nonblank strings of 1 to 300 characters each. Returns `reference_line`, `reference`, `trial` and `lang`. |
 
 The SIP client resends only its current fictional plan and typed command. Defaults are ₹1,000,
-₹6,000, no final drop and no quiz. A fresh English or Hindi mic session starts at those defaults.
+₹6,000, no final drop and no quiz. A fresh English, Hindi or Malayalam mic session starts at those defaults.
 The server emits the intent, current plan, computed model and finish flag, then a fixed reply.
 A voice repeat uses the previous generated reply. The page can redisplay a typed answer locally.
 Only an unambiguous whole amount in an accepted command changes a number. A quiz is practice
@@ -251,7 +258,10 @@ The four and five payment balances subtract one SIP and the selected count times
 weekly instalment from the fictional budget. [Worked calculations](SIP.md)
 
 `web/story-field.js` and `web/stage-field.js` reuse the procedural fingerprint renderer.
-The story has a motion toggle, and both views provide a static fallback.
+The story has a motion toggle, four native scroll sections, and explicit audio start. Both views
+provide a static fallback. The stage reads the existing audio analyser and structured grades.
+Colour is accompanied by text. Private questions and choices use neutral artwork. The guide
+and labs use smaller prints. No extra microphone stream or recording is needed.
 
 `web/story.js` reads the first sample by ID. The first two scenes fetch fixed guide answers
 and draw the seek bar from each local MP3. If decoding fails the native slider stays available.
@@ -331,7 +341,7 @@ viewer ID. This scopes a browser session. Shared tabs or a shared browser can sh
 | `POST /api/text/start` | Optional `lang` and `loan`. Set or reuse a viewer and return `session_id`, `events` and public `loan`. |
 | `POST /api/text/say` | `session_id` and `text` of at most 500 characters. Reject a longer reply whole. Return `events` and `done`. |
 | `POST /api/text/end` | `session_id`. Call `abandon` and return `events` and `done`. |
-| `WebSocket /ws/browser` | `lang` and an optional sample `loan`. Select at most one of `guide=1`, `lab=1` or `invest=1`. Neither lab takes a loan selector. Practice rejects recording. SIP voice accepts English or Hindi only. Ordinary sessions accept `record=1` only with recording enabled. |
+| `WebSocket /ws/browser` | `lang` and an optional sample `loan`. Select at most one of `guide=1`, `lab=1` or `invest=1`. Neither lab takes a loan selector. Practice rejects recording. SIP voice supports English, Hindi and Malayalam beta. Ordinary sessions accept `record=1` only with recording enabled. |
 | `POST /api/call` | `phone`, `consent: true`, optional `lang`, `loan`, `k` and `record`. Return `ok`, `watch_id`, shortened `call_id` and masked `to`. |
 | `/ws/watch?id=…` | Follow the matching call with the initiating viewer cookie. The ID alone grants no watch or hang-up permission. |
 | `POST /api/call/end` | `watch_id` plus the initiating viewer cookie. Request hang-up, returning `ok` or 404 for an unavailable call. |
@@ -591,7 +601,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **3,548 tests** and
+Run `python -m pytest -q` in the project environment for the **3,726 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

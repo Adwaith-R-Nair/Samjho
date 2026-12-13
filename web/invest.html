@@ -10,8 +10,10 @@
   <link rel="stylesheet" href="/static/invest.css">
   <link rel="stylesheet" href="/static/sip-chart.css">
   <script defer src="/static/desk.js"></script>
+  <script defer src="/static/js/voicefield.js"></script>
   <script defer src="/static/ink.js"></script>
   <script defer src="/static/voice.js"></script>
+  <script defer src="/static/invest-i18n.js"></script>
   <script defer src="/static/sip-chart.js"></script>
   <script defer src="/static/invest.js"></script>
 </head>
@@ -27,12 +29,13 @@
 <main>
   <div class="toolbar">
     <div class="source"><span class="dot"></span><strong>Mutual fund practice</strong> Fictional prices · No trades or advice</div>
-    <label>Ask in <select id="language"><option value="en">English</option><option value="hi" lang="hi">हिन्दी</option></select></label>
+    <label>Ask in <select id="language"><option value="en">English</option><option value="hi" lang="hi">हिन्दी</option><option value="ml" lang="ml">മലയാളം</option></select></label>
   </div>
   <noscript>Enable JavaScript for this interactive experiment.</noscript>
   <div class="labGrid">
     <section class="board controls" aria-labelledby="intro">
-      <div class="source"><span class="eyebrow">01 / Monthly SIP</span><svg class="ink" aria-hidden="true" viewBox="0 0 320 90"></svg></div>
+      <span class="liveInk" aria-hidden="true"><svg class="ink whorl" viewBox="0 0 100 106"></svg><canvas></canvas></span>
+      <div class="source"><span class="eyebrow">01 / Monthly SIP</span></div>
       <h1 id="intro">Same start.<br><em>Different endings.</em></h1>
       <p>Both funds start and finish at ₹100 per unit. Put in the same sum every month. Would you get the same result?</p>
       <div class="spoken">

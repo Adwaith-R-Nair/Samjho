@@ -71,6 +71,7 @@ function drawPresets() {
 }
 
 function drawResult(id, result, sample, lang) {
+  if (id === "trial") window.samjhoField?.feedback(result.flags.length || result.pending ? "review" : "neutral");
   const panel = $(id);
   const name = id === "trial" ? "Your test" : "Reference";
   const header = el("div", "", "source");
@@ -189,6 +190,7 @@ window.samjhoHandleEvent = event => {
   }
   if (event.type !== "challenge") return;
   if (!event.result) {
+    window.samjhoField?.feedback("neutral");
     show("comparison",false);
     return;
   }
@@ -225,7 +227,7 @@ $("language").onchange = startLab;
 const requestedLang = new URLSearchParams(location.search).get("lang");
 if (["en","hi","ml"].includes(requestedLang)) $("language").value = requestedLang;
 window.addEventListener("pagehide", () => {
-  if (micSession) { window.samjhoVoice.stop(); micMode(false); }
+  if (micSession) { window.samjhoVoice.stop("Session ended."); micMode(false); }
   active?.abort();
   active = retry = followUp = null;
   $("reply").value = $("second").value = "";

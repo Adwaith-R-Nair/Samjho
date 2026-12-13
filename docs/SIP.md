@@ -6,7 +6,7 @@ Leela tries a systematic investment plan (SIP) of ₹1,000 each month. A SIP mea
 
 ## A short demo
 
-Use **Try by voice** in English or Hindi, or type the commands below. A new microphone session starts a fresh ₹1,000 example. Use fictional figures only.
+Use **Try by voice** in English, Hindi or Malayalam beta, or type the commands below. A new microphone session starts a fresh ₹1,000 example. Use fictional figures only.
 
 | Say or type | What to show |
 | --- | --- |
@@ -19,6 +19,8 @@ Use **Try by voice** in English or Hindi, or type the commands below. A new micr
 | Stop | End practice. No order or consent record is created. |
 
 For Hindi, try “तुलना करो”, “गिरावट दिखाओ”, “बाज़ार वापस”, “बजट” and “सवाल पूछो”. The quiz answers are “नहीं” and “ज़्यादा”. Say “बंद करो” to stop.
+
+For Malayalam beta, try “താരതമ്യം ചെയ്യൂ”, “വിപണി ഇടിഞ്ഞാൽ”, “ബജറ്റ്” and “ചോദ്യം ചോദിക്കൂ”. Say “ഇല്ല”, then “കൂടുതൽ യൂണിറ്റ്”. “ചോദ്യം ഒഴിവാക്കൂ” exits the quiz. “നിർത്തൂ” ends practice. For a new amount try “മാസം രണ്ടായിരം രൂപ”. Use digits for uncommon amounts. Speech recognition can vary.
 
 ## Why the results differ
 
@@ -46,7 +48,7 @@ Each month starts afresh. There is no cash carried forward and no withdrawal fro
 
 - The lab uses invented prices and fixed response rules. It cannot recommend a fund, forecast returns, trade, approve a loan or issue a receipt. Gemini has no role in this exercise.
 - Typing needs no provider key. Each `POST /api/invest` supplies the current example and returns an updated plan, calculations and a reply. The server does not need a stored conversation for the next request.
-- Live browser voice uses Sarvam for speech recognition and synthesis. One `/ws/browser?invest=1&lang=en` connection holds the practice state. Hindi uses `lang=hi`. There is no phone mode, Samjho replay recording or lender review entry. Never give real account details or codes.
+- Live browser voice uses Sarvam for speech recognition and synthesis. One `/ws/browser?invest=1&lang=en` connection holds the practice state. Hindi uses `lang=hi` and Malayalam beta uses `lang=ml`. There is no phone mode, Samjho replay recording or lender review entry. Never give real account details or codes.
 - [Route tests](../tests/test_invest_routes.py) cover input limits, private replies, quiz retries, browser origins, signed browser identity and voice isolation with a stubbed speech worker. [Arithmetic tests](../tests/test_sip_math.py) independently recompute the monthly purchases. These checks do not measure live speech recognition in a noisy room.
 
 For the underlying concepts, [AMFI explains regular investing and rupee cost averaging](https://www.amfiindia.com/investor/become-mf-distributor?zoneName=sip). A regular schedule cannot guarantee a profit. [SEBI explains the Riskometer](https://investor.sebi.gov.in/riskometer.html) used to communicate a scheme's risk level. The two fictional paths have no assigned risk rating.

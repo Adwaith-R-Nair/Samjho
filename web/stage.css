@@ -59,7 +59,7 @@ nav [aria-current] { color:var(--ink); box-shadow:inset 0 -2px var(--violet) }
 #start { align-self:center; position:relative; isolation:isolate; min-width:0 }
 .imprint {
   position:absolute; top:-12%; right:-10%; width:61%; height:72%; z-index:-1;
-  pointer-events:none; color:var(--violet);
+  pointer-events:none; color:var(--violet); overflow:clip;
   mask-image:linear-gradient(to left,#000 42%,transparent 86%),linear-gradient(#000 51%,transparent 94%);
   mask-composite:intersect;
 }
@@ -119,7 +119,55 @@ li span { display:block }
 .badge.red { color:var(--bad) }
 #why { border-radius:0 10px 10px 0; border-left:3px solid var(--violet); padding:12px 15px; background:var(--soft); color:var(--quiet); font-size:.94rem; overflow-wrap:anywhere }
 #why strong { display:block; color:var(--violet); margin-bottom:4px }
-#running { min-width:0; display:flex; flex-direction:column; justify-content:space-between; gap:20px }
+#running {
+  min-width:0; display:grid; grid-template-columns:minmax(0,39fr) minmax(0,61fr);
+  align-items:center; gap:16px; grid-template-rows:1fr auto;
+}
+#running .controls { grid-column:1 / -1; min-width:0 }
+#voiceArt {
+  --tone:var(--violet);
+  position:relative; margin:0; min-width:0; display:grid; justify-items:center;
+  isolation:isolate; color:var(--tone);
+}
+#voiceArt[data-tone="green"] { --tone:var(--pass) }
+#voiceArt[data-tone="red"] { --tone:var(--bad) }
+#voiceArt:is([data-tone="amber"],[data-tone="unclear"]) { --tone:var(--warn) }
+#voiceArt::before {
+  content:""; position:absolute; inset:-6% -23% 0; z-index:-1; pointer-events:none;
+  background:radial-gradient(ellipse closest-side,color-mix(in srgb,currentColor 16%,transparent),transparent);
+}
+#voiceArt .imprint {
+  position:relative; inset:auto; width:116%; max-height:none; height:clamp(200px,26vw,38svh);
+  mask-image:radial-gradient(ellipse closest-side,#000 67%,transparent 100%); color:inherit;
+}
+#voiceArt .imprint::before { background:none }
+#voiceArt .imprint canvas { filter:saturate(1.25) }
+#voiceArt:not([data-tone="neutral"]) .imprint::after {
+  content:""; position:absolute; inset:0; background:currentColor; mix-blend-mode:color; opacity:.78;
+}
+.light #voiceArt .imprint canvas { filter:invert(1) hue-rotate(180deg) saturate(1.85) }
+#inkCaption {
+  display:flex; justify-content:center; align-items:center; gap:.55em; font-weight:600;
+  font-size:.91rem; line-height:1.3; text-wrap:balance; text-align:center; min-height:2.6em;
+}
+#inkCaption::before {
+  content:""; flex:none; width:.52em; height:.52em; border-radius:50%; background:currentColor;
+  box-shadow:0 0 14px color-mix(in srgb,currentColor 60%,transparent);
+}
+@media(min-width:781px) {
+  body:not(.focus-mode) .split:has(#running:not([hidden])) { grid-template-columns:minmax(0,1.85fr) minmax(345px,1fr) }
+  body:not(.focus-mode) #running #dialogue p:not(.gloss) { font-size:clamp(1.15rem,1.69vw,1.9rem) }
+  body:not(.focus-mode) #running #dialogue.compact p:not(.gloss) { font-size:1.08rem }
+  body:not(.focus-mode) #running #dialogue article:last-child { margin:0; padding:0; border:0 }
+}
+@media(max-width:1050px) {
+  body:not(.focus-mode) #running { grid-template-columns:100%; grid-template-rows:auto 1fr auto; gap:10px }
+  body:not(.focus-mode) #voiceArt .imprint { width:100%; height:clamp(132px,20svh,190px) }
+  body:not(.focus-mode) #running #dialogue { max-height:35svh }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #voiceArt { transition:color .36s }
+}
 #dialogue { max-height:55vh; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--rule) transparent; padding-right:6px }
 #dialogue article { padding:0 0 16px; margin-bottom:18px; border-bottom:1px solid var(--rule) }
 #dialogue p { font-size:clamp(1.4rem,2.12vw,2.2rem); line-height:1.4; overflow-wrap:anywhere; margin-top:7px }

@@ -2,9 +2,9 @@
 .ask,.compare { min-width:0 }
 .ask { padding:0 0 16px 1% }
 h1 { position:relative; margin-top:4px; padding-right:29%; font-size:clamp(2rem,4.5vw,4rem) }
-h1 .whorl {
-  position:absolute; right:3%; top:50%; translate:0 -50%;
-  width:min(24%,2em); filter:drop-shadow(0 0 12px color-mix(in srgb,var(--violet) 40%,transparent));
+h1 .liveInk {
+  position:absolute; right:0; top:50%; translate:0 -50%;
+  width:min(29%,2.7em)
 }
 h1 em { color:var(--violet) }
 .hint { color:var(--quiet); max-width:45ch; line-height:1.55; margin:12px 0 20px }
@@ -63,7 +63,7 @@ tr.key>* { font-weight:700 }
 #budget { font-size:1.55rem; font-weight:600; color:var(--violet) }
 #available { padding:0; margin:0; width:100%; accent-color:var(--cyan); cursor:pointer }
 #balance { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; font-size:.9rem }
-#balance>div { border-left:2px solid currentColor; padding-left:10px }
+#balance>div { border-left:2px solid currentColor; padding:7px 10px; background:linear-gradient(110deg,color-mix(in srgb,currentColor 9%,transparent),transparent); border-radius:0 8px 8px 0 }
 #balance b { display:block; font-size:1.13rem }
 #balance span { color:var(--quiet) }
 @media(min-width:900px) and (max-height:820px) {
@@ -129,6 +129,8 @@ tr.key>* { font-weight:700 }
 .dueDay small { color:var(--quiet); font-size:.75rem }
 .dueDay b { display:block; font-size:1.25rem; font-weight:500 }
 .dueDay.uncovered { color:var(--bad); border-color:var(--bad); border-top-style:dashed }
+.calendarMonth { background:linear-gradient(140deg,color-mix(in srgb,var(--pass) 8%,transparent),transparent 65%); padding:11px; border-radius:12px }
+.calendarMonth:has(.uncovered) { background:linear-gradient(140deg,color-mix(in srgb,var(--bad) 10%,transparent),transparent 65%) }
 #calendar button[aria-disabled=true] { color:var(--quiet); border-style:dashed; border-color:var(--rule); cursor:default }
 .termHeading { margin-top:14px }
 #shortCount::before { content:""; display:inline-block; width:1em; height:.75em; margin-right:5px; border-radius:2px }
@@ -149,6 +151,7 @@ tr.key>* { font-weight:700 }
   #calendar h2 { font-size:clamp(1.55rem,7vw,1.8rem) }
   #datePair { margin-top:0; padding:12px 0 }
   .calendarMonth h3,.calendarMonth strong { font-size:1.23rem }
+  .calendarMonth { padding:6px }
   .dueStrip { margin:6px 0 }
   .dueDay { display:flex; flex-direction:column; padding:3px 0 }
   .dueDay b { font-size:1.05rem }
@@ -162,6 +165,6 @@ tr.key>* { font-weight:700 }
 }
 @media(prefers-reduced-motion:no-preference) {
   #calendar[open] { animation:arrive .2s ease-out }
-  .ask:has(#clip:playing) .whorl g { transform-origin:center; animation:breathePrint 1.9s ease-in-out infinite alternate }
+  .ask:has(#clip:playing) .liveInk { animation:breathePrint 1.9s ease-in-out infinite alternate }
   @keyframes breathePrint { from { transform:scale(.92) } to { transform:scale(1.02) } }
 }

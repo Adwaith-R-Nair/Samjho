@@ -22,7 +22,7 @@ describe results from a borrower study. The [PRD](PRD.md) defines scope. The
 
 ## Learner exploring a monthly investment
 
-- I can ask in English or Hindi why the same ₹12,000 invested over a year has two different
+- I can ask in English, Hindi or Malayalam beta why the same ₹12,000 invested over a year has two different
   outcomes. I can inspect month seven by keyboard or touch, then try a drop after purchase twelve.
 - I can ask what happens in a month with a fifth loan payment. With ₹6,000 after essentials
   and ₹1,000 set aside, I see ₹620 left turn into a ₹475 gap.
@@ -46,6 +46,11 @@ describe results from a borrower study. The [PRD](PRD.md) defines scope. The
 | R7 | I want to know what survived a restart. | Run the [recovery drill](RECOVERY.md). With the full seal and separate key, confirm the refusal and protected instruction. The ordinary review queue and full transcript remain unavailable after restart. |
 
 ## Presenter
+
+- I can scroll through the story without starting sound, switch among three languages and press
+  play for narration. During a conversation I can see the fingerprint change as a fact is checked.
+  A person who cannot distinguish the colours can read the labels and symbols. Private choices
+  return to violet.
 
 - I can present a single turn to a room. Start a walkthrough, choose **Focus view** and pause.
   Check that the five marks match the detailed view after Escape.

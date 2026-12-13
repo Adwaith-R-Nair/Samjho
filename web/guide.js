@@ -51,7 +51,7 @@ $("speed").onclick = () => {
   $("speed").setAttribute("aria-pressed",String(slower));
   clip.playbackRate = slower ? .8 : 1;
 };
-window.addEventListener("pagehide", () => { clip.pause(); if (speaking) window.samjhoVoice.stop(); });
+window.addEventListener("pagehide", () => { clip.pause(); if (speaking) window.samjhoVoice.stop("Session ended."); });
 
 function sheet() {
   const heading = el("tr","");
@@ -145,6 +145,7 @@ function drawMonth(data) {
 
 function receive(ev) {
   if (ev.type === "guide") {
+    window.samjhoField?.feedback(ev.month?.result || ev.intent);
     highlight(ev.intent);
     drawMonth(ev.month);
   }
@@ -192,6 +193,7 @@ function select(index) {
   selected = index;
   drawMonth(null);
   Array.from($("loans").children).forEach((button,i)=>button.setAttribute("aria-pressed",String(i === index)));
+  document.querySelector("a.invest").href = "/invest?lang=" + lang();
   $("begin").href = "/stage?" + new URLSearchParams({lang:lang(),loan:loans[index].id});
   $("begin").textContent = "Start conversation " + label(index) + " →";
   $("question").lang = lang();

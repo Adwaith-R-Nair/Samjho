@@ -126,6 +126,7 @@ python -m scripts.pilot_smoke guide --live
 python -m scripts.pilot_smoke lab --live
 python -m scripts.pilot_smoke invest --live
 python -m scripts.pilot_smoke invest-hi --live
+python -m scripts.pilot_smoke invest-ml --live
 ```
 
 A successful Malayalam run requires a clean close, returned audio, a correction from 4/5 to 5/5,
@@ -133,9 +134,15 @@ a refusal and a verified receipt matching the sealed record. The English guide e
 missed payment and stop. The English lab expects a recheck and then refusal. The checks report timing from socket startup to first audio, the slowest reply after input audio, turn counts, state path, grades, closure and receipt checks when available. They omit transcripts. Use `node --test tests/browser_voice.test.cjs` for six offline mic lifecycle checks. Report failed runs
 alongside passes. Synthetic voices do not establish pronunciation quality or human comprehension.
 
-The two [SIP](SIP.md) runs require a ₹2,000 contribution, a closing drop, budget, risk question,
+The three [SIP](SIP.md) runs require a ₹2,000 contribution, a closing drop, budget, risk question,
 two correct answers and a clean stop. They check for seven audio replies after the greeting and
 reject any transcript or loan record event. Privacy checks here cover the application event stream.
+
+The browser check includes keyboard and silent scroll navigation, the Malayalam story ending,
+the Malayalam SIP quiz, changing language and leaving the page while a mic request is pending.
+[Topic tests](../tests/test_question_topics.py) use a synthetic model response. They reject
+mislabelled figures, extra fields and unknown answers. [Precision tests](../tests/test_spoken_precision.py)
+exercise spoken rounding and the Monday recheck.
 
 ## Real phone rehearsal
 

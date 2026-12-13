@@ -14,6 +14,8 @@ Samjho helps someone understand a weekly loan by phone before deciding. The call
 
 > **Try it safely.** All loans, scripted examples, illustrations and bundled voices are fictional. Use invented replies. The hosted demo supports a no-mic story and typed conversation. **Use mic** needs a working speech service and permission. Telephone dialling, recording and private replay are off on the public site.
 
+**Scroll to explore** in [English](https://samjho-production.up.railway.app/?lang=en), [हिन्दी](https://samjho-production.up.railway.app/?lang=hi) or [മലയാളം](https://samjho-production.up.railway.app/?lang=ml). Scrolling is silent. Play the story for narration or open a conversation for live responses.
+
 ## One sentence, three outcomes
 
 A borrower is offered ₹50,000. She knows she will receive ₹48,410 after deductions. She can also tell you exactly when and how much she would pay. Then, when asked privately, she says this.
@@ -63,6 +65,10 @@ This is a projection over the same term. It establishes nothing about actual col
 
 Start a new English session on A. After permission, say or type `Next`, then `I get 50000 in hand, 1590 deducted, 1095 every week, total 56940`. The other four facts can pass. Samjho should explain the difference between the amount offered and cash received. Answer `48410` when asked. Look for **4/5 first** and **5/5 after**. The decision is still open.
 
+![The enlarged conversation shows a red fingerprint and cash mismatch beside four green facts. An example statement supplies the corrected payout.](docs/visuals/focus-check.png)
+
+In **Focus view**, the thumbprint reacts to speech and checks. Red signals a mismatch, amber a figure to revisit and green a match within tolerance. Text and symbols carry the same meaning. A rounded match gets an exact spoken readback. The print returns to violet for the private choice. It is rendered art and uses no biometric information.
+
 For Hindi, try `pachaas hazaar haath mein` at the cash question, then `adtaalis hazaar chaar sau das`. For [Malayalam beta](https://samjho-production.up.railway.app/stage?lang=ml), use **Play example** to follow a correction one fact at a time.
 
 </details>
@@ -105,6 +111,8 @@ Open the [SIP lab](https://samjho-production.up.railway.app/invest) and try **Co
 | `Check my budget` | `बजट बताओ` | In a new example with ₹6,000 after essentials, the SIP and four instalments leave ₹620. A fifth creates a ₹475 shortfall. |
 | `Quiz me` | `सवाल पूछो` | Say yes to guaranteed profit. Hear the correction, then explain what a lower price buys. |
 
+[Open the Malayalam SIP lab](https://samjho-production.up.railway.app/invest?lang=ml). Try `മാസം രണ്ടായിരം രൂപ`, `വിപണി ഇടിഞ്ഞാൽ`, `ബജറ്റ്` and `ചോദ്യം ചോദിക്കൂ`. The quiz accepts `ഇല്ല` and `കൂടുതൽ യൂണിറ്റ്`. Say `നിർത്തൂ` to finish. [Hindi practice](https://samjho-production.up.railway.app/invest?lang=hi) is also available.
+
 A systematic investment plan (SIP) makes contributions on a schedule. Fund values can fall. The lab illustrates the arithmetic with invented prices. It cannot choose a fund, place an order, forecast returns or change a loan record. [Full worked example, assumptions and sources](docs/SIP.md)
 
 ## Inside one turn
@@ -139,7 +147,7 @@ flowchart TD
 |---|---|---|
 | What did she say? | Browser audio uses 16 kHz PCM. A configured outbound Twilio call carries 8 kHz audio. The browser pauses input during playback. A phone reply can need a recheck if the prompt had barely started. | [Voice](app/voice.py) · [Phone](app/phone.py) |
 | Which number was that? | Parse digits, English, Devanagari and Roman Hindi. Read a joined `fiftyseven` like `fifty seven`. Separate ₹50,000 offered from ₹48,410 received. A question or a denied amount can need clarification. | [Number parser](app/hi_numbers.py) · [Grader](app/grade.py) · [Tolerances](app/loan.py) |
-| What if she asks a question? | Fixed answers cover common terms. Optional Gemini can help with selected Hindi or English questions. Missing terms can stay open for a person. Code owns grading and decisions. | [Answers](app/answer.py) · [Session](app/flow.py) · [Malayalam](app/malayalam.py) |
+| What if she asks a question? | Fixed answers cover common terms. For unfamiliar Hindi or English questions, optional Gemini can select a known topic. Only app-written replies using the current statement can be spoken. Missing terms can stay open for a person. Code owns grading and decisions. | [Answers](app/answer.py) · [Session](app/flow.py) · [Malayalam](app/malayalam.py) |
 | Where does the result go? | Keep the full record on the worker, sign a smaller receipt when possible and show scoped results in Review. New sessions and synthetic cases are counted separately. | [Ledger](app/record.py) · [Receipts](app/receipts.py) · [Review](app/records.py) |
 
 ### Three views of the same session
@@ -173,12 +181,12 @@ A temporary signing key lasts one worker lifetime. After a restart an earlier re
 
 | Evidence | Result | Scope |
 |---|---|---|
-| Python suite | **3,548 tests** passed | Rules, sessions, browser access, simulated telephony and failure handling. |
+| Python suite | **3,726 tests** passed | Rules, sessions, browser access, simulated telephony and failure handling. |
 | [Labelled evaluation](eval/run_eval.py) | **71/71** checks on **53** invented replies, zero false passes on this set | Sample A fact recognition. No microphone, consent or Malayalam evaluation. |
 | Browser logic | **20** Node tests passed | Microphone lifecycle, attempt tally, calendar and receipt comparison. |
 | [Fresh off-script review](docs/TESTING.md#off-script-review) | **28/35** on first exposure, **35/35** after fixes | The second run measures regression coverage. |
 | November handset role-plays | **15 calls**, four Indian mobiles, 61 minutes. Median reply **1.35 s** over 38 turns on 30 November. | Earlier prototype, volunteers using fictional terms. One participant moved from **2/5 to 5/5** and refused. |
-| SIP speech | Generated English and Hindi prompts completed seven turns each after fixes. | Two scripted browser audio runs. No room microphone, telephone or human outcomes. |
+| SIP speech | Generated English, Hindi and Malayalam prompts completed seven turns locally. An earlier hosted English run missed two commands. | Scripted browser audio, with speech recognition variability. No room microphone, telephone or human outcomes. |
 | V2 speech | Generated Malayalam audio completed a correction and refusal. Other attempts exposed split amounts and lost connections. | Synthetic speech over the browser transport. Physical phones and unfamiliar listeners require separate trials. |
 
 [CI runs](https://github.com/Adwaith-R-Nair/Samjho/actions/workflows/ci.yml) cover Python and Node tests, evaluation and a keyless Docker boot including a SIP calculation. See the [reproduction steps](docs/TESTING.md), [failure history](bugs.md) and [build log](docs/BUILD_LOG.md). No lender partnership, borrower outcome study or verified cost saving is claimed.
