@@ -5,7 +5,7 @@ import re
 from app import guide
 from app.flow import _WRONG_RECIPIENT, MAX_QUESTIONS, MAX_ROUNDS, MAX_UNCLEAR, Session
 from app.grade import Evidence, Verdict, judge
-from app.loan import FACTS, SAMPLE_LOAN, SECOND_LOAN, Loan, kfs_sha256, loan_fields
+from app.loan import AMOUNT_FACTS, FACTS, SAMPLE_LOAN, SECOND_LOAN, Loan, kfs_sha256, loan_fields, truth
 from app.ml_numbers import normalize, parse_fact, words
 
 
@@ -352,7 +352,12 @@ class MalayalamSession(Session):
         v = judge(self.loan, fact, Evidence(fact, value, text) if value is not None else None)
         self._fact(v)
         if v.status == "green":
-            self._say(_line("ശരിയാണ്.", "That's right."))
+            expected = truth(self.loan, fact)
+            if fact in AMOUNT_FACTS and v.said != expected:
+                self._say(_line(f"ഏകദേശം ശരിയാണ്. കൃത്യമായ തുക {words(expected)} രൂപയാണ്.",
+                                f"Almost correct. The exact amount is ₹{expected:,}."))
+            else:
+                self._say(_line("ശരിയാണ്.", "That's right."))
             i = FACTS.index(fact) + 1
             if i < len(FACTS):
                 self._ask_fact(FACTS[i])
@@ -363,11 +368,14 @@ class MalayalamSession(Session):
         elif self.rounds[fact] < MAX_ROUNDS:
             self.rounds[fact] += 1
             self._state("check")
+            near_miss = v.status == "amber" and v.reason == "close but not exact"
+            if near_miss:
+                self._say(_line("ഏകദേശം ശരിയാണ്.", "Almost correct."))
             if fact == "cash_in_hand":
                 self._say(_line(f"വായ്പ {words(self.loan.sanctioned)} രൂപയാണ്. അതിൽ നിന്ന് "
                                 f"{words(self.loan.deductions)} രൂപ കുറയ്ക്കും.",
                                 f"The loan starts at ₹{self.loan.sanctioned:,}. They deduct ₹{self.loan.deductions:,}."))
-            else:
+            elif not near_miss:
                 self._say(_line("ഒന്നുകൂടി പറയാം.", "Let me explain that again."))
             self._say(self.explanations[fact])
             self._ask(_PROBES[fact])

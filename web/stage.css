@@ -3,7 +3,7 @@
 :root {
   color-scheme: dark;
   --page:#0d0b16; --panel:#171329; --soft:#241d40; --rule:#453b63; --ink:#f4f0ff; --quiet:#c0b9d7;
-  --cyan:#5de2e7; --rose:#ff9cc2; --violet:#bcb1ff; --pass:#62e3a2; --warn:#ffc978; --bad:#ff9894;
+  --cyan:#5de2e7; --rose:#ff9cc2; --violet:#bcb1ff; --pass:#62e3a2; --warn:#ffdf64; --bad:#ff9894;
   --glow:#7651ff20;
   font:17px/1.48 var(--body);
 }
@@ -105,7 +105,7 @@ h2 { font-size:1.28rem; letter-spacing:-.025em; font-weight:600 }
 .try label { display:block; margin-bottom:12px; font-size:.72rem }
 .facts { padding:clamp(20px,2vw,32px); display:flex; flex-direction:column }
 .facts .source { justify-content:space-between; margin-bottom:6px }
-#score { color:var(--pass); font-size:1.28rem }
+#score { color:var(--violet); font-size:1.28rem }
 ol { padding:0; list-style:none; margin:18px 0; flex:1; display:grid; grid-template-rows:repeat(5,1fr) }
 li { display:flex; border-top:1px solid var(--rule); padding:3px 0 }
 li button { background:transparent; flex:1; display:grid; grid-template-columns:30px 1fr auto; align-items:center; gap:12px; padding:12px 5px; border:0; text-align:left; font-size:1rem }
@@ -115,7 +115,7 @@ li span { display:block }
 .reading { margin-top:3px; font-size:.92rem; font-weight:400; color:var(--quiet); overflow-wrap:anywhere }
 .badge { font-size:.78rem; font-weight:600; border-radius:6px; background:var(--soft); padding:5px 8px; color:var(--quiet) }
 .green,.valid { color:var(--pass) }
-.amber,.unclear,.flags,.later { color:var(--warn) }
+.amber,.almost,.unclear,.flags,.later { color:var(--warn) }
 .badge.red { color:var(--bad) }
 #why { border-radius:0 10px 10px 0; border-left:3px solid var(--violet); padding:12px 15px; background:var(--soft); color:var(--quiet); font-size:.94rem; overflow-wrap:anywhere }
 #why strong { display:block; color:var(--violet); margin-bottom:4px }
@@ -131,20 +131,24 @@ li span { display:block }
 }
 #voiceArt[data-tone="green"] { --tone:var(--pass) }
 #voiceArt[data-tone="red"] { --tone:var(--bad) }
-#voiceArt:is([data-tone="amber"],[data-tone="unclear"]) { --tone:var(--warn) }
+#voiceArt:is([data-tone="amber"],[data-tone="almost"],[data-tone="unclear"]) { --tone:var(--warn) }
 #voiceArt::before {
   content:""; position:absolute; inset:-6% -23% 0; z-index:-1; pointer-events:none;
-  background:radial-gradient(ellipse closest-side,color-mix(in srgb,currentColor 16%,transparent),transparent);
+  background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--violet) 16%,transparent),transparent);
 }
 #voiceArt .imprint {
   position:relative; inset:auto; width:116%; max-height:none; height:clamp(200px,26vw,38svh);
-  mask-image:radial-gradient(ellipse closest-side,#000 67%,transparent 100%); color:inherit;
+  mask-image:radial-gradient(ellipse closest-side,#000 73%,transparent 100%); color:var(--violet);
 }
 #voiceArt .imprint::before { background:none }
-#voiceArt .imprint canvas { filter:saturate(1.25) }
-#voiceArt:not([data-tone="neutral"]) .imprint::after {
-  content:""; position:absolute; inset:0; background:currentColor; mix-blend-mode:color; opacity:.78;
-}
+/* Keep every ridge independent. Only the label follows the priority check. */
+#voiceArt .imprint canvas { filter:saturate(1.28) }
+#voiceArt .imprint svg { opacity:1 }
+#stillField [data-check] { stroke-width:2.6 }
+#stillField [data-check="green"] { stroke:var(--pass) }
+#stillField [data-check="red"] { stroke:var(--bad) }
+#stillField :is([data-check="amber"],[data-check="almost"],[data-check="unclear"]) { stroke:var(--warn) }
+#stillField [data-check="grey"] { stroke-width:1.5 }
 .light #voiceArt .imprint canvas { filter:invert(1) hue-rotate(180deg) saturate(1.85) }
 #inkCaption {
   display:flex; justify-content:center; align-items:center; gap:.55em; font-weight:600;

@@ -1426,7 +1426,11 @@ class Session:
             if previous == "green" and v.status in ("red", "amber"):
                 self._fact(v)
                 revised = True
-            elif fact == self.target or previous not in ("green", "unclear"):
+            elif (
+                fact == self.target or previous not in ("green", "unclear")
+                or (previous == v.status == "green" and v.said != self.verdicts[fact].said)
+            ):
+                # Keep a volunteered change between rounded and exact visible in the latest check.
                 self._fact(v)
         rounded = self._read_back_rounded(graded)
         if not rounded and not revised and self.target and self.verdicts[self.target].status == "green":

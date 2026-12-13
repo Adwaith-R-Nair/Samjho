@@ -981,3 +981,21 @@ and 20 Node tests. The 60-case loan challenge had no wrong passes, wrong failure
 Browser exercises passed at 390, 1366 and 1440 pixels. SIP controls and quiz were also checked
 across three languages at 320, 390, 910, 1100 and 1366 pixels. Verified keyboard playback,
 silent scrolling, synthetic grade reactions, reduced motion and fallback artwork.
+
+## 13 December 2026 | One print and exact spoken amounts
+
+Removed the full-print tint that hid simultaneous grades. The stage draws five independent
+bands in WebGL or SVG and keeps a text equivalent. Private choices stay neutral. Rounded
+answers keep their recall credit but now hear “Almost correct” and the statement value in
+English, Hindi and Malayalam beta. Classic, replay and the review labels reflect this distinction.
+A newly volunteered exact figure can replace a rounded answer while preserving the first check.
+
+Testing words exposed a missing final “एक” in ₹29,001. Fixed it and added one-rupee tests.
+A separate fictional ₹1,00,000 statement passed validation and produced ₹96,800 in hand,
+50 weekly payments of ₹2,220 and ₹1,11,000 total. Verified a typed decline and record seal.
+The stated APR is an input. Custom statements still require supported terms and channels.
+
+Passed 3,824 Python tests with 13 existing dependency warnings, 71/71 evaluation checks, 20 Node
+tests and all 60 challenge cases. Chrome passed the full flow and accessibility checks at 390,
+1366 and 1440 pixels. Checked full motion, reduced motion and the fallback. These runs used
+synthetic input. They do not measure speech recognition on a handset.

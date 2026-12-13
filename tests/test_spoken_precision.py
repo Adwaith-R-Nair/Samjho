@@ -7,7 +7,8 @@ from app import lines
 from app.flow import Session
 from app.grade import grade
 from app.loan import SAMPLE_LOAN, SECOND_LOAN, truth
-from app.numwords import rupees_en, rupees_hi
+from app.loans import from_fields
+from app.numwords import english_words, hindi_words, rupees_en, rupees_hi
 from app.record import verify_record
 
 
@@ -143,3 +144,81 @@ def test_apr_and_repayment_difference_are_distinct(loan, rate, spoken_rate):
     assert "yearly cost" in response["en"] and "statement" in response["en"]
     assert "interest" not in response["en"] and "ब्याज" not in response["hi"]
     assert spoken_rate in response["hi"] and "सालाना लागत" in response["hi"]
+
+@pytest.mark.parametrize("lang", ["en", "hi"])
+@pytest.mark.parametrize("loan", [SAMPLE_LOAN, SECOND_LOAN])
+@pytest.mark.parametrize("fact,template", [
+    ("cash_in_hand", "{} in hand"), ("deductions", "{} deducted"),
+    ("instalment", "{} weekly"), ("total", "total {}"),
+])
+@pytest.mark.parametrize("offset", [-1, 1])
+def test_one_rupee_either_side_is_almost_never_exact(lang, loan, fact, template, offset):
+    s = opening(lang, loan)
+    exact = truth(loan, fact)
+    said = exact + offset
+    reply = spoken(s.hear(template.format(said)))[0]
+    assert s.verdicts[fact].said == said and s.verdicts[fact].status == "green"
+    assert reply["text"] == reply[lang]
+    assert reply["en"].startswith("Almost correct.") and rupees_en(exact) in reply["en"]
+    assert reply["hi"].startswith("लगभग सही।") and rupees_hi(exact) in reply["hi"]
+
+
+def test_first_and_latest_stay_distinct_when_a_rounded_amount_is_corrected_voluntarily():
+    s = opening()
+    s.hear("48409 in hand")
+    assert s.target == "deductions"
+    events = s.hear("1590 deducted, 48410 in hand")
+    assert s.verdicts["cash_in_hand"].said == 48410
+    assert any(e["type"] == "fact" and e["fact"] == "cash_in_hand" and e["said"] == 48410 for e in events)
+    assert "Almost correct" not in spoken(events)[0]["en"]
+
+
+def test_recheck_one_rupee_out_calls_out_the_difference_before_moving_on():
+    s = opening()
+    s.hear("50000 in hand, 1590 fees, 1095 every week, 56940 total")
+    retry = spoken(s.hear("48411"))[0]
+    assert retry["en"] == "Almost correct. You receive Rs 48,410."
+    assert retry["hi"].startswith("लगभग सही।")
+    assert s.state == "alone" and s.verdicts["cash_in_hand"].said == 48411
+
+
+@pytest.mark.parametrize("lang,words", [("en", english_words), ("hi", hindi_words)])
+@pytest.mark.parametrize("loan", [SAMPLE_LOAN, SECOND_LOAN])
+@pytest.mark.parametrize("fact", ["cash_in_hand", "deductions", "instalment", "total"])
+@pytest.mark.parametrize("offset", [-1, 1])
+def test_speaking_the_last_rupee_keeps_it_in_the_grade(lang, words, loan, fact, offset):
+    s = opening(lang, loan)
+    prior = {
+        "cash_in_hand": "I don't know",
+        "deductions": f"{loan.cash_in_hand} in hand",
+        "instalment": f"{loan.cash_in_hand} in hand, {loan.deductions} deducted",
+        "total": f"{loan.cash_in_hand} in hand, {loan.deductions} deducted, {loan.instalment} weekly",
+    }
+    s.hear(prior[fact])
+    assert s.target == fact
+    exact = truth(loan, fact)
+    result = spoken(s.hear(words(exact + offset)))[0]
+    assert s.verdicts[fact].said == exact + offset
+    assert result["en"].startswith("Almost correct.") and rupees_en(exact) in result["en"]
+    assert result["hi"].startswith("लगभग सही।") and rupees_hi(exact) in result["hi"]
+
+
+@pytest.mark.parametrize("lang,answer", [
+    ("hi", "हाथ में 96800, 3200 फीस, हर हफ्ते 2219, कुल 111000"),
+    ("en", "96800 in hand, 3200 deducted, 2219 weekly, 111000 total"),
+])
+def test_one_lakh_custom_statement_can_correct_the_last_rupee_and_verify(lang, answer):
+    loan, problems = from_fields(dict(loan_id="KFS-LAKH", lender="Demo lender", sanctioned="1,00,000",
+                                      processing_fee=2000, insurance=1200, net_disbursed=96800,
+                                      instalment=2220, instalments=50, total_repayable="1,11,000",
+                                      frequency="weekly", apr_percent=32))
+    assert loan and not problems
+    s = opening(lang, loan)
+    line = spoken(s.hear(answer))[0]
+    assert line["en"] == "Almost correct. Each instalment is Rs 2,220."
+    assert line["text"] == line[lang] and rupees_hi(2220) in line["hi"]
+    assert s.state == "alone" and s.summary()["right_first_answer"] == 5
+    s.hear("yes")
+    s.hear("no")
+    s.hear("no")
+    assert s.record()["consent"] == "declined" and verify_record(s.record())

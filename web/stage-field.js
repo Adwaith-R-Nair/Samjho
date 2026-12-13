@@ -7,22 +7,42 @@ const stageInk = (() => {
   const host = canvas.parentElement;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const art = document.getElementById("voiceArt");
-  const rgb = {red:[1,.48,.42], amber:[1,.72,.3], unclear:[1,.72,.3], green:[.38,.89,.64]};
+  const yellow = [1,.79,.045];
+  const rgb = {red:[1,.095,.12], amber:yellow, almost:yellow, unclear:yellow, green:[.065,.96,.43]};
+  const radii = [.22, .40, .58, .76, .94];
 
-  // A static ink print remains visible during shader startup and without WebGL.
-  const ridge = document.createElementNS(still.namespaceURI, "path");
-  let d = "";
+  // Trace one continuous spiral, splitting the path at the boundaries of the
+  // same five bands as the shader. This also works when WebGL never starts.
+  const bands = [];
+  let path, previousPoint;
   for (let i = 0; i <= 2160; i++) {
     const a = i * Math.PI / 48;
     const radius = 2 + i / 20;
     const tilt = Math.min(1, radius / 34);
     const x = radius * Math.cos(a) + tilt * 8 * Math.sin(a * 2 - radius * .04) + 4 * Math.sin(radius * .09);
     const y = radius * 1.16 * Math.sin(a) + tilt * 6 * Math.cos(3 * a + radius * .04);
-    d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+    const point = x.toFixed(1) + " " + y.toFixed(1);
+    const band = radii.findIndex(r => Math.abs(r - radius / 79) <= .075);
+    if (!path || band !== path.band) {
+      path = {band, d:"M" + (previousPoint || point)};
+      bands.push(path);
+    }
+    path.d += "L" + point;
+    previousPoint = point;
   }
-  ridge.setAttribute("d", d);
-  still.append(ridge);
-  if (!window.VoiceField || !window.ResizeObserver) return;
+  const checks = [];
+  for (const {band,d} of bands) {
+    const segment = document.createElementNS(still.namespaceURI, "path");
+    segment.setAttribute("d", d);
+    if (band >= 0) checks[band] = segment;
+    still.append(segment);
+  }
+  function drawStill(states, initial, active) {
+    checks.forEach((segment, i) => {
+      segment.dataset.check = active < 0 ? "grey" : states[i];
+    });
+  }
+  if (!window.VoiceField || !window.ResizeObserver) return drawStill;
 
   class StageField extends window.VoiceField {
     resize() {
@@ -53,8 +73,9 @@ const stageInk = (() => {
     }
   }
 
+  StageField.RING_R = radii;
   const field = new StageField(canvas);
-  if (!field.ok) return;
+  if (!field.ok) return drawStill;
   window.samjhoField = field;
   Object.assign(field.u, {intro:1, depth:.28});
   new ResizeObserver(() => field.resize()).observe(host);
@@ -79,6 +100,7 @@ const stageInk = (() => {
   let previous = [];
   let pending;
   return (states, initial, active) => {
+    drawStill(states, initial, active);
     cancelAnimationFrame(pending);
     pending = requestAnimationFrame(() => {
       field.u.rings = active < 0 ? 0 : 1;
@@ -89,9 +111,9 @@ const stageInk = (() => {
       states.forEach((grade,i) => {
         const [r,g,b] = rgb[grade] || [0,0,0];
         const [fr,fg,fb] = rgb[initial[i]] || [0,0,0];
-        const strength = grade === "green" && states[active] !== "green" ? .42 : 1.12;
-        Object.assign(field.facts[i], {r,g,b,a:rgb[grade] ? strength : 0});
-        Object.assign(field.first[i], {r:fr,g:fg,b:fb,a:rgb[initial[i]] ? 1 : 0});
+        const strength = active >= 0 && rgb[grade] ? 1.16 : 0;
+        Object.assign(field.facts[i], {r,g,b,a:strength});
+        Object.assign(field.first[i], {r:fr,g:fg,b:fb,a:strength && rgb[initial[i]] ? 1 : 0});
       });
       previous = states;
     });

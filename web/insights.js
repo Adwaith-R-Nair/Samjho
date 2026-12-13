@@ -116,13 +116,13 @@
       advice.textContent = "These sessions ended before a fact was graded. There is no explanation to prioritise yet.";
     } else {
       headline.textContent = "No first misses recorded";
-      advice.textContent = "All graded first answers were correct. Try more examples before changing the explanation.";
+      advice.textContent = "All graded first answers were within tolerance. Try more examples before changing the explanation.";
     }
     rows.replaceChildren();
     table.hidden = note.hidden = group.sessions === 0;
     if (!group.sessions) return;
     for (const [fact, counts] of Object.entries(group.facts)) factRow(fact, counts);
-    note.textContent = "Each bar covers the whole group. Right first counts graded answers only. Other corrections happened "
+    note.textContent = "Each bar covers the whole group. Right first includes rounded answers within tolerance. Other corrections happened "
       + "without a repeat for that fact. No check means no recorded grade. Small demo samples can mislead. Test any change with more people.";
   }
 

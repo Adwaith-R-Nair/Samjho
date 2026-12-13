@@ -154,3 +154,16 @@ initial matches, five after the payout correction and a refusal. Recognition err
 - One hosted English SIP test missed the amount and quiz commands. The recogniser received loan
   vocabulary during practice. Added separate SIP word hints for each language. The same generated
   English test then passed locally. Real-world recognition remains variable.
+
+## 13 December 2026 | Mixed checks and the last rupee
+
+- A tint over the whole print hid the other four answers. Each check now has a band in the
+  same print, including when reduced motion is on or WebGL fails. The private decision stays violet.
+- A near answer could sound exact, especially in Malayalam. Separate the recall score from
+  precision. Say “Almost correct”, read back the exact amount and show yellow. The review
+  queue now labels a passing summary “In range”. Older replay events without expected
+  amounts can only display the original assessment.
+- A trailing Hindi “एक” could disappear from 29,001 without a currency suffix. Keep it after a
+  multiplier at the end of the number. Test both sample statements with one rupee above and
+  below each amount, in digits and words. See the [spoken checks](tests/test_spoken_precision.py),
+  [Malayalam checks](tests/test_ml_precision.py) and [browser checks](scripts/browser_smoke.cjs).

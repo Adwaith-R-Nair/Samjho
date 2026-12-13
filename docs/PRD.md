@@ -101,7 +101,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-4 | Accept detailed early teach-back and partial replies. Prompt missing facts separately. |
 | FR-5 | Recognise Hindi, mixed Hindi and English, Devanagari, English words, digit groups and schedule cues. Preserve known possible alternative readings. |
 | FR-6 | Prompt on conflicts, weak context or ambiguity that changes a grade. Reject recognised fractional bases, changed schedules and other borrowers' figures. Keep correction attempts separate from filler. |
-| FR-7 | Grade each fact with fixed rules and retain evidence. Display first and latest checks. For amounts, green allows 1% rounding on cash, weekly payment and total, and 2% on combined deductions. Check weekly frequency separately. |
+| FR-7 | Grade each fact with fixed rules and retain evidence. Display first and latest checks. For amounts, recall credit allows 1% rounding on cash, weekly payment and total, and 2% on combined deductions. Check weekly frequency separately. |
 | FR-8 | Re-explain a missed fact and ask it another way, up to two rounds per fact. Keep correct answers where possible. |
 | FR-9 | Mark unresolved facts for follow-up. Repeated unusable replies can also trigger a callback. The lender makes any operational decision. |
 | FR-10 | Ask about extra money only with privacy confirmed. Recheck privacy before repeating. A recognised wrong recipient ends the session. A skipped, interrupted, unresolved or positive private check prevents affirmative consent. A refusal remains a refusal. |
@@ -145,7 +145,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-48 | Compare a normal agreement to an extra demand, a refusal or a request for time. Accept only fixed endings. Display actual session results and offer separate synthetic receipts when signing is available. Leave live records and the Stage receipt untouched. |
 | FR-49 | Compare a whole-rupee quote against the exact verified weekly figure in the browser. Project the difference across the original number of weeks. Clear the comparison on a new check, failure or edit. Never change the signed choice or review outcome. |
 | FR-50 | Scroll the story silently in English, Hindi and Malayalam. Provide explicit narration, reduced motion, a fallback for disabled graphics and keyboard controls. |
-| FR-51 | Show fact feedback through colour, text and symbols. Return to a neutral state for the decision. Read exact figures when the accepted recall was rounded. |
+| FR-51 | Use one violet print with independent rings, text and symbols. Reserve full green for exact answers. Even ₹1 off, say “Almost correct” and the statement amount for accepted rounding. Use yellow for these and for rechecks. A mismatch is red. Keep the decision neutral. |
 
 ### Mutual fund practice
 

@@ -15,7 +15,16 @@ for (let i = 0; i <= 142; i++) {
 
 const phaseNames = {consent:"Permission to start", explain:"Loan explanation", teachback:"In her words",
   check:"Checking a fact", alone:"Privacy check", private:"Private question", final_consent:"Loan decision", done:"Sealed"};
-const grades = {green:"Right", red:"Mismatch", amber:"Recheck", grey:"Waiting", unclear:"Unclear"};
+// Recall credit and an exact answer are different. Keep the original event for the record.
+function checkState(ev) {
+  if (ev?.status === "green" && Number.isFinite(ev.expected) && Number.isFinite(ev.said) &&
+      ev.expected !== ev.said) return "almost";
+  return ev?.status || "grey";
+}
+const checkOrder = ["red","amber","unclear","almost","green"];
+const priority = ev => checkOrder.concat("grey").indexOf(checkState(ev));
+const credited = state => state === "green" || state === "almost";
+const grades = {green:"Right", almost:"Almost", red:"Mismatch", amber:"Recheck", grey:"Waiting", unclear:"Unclear"};
 const money = n => typeof n === "number" ? "₹" + n.toLocaleString("en-IN") : n;
 const mask = text => String(text).replace(/(?:\+?91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}\b/g, "[mobile hidden]");
 let session = "", watch = "", socket, record, current = "", kind = "";
@@ -37,8 +46,8 @@ const requestedLang = new URLSearchParams(location.search).get("lang");
 if (["hi","en","ml"].includes(requestedLang)) $("language").value = requestedLang;
 setLanguage();
 
-// Project only check results. Never copy a reply, expected figure or transcript.
-const sealMarks = {green:"✓", red:"≠", amber:"?", unclear:"?"};
+// The five marks project check results only.
+const sealMarks = {green:"✓", almost:"≈", red:"≠", amber:"?", unclear:"?"};
 const shortFact = {cash_in_hand:"Cash", deductions:"Cuts", instalment:"Payment", frequency:"When", total:"Total"};
 function makeSeal(fact, number) {
   const item = el("li", "");
@@ -88,7 +97,8 @@ function explain(fact) {
   if (ev) {
     const threshold = ev.tolerance ? "within " + Math.round(100 * ev.tolerance) + "%" : "exact schedule";
     const expected = ev.expected == null ? "" : "Loan terms: " + money(ev.expected) + " (" + threshold + "). ";
-    const result = ev.reason || "Matches the loan";
+    const result = checkState(ev) === "almost" ? "Almost correct, within recall tolerance" :
+      ev.reason || "Matches the loan";
     rule = expected + result[0].toUpperCase() + result.slice(1) + ". First answer: " + grades[first[fact]] + ". Re-explanations: " + ev.round + ".";
   }
   $("why").replaceChildren(el("strong", labels[fact]), document.createTextNode(rule));
@@ -98,8 +108,8 @@ function refreshFacts() {
   let right = 0;
   for (const [fact,row] of rows) {
     const ev = results[fact];
-    const state = ev?.status || "grey";
-    right += Number(state === "green");
+    const state = checkState(ev);
+    right += Number(credited(state));
     row.seal(state);
     row.badge.textContent = grades[state];
     row.badge.className = "badge " + state;
@@ -108,7 +118,7 @@ function refreshFacts() {
   }
   $("score").textContent = right + " / 5";
   $("first").textContent = Object.keys(first).length ?
-    Object.values(first).filter(g => g === "green").length + " / 5 right on first answer" : "Waiting for her first answer";
+    Object.values(first).filter(credited).length + " / 5 within tolerance on first try" : "Waiting for her first answer";
   if (selected) explain(selected);
   paintChecks();
 }
@@ -116,7 +126,7 @@ function refreshFacts() {
 // Pass only the five check states to the illustration. A decision has no grade.
 function paintChecks() {
   const keys = [...rows.keys()];
-  const states = keys.map(key => results[key]?.status || "grey");
+  const states = keys.map(key => checkState(results[key]));
   const choice = current === "final_consent";
   const privateTurn = current === "private";
   let label = "In conversation";
@@ -126,7 +136,7 @@ function paintChecks() {
   else if (current === "done") label = "Conversation complete";
   else if (current === "unavailable") label = "Session unavailable";
   else {
-    for (const grade of ["red","amber","unclear","green"]) {
+    for (const grade of checkOrder) {
       active = states.indexOf(grade);
       if (active >= 0) break;
     }
@@ -135,6 +145,9 @@ function paintChecks() {
       if (grade === "green") {
         const count = states.filter(s => s === "green").length;
         label = count === 5 ? "All five facts match" : count + " of 5 facts matched";
+      } else if (grade === "almost") {
+        const key = keys[active];
+        label = labels[key] + " · Almost correct · " + money(results[key].expected) + " exact";
       } else label = labels[keys[active]] + " · " + grades[grade];
     } else if (current) label = phaseNames[current] || label;
   }
@@ -316,9 +329,9 @@ function receive(ev) {
     paintChecks();
   }
   if (ev.type === "fact") {
-    first[ev.fact] ??= ev.status;
+    first[ev.fact] ??= checkState(ev);
     results[ev.fact] = ev;
-    if (!selected || ev.round || (ev.status !== "green" && results[selected]?.status === "green")) selected = ev.fact;
+    if (!selected || ev.round || priority(ev) < priority(results[selected])) selected = ev.fact;
     refreshFacts();
   }
   if (ev.type === "case") {
@@ -373,7 +386,7 @@ function complete(rec,receipt) {
   };
   const review = receipt?.document?.schema === 2 ? receipt.document.review_needed : undefined;
   const status = typeof review === "boolean" ? (review ? "Needs a person" : "Clear") : "Review status unavailable";
-  $("reason").textContent = rec.right_first_answer + "/5 right first time, " + rec.right_after_samjho +
+  $("reason").textContent = rec.right_first_answer + "/5 within tolerance at first, " + rec.right_after_samjho +
     "/5 after Samjho. At close · " + status + (rec.questions_for_lender?.length ? " · Open questions" : "");
   $("digest").textContent = "SHA-256  " + rec.seal_sha256;
   $("verify").disabled = $("edit").disabled = false;

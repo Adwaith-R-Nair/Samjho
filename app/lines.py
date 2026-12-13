@@ -242,9 +242,8 @@ def exact_amounts(loan: Loan, facts: list[str]) -> dict:
         "total": L(f"आप कुल {rupees_hi(loan.total_repayable)} लौटाएँगी।",
                    f"You repay {rupees_en(loan.total_repayable)} in total."),
     }
-    intro = "Here is the exact amount. " if len(facts) == 1 else "Here are the exact figures. "
-    return L("सही रकम सुनिए। " + " ".join(terms[f]["hi"] for f in facts),
-             intro + " ".join(terms[f]["en"] for f in facts))
+    return L("लगभग सही। सही रकम सुनिए। " + " ".join(terms[f]["hi"] for f in facts),
+             "Almost correct. " + " ".join(terms[f]["en"] for f in facts))
 
 
 def praise(n_right: int, n_total: int) -> dict:

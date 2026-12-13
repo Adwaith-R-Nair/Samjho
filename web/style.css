@@ -17,7 +17,7 @@
   --samjho-ink: #06191b;
   --her: #ff9cc2;
   --green: #62e3a2;
-  --amber: #ffb84d;
+  --amber: #ffdf64;
   --red: #ff7a6c;
   --grey: #6e6889;
   --display: "Bodoni Moda", "Rozha One", Georgia, serif;
@@ -1333,7 +1333,8 @@ html:not(.js-story) #spotLanding {
 .fact.green {
   --c: var(--green);
 }
-.fact.amber {
+.fact.amber,
+.fact.unclear {
   --c: var(--amber);
 }
 .fact.red {

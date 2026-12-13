@@ -1,6 +1,6 @@
 // Display only server-derived summaries, never the transcript or private case details.
 const ist = new Intl.DateTimeFormat("en-GB", {timeZone:"Asia/Kolkata", timeStyle:"medium"});
-const answers = {green:"Right", amber:"Close", red:"Wrong", unclear:"Unclear"};
+const answers = {green:"In range", amber:"Close", red:"Wrong", unclear:"Unclear"};
 let all = [], selected = "", pendingLink = location.hash.slice(1), lastData = "", timer;
 const needsAttention = row => row.status !== "Clear" || row.recovery === "unavailable";
 

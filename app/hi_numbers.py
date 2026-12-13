@@ -363,10 +363,15 @@ def _tokenize(text: str) -> list[_Tok]:
                 t.kind = "word"
         toks.append(t)
         i += 1
-    # Weak words only count before a multiplier, a currency word or a unit noun.
+    # A final "ek" is part of the amount in "ek hazaar ek" (1,001).
+    # Keep standalone fillers and the start of a new phrase such as "ek baat" out.
     for i, t in enumerate(toks):
         if t.kind == "num" and t.weak:
             j = _next(toks, i)
+            if t.value == 1 and (j is None or toks[j].kind == "brk"):
+                prev = _prev(toks, i)
+                if prev is not None and toks[prev].kind in ("mult", "so"):
+                    continue
             if not (j is not None and toks[j].kind in ("mult", "cur") or _is_unit_noun(toks, j)):
                 t.kind = "word"
     return toks

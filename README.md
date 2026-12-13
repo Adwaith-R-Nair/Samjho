@@ -65,9 +65,11 @@ This is a projection over the same term. It establishes nothing about actual col
 
 Start a new English session on A. After permission, say or type `Next`, then `I get 50000 in hand, 1590 deducted, 1095 every week, total 56940`. The other four facts can pass. Samjho should explain the difference between the amount offered and cash received. Answer `48410` when asked. Look for **4/5 first** and **5/5 after**. The decision is still open.
 
-![The enlarged conversation shows a red fingerprint and cash mismatch beside four green facts. An example statement supplies the corrected payout.](docs/visuals/focus-check.png)
+![One print shows a red payout, a yellow weekly amount and three green checks during a fictional typed conversation.](docs/visuals/focus-check.png)
 
-In **Focus view**, the thumbprint reacts to speech and checks. Red signals a mismatch, amber a figure to revisit and green a match within tolerance. Text and symbols carry the same meaning. A rounded match gets an exact spoken readback. The print returns to violet for the private choice. It is rendered art and uses no biometric information.
+In **Conversation** and **Focus view**, one violet thumbprint reacts to speech. Read its five rings from the centre out for cash, deductions, instalment, frequency and total. Green means exact. Red means a mismatch. Yellow marks an amount to revisit or a rounded answer. Text and symbols distinguish “Almost” (≈) from “Recheck” (?). A short arc remembers the first answer after a correction. Private decisions return to violet. The artwork uses no biometric data.
+
+Try **₹1,094** when the statement says **₹1,095**. Samjho says “Almost correct” and reads back the exact instalment. The answer can earn recall credit while its ring stays yellow. The same rule works in Hindi, English and Malayalam beta.
 
 For Hindi, try `pachaas hazaar haath mein` at the cash question, then `adtaalis hazaar chaar sau das`. For [Malayalam beta](https://samjho-production.up.railway.app/stage?lang=ml), use **Play example** to follow a correction one fact at a time.
 
@@ -181,7 +183,7 @@ A temporary signing key lasts one worker lifetime. After a restart an earlier re
 
 | Evidence | Result | Scope |
 |---|---|---|
-| Python suite | **3,726 tests** passed | Rules, sessions, browser access, simulated telephony and failure handling. |
+| Python suite | **3,824 tests** passed | Rules, sessions, browser access, simulated telephony and failure handling. |
 | [Labelled evaluation](eval/run_eval.py) | **71/71** checks on **53** invented replies, zero false passes on this set | Sample A fact recognition. No microphone, consent or Malayalam evaluation. |
 | Browser logic | **20** Node tests passed | Microphone lifecycle, attempt tally, calendar and receipt comparison. |
 | [Fresh off-script review](docs/TESTING.md#off-script-review) | **28/35** on first exposure, **35/35** after fixes | The second run measures regression coverage. |

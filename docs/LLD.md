@@ -117,8 +117,11 @@ separately records heard text subject to language-specific masking.
 
 For amounts use `abs(said - truth) / truth`. Green and amber limits are inclusive. Beyond the
 amber limit the ordinary result is red. These are chosen demo tolerances.
-A green response that differs from the exact amount triggers a spoken readback of the affected
-statement figures in Hindi or English. The first grade and signed amount are unchanged. A short
+Green in this table is the internal recall grade. In Hindi, English and Malayalam beta,
+an accepted but different amount triggers “Almost correct” and the exact statement amount.
+The browser shows that fact in yellow with an ≈ symbol on stage, even for a one-rupee gap.
+A separate yellow question mark flags a recheck. Full green means exact in the UI.
+The first grade and signed amount are unchanged. A short
 reply naming next Monday can establish a weekly schedule after the explicit Monday recheck.
 A different weekday, a contradiction or a question cannot supply this evidence.
 
@@ -260,6 +263,8 @@ weekly instalment from the fictional budget. [Worked calculations](SIP.md)
 `web/story-field.js` and `web/stage-field.js` reuse the procedural fingerprint renderer.
 The story has a motion toggle, four native scroll sections, and explicit audio start. Both views
 provide a static fallback. The stage reads the existing audio analyser and structured grades.
+The five concentric bands run from cash at the centre to total at the edge.
+The shader keeps the first answer in a short arc. The static SVG tracks each current check.
 Colour is accompanied by text. Private questions and choices use neutral artwork. The guide
 and labs use smaller prints. No extra microphone stream or recording is needed.
 
@@ -601,7 +606,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **3,726 tests** and
+Run `python -m pytest -q` in the project environment for the **3,824 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

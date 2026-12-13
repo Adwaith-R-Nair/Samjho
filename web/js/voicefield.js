@@ -204,9 +204,13 @@ void main(){
 
   // Five fact rings. Ring = now; a short arc at upper left = her first answer, kept beside it.
   float ringsOn = uRings * (1.0 - m);
-  float rw = max(0.042, 7.0 * uPx / uScale);
+  // Keep adjacent checks distinct even on a small screen. GLSL pow is undefined
+  // for negative bases, including the inner half of each ring.
+  float spacing = uRingR[1] - uRingR[0];
+  float rw = clamp(7.0 * uPx / uScale, 0.33 * spacing, 0.41 * spacing);
   for (int i = 0; i < 5; i++) {
-    float g = exp(-pow((r0 - uRingR[i]) / rw, 2.0));
+    float dist = (r0 - uRingR[i]) / rw;
+    float g = exp(-dist * dist);
     float arc = smoothstep(1.72, 1.8, th0) * (1.0 - smoothstep(2.62, 2.7, th0));
     vec4 c = mix(uFact[i], uFirst[i], arc * step(0.01, uFirst[i].a));
     float a = c.a * g * ringsOn;
@@ -411,7 +415,7 @@ void main(){
         "uWash", "uZoom", "uTravel", "uRot", "uDraw", "uTunnel", "uDepth", "uConverge", "uSealGlow", "uVel", "uTarget", "uMouse", "uRip", "uRipCol", "uTap"].forEach(
         (n) => (this.loc[n] = gl.getUniformLocation(prog, n)),
       );
-      gl.uniform1fv(this.loc.uRingR, RING_R);
+      gl.uniform1fv(this.loc.uRingR, this.constructor.RING_R);
       gl.uniform1f(this.loc.uSealR, SEAL_R);
       this.ready = true;
       return true;
@@ -453,7 +457,7 @@ void main(){
 
     // Ring geometry for DOM annotations: point on ring i (or the seal ring) at angle a, in CSS px.
     ringPoint(i, a) {
-      const R = i === "seal" ? SEAL_R : RING_R[i];
+      const R = i === "seal" ? SEAL_R : this.constructor.RING_R[i];
       let lo = 0;
       let hi = 2.2;
       const c = Math.cos(a);
@@ -518,7 +522,7 @@ void main(){
     }
     // A ripple leaves fact ring i and travels outwards in its verdict colour.
     ripple(i, rgb) {
-      Object.assign(this.rip, { r: RING_R[i], age: 0, on: 1, col: rgb });
+      Object.assign(this.rip, { r: this.constructor.RING_R[i], age: 0, on: 1, col: rgb });
     }
 
     _dynamics(dt) {

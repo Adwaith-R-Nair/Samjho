@@ -188,7 +188,7 @@
   function label(m) {
     const date = (m.started_at || "").slice(0, 10);
     const lang = m.lang === "en" ? "English" : "Hindi";
-    const score = m.right_first_answer == null ? "" : `, ${m.right_first_answer}/5 right first, ${m.right_after_samjho}/5 after`;
+    const score = m.right_first_answer == null ? "" : `, within tolerance ${m.right_first_answer}/5 first, ${m.right_after_samjho}/5 after`;
     return `${date}, ${m.channel === "phone" ? "phone call" : "browser"}, ${lang}, ${Math.round(m.duration_s || 0)} s${score}`;
   }
 

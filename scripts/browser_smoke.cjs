@@ -142,6 +142,46 @@ async function exercise(browser, width, height) {
     await click("back");
     await wait("playStory");
   }
+  // One print carries all five checks, even with motion disabled. Correcting one
+  // figure cannot repaint the others. The private decision has no grade.
+  await go("/stage?lang=en");
+  await wait("loanTools");
+  await click("type");
+  await wait("reply");
+  const bands = () => page.locator("#stillField [data-check]").evaluateAll(nodes => nodes.map(n => n.dataset.check));
+  const answer = async text => {
+    await id("reply").fill(text);
+    await id("reply").press("Enter");
+    await page.waitForFunction(() => document.querySelector("#reply").value === "");
+  };
+  assert.equal(await page.locator("#voiceArt canvas").count(), 1);
+  assert.deepEqual(await bands(), Array(5).fill("grey"));
+  await answer("yes");
+  await answer("50000 in hand, 1590 fee, 1000 every week, 56940 total");
+  const mixed = ["red", "green", "amber", "green", "green"];
+  assert.deepEqual(await bands(), mixed);
+  await click("focusView");
+  assert.deepEqual(await bands(), mixed);
+  assert.equal(await id("stillField").evaluate(svg =>
+    new Set([...svg.querySelectorAll("[data-check]")].map(p => getComputedStyle(p).stroke)).size), 3);
+  await checkScreen();
+  await answer("48409");
+  await wait("dialogue", "Almost correct. You receive Rs 48,410.");
+  assert.deepEqual(await bands(), ["almost", "green", "amber", "green", "green"]);
+  await answer("1095");
+  await wait("inkCaption", "Almost correct");
+  await wait("inkCaption", "₹48,410");
+  assert.deepEqual(await bands(), ["almost", "green", "green", "green", "green"]);
+  await wait("factSeals", "Almost");
+  await page.keyboard.press("Escape");
+  await wait("score", "5 / 5");
+  await wait("checks", "Almost");
+  await answer("yes");
+  await wait("inkCaption", "Private response");
+  assert.deepEqual(await bands(), Array(5).fill("grey"));
+  await click("hang");
+  await wait("decision");
+
   await go("/stage?lang=ml");
   await wait("loanTools");
   await checkScreen();

@@ -6,14 +6,16 @@
 const $ = (id) => document.getElementById(id);
 const STATUS_TEXT = {
   green: "Understood",
-  amber: "Close, not exact",
+  almost: "Almost correct",
+  amber: "Check again",
   red: "Not what the loan says",
   grey: "Not said yet",
   unclear: "Still unclear",
 };
 const FIRST_TEXT = {
   green: "understood",
-  amber: "close, not exact",
+  almost: "almost correct",
+  amber: "needed a recheck",
   red: "not what the loan says",
   grey: "not said",
   "not asked": "not asked",
@@ -54,7 +56,7 @@ function lang() {
 }
 
 function fmt(value) {
-  if (typeof value === "number") return "Rs " + Math.round(value).toLocaleString("en-IN");
+  if (typeof value === "number") return "Rs " + value.toLocaleString("en-IN");
   return value ?? "";
 }
 
@@ -155,27 +157,37 @@ function saidText(k, quote, said) {
   if (!quote) return "";
   return `"<span class="q">${escapeHtml(quote)}</span>"${said !== null && said !== undefined && k !== "frequency" ? ` = ${fmt(said)}` : ""}`;
 }
-// "First" keeps her first answer (the first verdict code gave, as the record counts it) beside "Now".
+// The recall score permits rounding. Keep the rupee comparison separate from
+// that score and leave the event, replay and downloadable record untouched.
+function displayCheck(ev) {
+  if (ev.status === "green" && ev.fact !== "frequency" &&
+      Number.isFinite(ev.said) && Number.isFinite(ev.expected) && ev.said !== ev.expected) return "almost";
+  return ev.status;
+}
+const checkColour = status => status === "almost" ? "amber" : status;
+
+// "First" keeps her first answer beside "Now".
 function renderFact(k) {
   const f = S.facts[k];
   const li = document.querySelector(`.fact[data-fact="${k}"]`);
-  li.className = `fact ${f.now}`;
+  li.className = `fact ${checkColour(f.now)}`;
   const showFirst = f.first && f.count > 1;
   li.querySelector(".f-first").innerHTML = showFirst
-    ? `First: ${f.firstQuote ? saidText(k, f.firstQuote, f.firstSaid) + ", " : ""}<span class="v-${f.first}">${FIRST_TEXT[f.first]}</span>`
+    ? `First: ${f.firstQuote ? saidText(k, f.firstQuote, f.firstSaid) + ", " : ""}<span class="v-${checkColour(f.first)}">${FIRST_TEXT[f.first]}</span>`
     : "";
   li.querySelector(".f-now").innerHTML = `${showFirst ? "Now: " : ""}${f.quote ? saidText(k, f.quote, f.said) + ". " : ""}<b>${STATUS_TEXT[f.now] || f.now}</b>${f.again ? `, explained again ${f.again}x` : ""}`;
 }
 function onFact(ev) {
   const f = S.facts[ev.fact];
   if (!f) return;
+  const status = displayCheck(ev);
   f.count++;
   if (!f.first && ["green", "amber", "red", "grey"].includes(ev.status)) {
-    f.first = ev.status;
+    f.first = status;
     f.firstQuote = ev.quote;
     f.firstSaid = ev.said;
   }
-  Object.assign(f, { now: ev.status, quote: ev.quote, said: ev.said, again: ev.round || 0 });
+  Object.assign(f, { now: status, quote: ev.quote, said: ev.said, again: ev.round || 0 });
   // With the number effect the row updates when her figure lands on it; otherwise at once.
   // Her figure assembles at the rhythm of her own answer when its loudness is known (voice, replay).
   const energy = window.samjhoNotes?.lastHerEnvelope() || null;
@@ -184,7 +196,7 @@ function onFact(ev) {
     renderFact(ev.fact);
     if (!quiet) announceFact(ev.fact);
   };
-  if (window.samjhoFx) window.samjhoFx.fact(ev, { animate: !S.bulk, onArrive: arrive, energy });
+  if (window.samjhoFx) window.samjhoFx.fact({ ...ev, status: checkColour(status) }, { animate: !S.bulk, onArrive: arrive, energy });
   else arrive();
 }
 // One short line per checked fact for screen readers (the rows themselves are not a live region).
@@ -200,7 +212,7 @@ function announceFact(k) {
 // ---------------------------------------------------------------- the sealed record
 // Five small marks, one per fact, in the colour of that verdict.
 function marks(statuses, label) {
-  const dots = FACT_KEYS.map((k) => `<i class="mk v-${statuses[k] || "none"}" title="${FACT_NAMES[k]}"></i>`).join("");
+  const dots = FACT_KEYS.map((k) => `<i class="mk v-${checkColour(statuses[k])}" title="${FACT_NAMES[k]}"></i>`).join("");
   return `<span class="marks" role="img" aria-label="${escapeHtml(label)}">${dots}</span>`;
 }
 
@@ -230,22 +242,23 @@ function renderRecord(record) {
     (hold ? '<p class="rec-case hold">Private report. Independent review only.</p>' : "") +
     (afford ? '<p class="rec-case hold">Repayment concern. No change to terms.</p>' : "") +
     (callback ? '<p class="rec-case callback">Unfinished check. No contact scheduled.</p>' : "");
-  const firsts = record.first_answer || {};
+  // Sealed summaries retain the recall grade. Only the corresponding live
+  // or replay event carries the expected amount used to label a near match.
+  const describe = (grade, shown) => grade === "green" && shown === "almost" ? "almost" : grade || "none";
+  const nowStatus = {}, firstStatus = {};
   const facts = FACT_KEYS.map((k) => {
-    const f = (record.facts || {})[k];
-    const firstKey = firsts[k] || "not asked";
-    const first = FIRST_TEXT[firstKey] || firstKey;
+    const f = record.facts?.[k];
+    const firstKey = record.first_answer?.[k];
+    firstStatus[k] = describe(firstKey === "not asked" ? null : firstKey, S.facts[k].first);
+    nowStatus[k] = describe(f?.status, S.facts[k].now);
+    const first = FIRST_TEXT[firstStatus[k]] || "not asked";
     if (!f) return `<li class="v-grey"><b>${FACT_NAMES[k]}</b><span>Not checked. First answer: ${first}.</span></li>`;
     const how = f.explained_again
       ? `Explained again ${f.explained_again}x; first answer: ${first}.`
-      : firstKey === "green"
-        ? "Right on her first answer."
-        : `First answer: ${first}.`;
+      : `First answer: ${first}.`;
     const said = f.her_words ? ` She said <span class="q" lang="hi">"${escapeHtml(f.her_words)}"</span>.` : "";
-    return `<li class="v-${f.status}"><b>${FACT_NAMES[k]}</b><span><em>${STATUS_TEXT[f.status] || f.status}.</em>${said} ${how}</span></li>`;
+    return `<li class="v-${checkColour(nowStatus[k])}"><b>${FACT_NAMES[k]}</b><span><em>${STATUS_TEXT[nowStatus[k]]}.</em>${said} ${how}</span></li>`;
   }).join("");
-  const nowStatus = Object.fromEntries(FACT_KEYS.map((k) => [k, ((record.facts || {})[k] || {}).status || "none"]));
-  const firstStatus = Object.fromEntries(FACT_KEYS.map((k) => [k, firsts[k] && firsts[k] !== "not asked" ? firsts[k] : "none"]));
   const first = record.right_first_answer ?? 0;
   const after = record.right_after_samjho ?? 0;
   const questions = (record.questions_for_lender || []).length;
@@ -271,11 +284,11 @@ function renderRecord(record) {
     ${caseNotes}
     ${lead}
     ${state === "not_started" ? "" : `<div class="rec-score">
-      <p><span title="Each fact counts once: right the first time she said it, in her own explanation or when first asked">Right the first time she said it: <b class="s1${first === 5 ? " ok" : ""}">${first} of 5</b>.</span>${marks(firstStatus, `First answer: ${first} of 5 right`)}</p>
-      <p><span>Right after Samjho: <b class="s2${after < 5 ? " short" : ""}">${after} of 5</b>.</span>${marks(nowStatus, `After Samjho: ${after} of 5 right`)}</p>
+      <p><span>Within tolerance at first: <b class="s1${first === 5 ? " ok" : ""}">${first} of 5</b>.</span>${marks(firstStatus, `First answer: ${first} of 5 within tolerance`)}</p>
+      <p><span>Within tolerance at close: <b class="s2${after < 5 ? " short" : ""}">${after} of 5</b>.</span>${marks(nowStatus, `At close: ${after} of 5 within tolerance`)}</p>
     </div>
     <ul class="rec-list">${facts}</ul>
-    <p class="rec-p">All five facts correct <b>${record.understood_all ? "yes" : "no"}</b>. ${questions ? `Open questions <b>${questions}</b>.` : ""}</p>`}
+    <p class="rec-p">Recall allows small rounding differences. ${questions ? `Open questions <b>${questions}</b>.` : ""}</p>`}
     <div class="seal-hash"><span>${state === "given" ? "Seal" : "Tamper-evident log"}: SHA-256 of the whole session log</span><code>${(hash.match(/.{1,8}/g) || []).join(" ")}</code></div>
     <div class="rec-actions"><button type="button" class="btn btn-voice" id="download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download record (JSON)</button></div>
     <div class="verify"><span>Verify offline:</span> <code id="verifyCmd">${escapeHtml(verifyCmd)}</code> <button type="button" class="copy" id="copyVerify">Copy</button></div>`;

@@ -13,7 +13,7 @@
   const animated = () => Boolean(G && !reduced && field.ok);
 
   const FACT_KEYS = ["cash_in_hand", "deductions", "instalment", "frequency", "total"];
-  const RGB = { grey: [0.43, 0.41, 0.54], red: [1.0, 0.48, 0.42], amber: [1.0, 0.72, 0.3], green: [0.38, 0.89, 0.64], unclear: [1.0, 0.72, 0.3] };
+  const RGB = { grey: [0.56, 0.49, 1], red: [1, .095, .12], amber: [1, .79, .045], green: [.065, .96, .43], unclear: [1, .79, .045] };
   const CSSV = { green: "var(--green)", amber: "var(--amber)", red: "var(--red)", grey: "var(--ink-3)", unclear: "var(--amber)" };
   const HER = [255, 156, 194];
   const LIVE_UNWIND = 0.3;
@@ -316,7 +316,7 @@
   // What she said, as a figure: an amount in rupees, or her own words for how often.
   function figureFor(ev) {
     if (ev.status === "unclear") return null;
-    if (ev.fact !== "frequency" && typeof ev.said === "number" && ev.said > 0) return { text: "₹" + Math.round(ev.said).toLocaleString("en-IN"), words: false };
+    if (ev.fact !== "frequency" && typeof ev.said === "number" && ev.said > 0) return { text: "₹" + ev.said.toLocaleString("en-IN"), words: false };
     const q = (ev.quote || "").trim();
     if (q && q.length <= 28) return { text: q, words: true };
     return null;
