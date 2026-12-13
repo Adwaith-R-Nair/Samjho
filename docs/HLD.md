@@ -154,6 +154,13 @@ See [the state table](LLD.md#4-session-protocol-and-decisions) for the detailed 
 
 ## 4. From input to output
 
+Browser speech and the phone share the same loan rules. Hindi speech has an extra check
+for a weekly answer. A second prompt asks when the next payment falls after Monday,
+so one misheard word cannot turn the schedule green on the first try. If the browser
+loses microphone input, it can reconnect while keeping the open session and its facts.
+A server disconnect still ends the session.
+
+
 | Input | Path and controls |
 |---|---|
 | Loan | Two synthetic weekly examples work across all three channels. The checked statement form supports Hindi and English typing and phone calls. `app/loans.py` stores up to 50 accepted statements in memory. A token selects the checked fields. Unsupported or inconsistent terms get reasons before use. The check neither authenticates a lender document nor recalculates APR. |

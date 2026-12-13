@@ -44,31 +44,33 @@ _ADVICE = re.compile(
     r"|खरीद|बेच|सबसे अच्छा|बेहतर|कौन ?स[ाी]|सलाह|चाहिए|निवेश कर दो|सुझा|लगाऊ[ँं]|निवेश करू[ँं]|मेरे लिए|ट्रांसफर"
 )
 _RISK = re.compile(
-    r"\b(?:guarant\w*|risk\w*|lose|loss\w*|safe|nuksaa?n|pakka|jokhim)\b"
-    r"|पक्का|नुकसान|नुक़सान|जोखिम|गारंटी|गारन्टी|सुरक्षित|घाटा|निश्चित"
+    r"\b(?:guarant\w*|risk\w*|lose|loss\w*|safe|trust\w*|bharosa|nuksaa?n|pakka|jokhim)\b"
+    r"|पक्का|नुकसान|नुक़सान|जोखिम|गारंटी|गारन्टी|सुरक्षित|घाटा|निश्चित|भरोसा|विश्वास"
 )
 _DROP = r"(?:20|twenty) ?(?:%|percent|per cent)"
 _CRASH = re.compile(
-    r"(?:what (?:happens )?if (?:the )?|show (?:me )?(?:a )?|try (?:a )?|simulate (?:a )?|apply (?:a )?)?"
+    r"(?:what (?:(?:happens|will happen|would happen) )?if (?:the )?|show (?:me )?(?:a )?|try (?:a )?|simulate (?:a )?|apply (?:a )?)?"
     r"(?:(?:market|markets|price|prices|fund|nav|the market|the nav) )?(?:falls?|drops?|crash(?:es)?|goes down)"
     rf"(?: (?:by )?{_DROP})?(?: at the end)?"
     rf"|(?:(?:show|simulate|try) (?:me )?(?:a )?)?{_DROP} (?:market )?(?:fall|drop|crash)"
     r"|(?:अगर )?(?:बाज़?ार|मार्केट) (?:(?:20|बीस) ?(?:%|प्रतिशत) )?"
-    r"(?:गिर जाए|गिर जाये|गिर गया|गिरा|गिरे|क्रैश)(?: तो)?"
+    r"(?:गिर जाए|गिर जाये|गिर गया|गिरा|गिरे|क्रैश)(?: तो)?(?: क्या होगा)?"
     r"|(?:(?:20|बीस) ?(?:%|प्रतिशत) (?:की )?)?गिरावट(?: दिखाओ)?|market (?:gira|gir jaaye|gir jaye)"
 )
 
 # Substitute a single validated numeric span. The entire remaining sentence must fit
 # one role, so a duration, a second command or an unrelated figure cannot change it.
 _SUM = r"(?:(?:rs\.?|inr|rupees?|रु\.?) |₹ ?)?#(?: (?:rupees?|rs|रुपये|रुपए|रुपया|rupaye|rupay|rupe))?"
-_MONTHLY = r"(?:monthly|(?:a|every|per|each) month|हर महीने|प्रति माह|महीने का|har mahine)"
+_MONTHLY = r"(?:monthly|(?:a|every|per|each) month|हर महीने|प्रति माह|महीने का|महीने में|har mahine)"
 _SIP = r"(?:sip|s i p|सिप|एसआईपी|एस आई पी)"
 _AMOUNT = re.compile(
-    rf"(?:(?:what (?:happens )?if i |i want to |i can |i would like to )?(?:invest|put in|put)|try|simulate|compare|"
+    rf"(?:(?:what (?:happens )?if i |i want to |i can |i would like to |i'd like to |i |let's )?"
+    rf"(?:invest|put in|put|contribute)|(?:let's )?try|simulate|compare|"
     rf"show me|make it|(?:set|change) (?:my |the )?(?:monthly )?(?:{_SIP}|amount)(?: to)?|"
     rf"(?:my )?(?:monthly )?{_SIP}(?: is| of)?|amount|निवेश|(?:अगर )?मैं)?"
     rf" ?(?:{_MONTHLY} )?{_SUM}(?: {_MONTHLY})?"
-    rf"(?: (?:का |की |ka |ki )?(?:{_SIP}|निवेश|invest)(?: करो| करें| करना चाहत[ाी] हूँ| karo)?| लगाओ| डालो)?"
+    rf"(?: (?:in|into|for) (?:a |an |my )?{_SIP}| (?:का |की |ka |ki )?(?:{_SIP}|निवेश|invest)"
+    rf"(?: करो| करें| करना चाहत[ाी] (?:हूँ|हूं)| करत[ाी] (?:हूँ|हूं)| karo)?| लगाओ| डालो)?"
 )
 _BUDGET = re.compile(
     rf"(?:(?:set|change) )?(?:my |the )?(?:monthly )?budget(?: is| to| of)? {_SUM}(?: after (?:essentials|expenses))?"
@@ -76,6 +78,30 @@ _BUDGET = re.compile(
     rf"|after (?:essentials|expenses) (?:i have )?{_SUM}(?: left)?"
     rf"|(?:मेरा |mera )?(?:बजट|budget) {_SUM}(?: है| करो| hai| karo)?"
     rf"|(?:खर्च के बाद )?{_SUM} बचते हैं"
+)
+
+# Strip conversational framing only around supported requests. Keep "can you
+# invest" and "should I" intact for the advice check. Always match the rest in full.
+_POLITE = re.compile(
+    r"^(?:(?:hi|hey|hello|okay|ok|नमस्ते|अच्छा)(?: samjho| समझो)?[,.]? )?"
+    r"(?:(?:can|could|would) you (?:please )?(?=compare|explain|show|tell|check|help|simulate|set|change|give)"
+    r"|(?:please|kindly|प्लीज़|प्लीज|कृपया|ज़रा|जरा)[,]? )?"
+)
+_COMPARE = re.compile(
+    r"(?:compare|show me|show me the difference between|what's the difference between|what is the difference between) "
+    r"(?:them(?: both)?|(?:the |these |those )?(?:two |both )?(?:mutual )?(?:funds|paths|examples)|dip and rally)"
+    r"(?: for me)?|(?:इन )?दोनों (?:फंड|फ़ंड|म्यूचुअल फ़ंड)?(?:ों)? ?की तुलना (?:करो|कीजिए|बताओ)"
+    r"|(?:दोनों )?(?:फंड|फ़ंड|funds) (?:compare|कंपेयर) करो|compare karo"
+)
+_ABOUT = re.compile(
+    rf"(?:tell me (?:more )?about|explain|what is|what's|what are|how do) (?:a |an |the )?"
+    rf"(?:{_SIP}s?|mutual funds?|systematic investment plans?)(?: to me| work)?"
+    rf"|(?:{_SIP}|म्यूचुअल फ़?ंड|mutual fund) (?:के बारे में (?:बताओ|बताइए)|समझाओ|क्या है|kya hai)"
+)
+_HELP = re.compile(
+    r"(?:hi|hello|hey|help|help me|hi there|hello there|good morning|good evening|नमस्ते|हेलो|हैलो)(?: samjho| समझो)?"
+    r"|what can (?:i (?:say|ask|do)|you do)(?: here)?|how does this work|what is this|how do i start"
+    r"|मदद करो|क्या बोलूँ|क्या बोलूं|आप क्या कर सकते हैं"
 )
 
 
@@ -91,7 +117,7 @@ def _clean(text: str) -> str:
 
 def _amount_command(text: str) -> tuple[str, int] | None:
     """Only accept one unambiguous whole rupee amount in a complete command."""
-    if not re.fullmatch(r"[a-z0-9ऀ-ॿ ₹.,]+", text):
+    if not re.fullmatch(r"[a-z0-9ऀ-ॿ ₹.,']+", text):
         return None
     numbers = parse_numbers(text)
     if len(numbers) != 1:
@@ -234,6 +260,19 @@ class SipPractice:
         if _SECRET.search(s) or (ml and invest_ml.SECRET.search(s)):
             return self._reply("private", "Use fictional amounts only. Never share account details or codes.",
                                "काल्पनिक रकम ही बोलिए। खाते की जानकारी या गुप्त कोड न बताएं।")
+        if not ml:
+            s = _POLITE.sub("", s, count=1)
+            if _HELP.fullmatch(s):
+                return self._prompt() if self.plan.quiz else self.start()
+            if _COMPARE.fullmatch(s):
+                s = "compare"
+            elif re.fullmatch(r"(?:check|show|tell|explain)(?: me)? (?:my |the )?(?:monthly )?budget(?: for me)?"
+                              r"|(?:मेरा )?बजट (?:बताओ|बताइए|दिखाओ|चेक करो)|budget (?:batao|check karo)", s):
+                s = "check budget"
+            elif _ABOUT.fullmatch(s):
+                s = "what is sip"
+            elif s.startswith(("tell me what happens if ", "show me what happens if ")):
+                s = s[8:]
         if _ADVICE.search(s) or (ml and invest_ml.ADVICE.search(s)):
             p = self.plan
             five = simulate(p.amount, p.budget, p.shock)["five"]
@@ -300,10 +339,11 @@ class SipPractice:
             field, value = change
             self.plan = self.plan.model_copy(update={field: value})
             return self._budget() if field == "budget" else self._market()
-        return self._reply("clarify", "Use one fictional monthly amount between a hundred and ten thousand rupees. "
-                           "Or say compare, market crash, check budget, or quiz me.",
-                           "सौ से दस हज़ार रुपये के बीच महीने की एक काल्पनिक रकम बताइए। "
-                           "या तुलना करो, गिरावट दिखाओ, बजट या सवाल पूछो बोलिए।")
+        if parse_numbers(s) and not ml:
+            return self._reply("clarify", "I kept your figures. Try “two thousand a month” or “budget six thousand”.",
+                               "रकम नहीं बदली। बोलिए “हर महीने दो हज़ार” या “बजट छह हज़ार”।")
+        return self._reply("clarify", "Try “compare the funds” or ask “what is a SIP?”",
+                           "बोलिए “तुलना करो” या पूछिए “एस आई पी क्या है?”")
 
     def nudge(self) -> list[dict]:
         if self.done:

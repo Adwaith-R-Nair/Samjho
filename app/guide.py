@@ -136,7 +136,8 @@ def answer(topic: str, loan: Loan) -> dict:
             f"{words(loan.sanctioned)} രൂപ വായ്പ എടുത്താൽ ആകെ {words(loan.total_repayable)} രൂപ തിരിച്ചടയ്ക്കണം. "
             f"വ്യത്യാസം {extra[loan.total_repayable - loan.sanctioned]} രൂപ. "
             f"കൈയിൽ കിട്ടിയ തുകയുമായി താരതമ്യം ചെയ്താൽ വ്യത്യാസം {gap[loan.total_repayable - loan.cash_in_hand]} രൂപ. "
-            "ഫീസും ഇൻഷുറൻസും ഇതിൽ ഉൾപ്പെടുന്നു. പലിശ മാത്രം എത്രയെന്ന് രേഖയിൽ പ്രത്യേകം പറഞ്ഞിട്ടില്ല."
+            "ഫീസും ഇൻഷുറൻസും ഇതിൽ ഉൾപ്പെടുന്നു. "
+            f"ഫീസ് ഉൾപ്പെടെയുള്ള വാർഷിക ചെലവ്, എ പി ആർ, {loan.apr_percent:g} ശതമാനമാണ്. പലിശ നിരക്ക് പ്രത്യേകം നൽകിയിട്ടില്ല."
         )}
 
     def speak(lang: str) -> str:

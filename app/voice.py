@@ -102,7 +102,8 @@ VOICES = {"hi": "kavya_hi_conversational", "en": "ishita_en_customer", "ml": "ka
 LANGS = {"hi": Language.HI, "en": Language.EN, "ml": Language.ML}
 ML_TERMS = ["രൂപ", "ആയിരം", "ഗഡു", "ആഴ്ച", "ഇൻഷുറൻസ്", "വായ്പ", "EMI"]
 # Recognition hints for the words a borrower uses about money.
-KEYTERMS = ["हज़ार", "किस्त", "बीमा", "हफ्ते", "hazaar", "kisht", "bima", "hafta", "EMI"]
+# Do not bias recognition toward the expected answer to the schedule check.
+KEYTERMS = ["हज़ार", "किस्त", "बीमा", "hazaar", "kisht", "bima", "EMI"]
 
 # Silence before a turn ends. Answers with numbers get longer ("pachaas ... hazaar") so they are not cut;
 # yes/no answers end faster.

@@ -242,3 +242,19 @@ sample A gives ₹6,940 above the offer. The answer now explains both bases for 
 and asks again without scoring the question. Another test found that the Hindi delay
 word `der` matched the end of “lender”. Word boundaries keep the two separate.
 [Regression tests](tests/test_cost_explanations.py)
+
+## 13 December · A silent mic, a misheard schedule and a repeated SIP prompt
+
+A browser could report listening after capture stopped. The browser now detects missing
+frames and offers a manual reconnect on the same session. An ambiguous privacy answer
+gets a fresh yes or no prompt. Hindi recognition hints had favoured weekly phrasing.
+Removed that hint and added a second schedule question. Synthetic speech reached a refusal
+after a monthly correction and unclear privacy answer. [Mic tests](tests/browser_voice.test.cjs)
+and [schedule tests](tests/test_voice_clarity.py) exercise the two layers separately.
+
+SIP practice recognised “compare” but missed “can you compare them?” Supported English
+and Hindi requests now tolerate conversational wording. An unsupported request gets
+a shorter example. [SIP tests](tests/test_invest_conversation.py)
+
+Phone audio stuttering remains unconfirmed in a controlled run. Browser results cannot
+establish how quickly a handset plays the first or next packet.

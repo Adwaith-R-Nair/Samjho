@@ -70,7 +70,8 @@ Start a new English session and ask `What is the reason for the additional ₹6,
 The digits are deliberately out of order. Samjho checks the schedule and explains the price
 of borrowing over time. **₹56,940 less ₹50,000 is ₹6,940**. That difference is already in
 the 52 payments. Compared with the ₹48,410 that Leela receives, the gap is **₹8,530**.
-That includes ₹1,590 in upfront deductions. The example gives no separate interest breakdown.
+That includes ₹1,590 in upfront deductions. The statement lists a **32.8% APR**, the yearly
+cost including fees. It gives no separate interest rate or breakdown of the ₹6,940.
 
 Try `Why do banks charge interest?` or `ब्याज क्यों देना है?`. In Malayalam beta, ask
 `പലിശ എന്താണ്?`. [What the model can do](docs/EXPLAINED.md#1-where-does-ai-help).
@@ -120,6 +121,11 @@ In the [loan guide](https://samjho-production.up.railway.app/guide?lang=en), pic
 |---|---:|---:|---:|---:|---:|
 | [A](https://samjho-production.up.railway.app/stage?lang=en&loan=SAMPLE-JLG-50000) | ₹50,000 | ₹1,000 + ₹590 | ₹48,410 | ₹1,095 × 52 | ₹56,940 |
 | [B](https://samjho-production.up.railway.app/stage?lang=en&loan=SAMPLE-JLG-30000) | ₹30,000 | ₹600 + ₹400 | ₹29,000 | ₹685 × 50 | ₹34,250 |
+
+**Trying the microphone?** Wait for **Listening**. On Conversation or SIP Lab, **Resume mic**
+reconnects the microphone while the session is still open. If the server disconnects, start a
+new session. In Hindi voice mode, Samjho checks a first weekly answer by asking when the next
+payment falls after a Monday. A spoken “हर महीना” means monthly and needs a correction.
 
 ### Change the loan
 
@@ -211,9 +217,9 @@ A temporary signing key lasts one worker lifetime. After a restart an earlier re
 
 | Evidence | Result | Scope |
 |---|---|---|
-| Python suite | **3,868 tests** passed | Rules, sessions, browser access, simulated telephony and failure handling. |
+| Python suite | **3,929 tests** passed | Rules, sessions, browser access, simulated telephony and failure handling. |
 | [Labelled evaluation](eval/run_eval.py) | **71/71** checks on **53** invented replies, zero false passes on this set | Sample A fact recognition. No microphone, consent or Malayalam evaluation. |
-| Browser logic | **20** Node tests passed | Microphone lifecycle, attempt tally, calendar and receipt comparison. |
+| Browser logic | **27** Node tests passed | Microphone lifecycle, attempt tally, calendar and receipt comparison. |
 | [Fresh off-script review](docs/TESTING.md#off-script-review) | **28/35** on first exposure, **35/35** after fixes | The second run measures regression coverage. |
 | November handset role-plays | **15 calls**, four Indian mobiles, 61 minutes. Median reply **1.35 s** over 38 turns on 30 November. | Earlier prototype, volunteers using fictional terms. One participant moved from **2/5 to 5/5** and refused. |
 | SIP speech | Generated English, Hindi and Malayalam prompts completed seven turns locally. An earlier hosted English run missed two commands. | Scripted browser audio, with speech recognition variability. No room microphone, telephone or human outcomes. |

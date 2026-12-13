@@ -37,9 +37,9 @@ on a handset. If speech fails and typing works, keep **both** results.
 
 | Check | Recorded result on 13 December | What it covers |
 |---|---|---|
-| [Python tests](../tests/) | 3,868 passed with 13 upstream warnings | Rules, sessions, HTTP, simulated providers and failure handling |
+| [Python tests](../tests/) | 3,929 passed with 13 upstream warnings | Rules, sessions, HTTP, simulated providers and failure handling |
 | [Grader evaluation](../eval/run_eval.py) | 71/71 expectations across 53 invented replies, zero false passes | Sample A fact recognition. A single reply can cover several facts. |
-| [Node tests](#repeat-the-checks) | 20 passed | Mic cleanup, device tally, payment calendar and receipt comparison |
+| [Node tests](#repeat-the-checks) | 27 passed | Mic recovery, cleanup, device tally, payment calendar and receipt comparison |
 | [Browser walkthrough](../scripts/browser_smoke.cjs) | Passed at 390×844, 1366×768 and 1440×900 | Selected interactions, keyboard navigation, layout and accessibility checks |
 
 The [build log](BUILD_LOG.md) dates the evidence. [Continuous integration](../.github/workflows/ci.yml)
@@ -191,6 +191,15 @@ mislabelled figures, extra fields and unknown answers. [Precision tests](../test
 exercise spoken rounding and the Monday recheck.
 
 ## Live synthetic speech
+
+On Conversation in Hindi, give the four rupee amounts and wait for the schedule question.
+Say “हर महीना” and check the displayed words. Expect a correction to weekly. Answer
+“अगले सोमवार” on the follow-up. For a fresh weekly answer on the first try, the Monday
+question comes before a green schedule. An unclear privacy reply repeats the yes or no
+question without exposing it. In a second run, use **Resume mic** while listening.
+Confirm the previous facts remain and one new answer arrives. A server restart ends
+the session and needs a new start.
+
 
 These optional commands consume Sarvam credits. They generate only script inputs, start a local
 server with telephone calls and recording disabled, and stream generated samples over the browser

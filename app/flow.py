@@ -866,6 +866,7 @@ class Session:
         self.first_answer: dict[str, str] = {}  # status of her first answer about each fact, before any repair
         self.asked: set[str] = set()
         self.unanswered: set[str] = set()
+        self.confirm_week = False
         self.target: str | None = None
         self.questions: list[str] = []
         self.questions_asked = 0
@@ -1227,8 +1228,7 @@ class Session:
         if self.state == "teachback":
             self._ask(lines.teachback())
         elif self.state == "check" and self.target:
-            asked = lines.RECHECK if self.rounds[self.target] else lines.PROBE
-            self._ask(asked[self.target])
+            self._ask(self._check_prompt(self.target))
         elif self.state == "private":
             self._ask(lines.private_check())
         elif self.state == "final_consent":
@@ -1352,6 +1352,26 @@ class Session:
         self._say(lines.exact_amounts(self.loan, rounded))
         return True
 
+    def _check_heard_week(self, graded: dict[str, Verdict]) -> None:
+        """A single speech recognition error can swap mahina and hafta. Check using a day instead."""
+        week = graded.get("frequency")
+        if (self.lang != "hi" or self.meta["channel"] not in ("browser", "phone")
+                or not week or week.status == "grey" or self.rounds["frequency"]
+                or self.verdicts["frequency"].status != "grey"):
+            return
+        if week.status != "green" or (self.confirm_week and self.target == "frequency"):
+            self.confirm_week = False
+            return
+        self.confirm_week = True
+        self.asked.discard("frequency")
+        self.ledger.append("schedule_check", reason="confirm spoken schedule with a day")
+        del graded["frequency"]
+
+    def _check_prompt(self, fact: str) -> dict:
+        if self.rounds[fact] or (fact == "frequency" and self.confirm_week):
+            return lines.RECHECK[fact]
+        return lines.PROBE[fact]
+
     def _on_teachback(self, text: str) -> None:
         if self._someone_else_answered(text):
             return
@@ -1372,6 +1392,7 @@ class Session:
                 self._say(lines.noted_for_lender())
             self._ask(lines.teachback_again())
             return
+        self._check_heard_week(graded)
         for v in graded.values():
             self._fact(v)
         if not self._read_back_rounded(graded):
@@ -1391,7 +1412,7 @@ class Session:
     def _on_check(self, text: str) -> None:
         if self._someone_else_answered(text):
             return
-        graded = grade(text, self.loan, self.target, monday_recheck=self.rounds["frequency"] > 0)
+        graded = grade(text, self.loan, self.target, monday_recheck=self.rounds["frequency"] > 0 or self.confirm_week)
         # A question instead of an answer gets answered, then Samjho asks its own question again. On a friend's call
         # (29 Nov) "ye bima kya hota hai? bima kitna hai?" during the check was only graded, and she gave up.
         # The word for weeks inside a question ("कितने हफ्तों तक देना होगा?", take 2, 30 Nov) is not her answer about
@@ -1417,8 +1438,7 @@ class Session:
                 self.ledger.append("question_for_lender", text=text)
                 self._say(lines.noted_for_lender())
             if self.target:
-                asked = lines.RECHECK if self.rounds[self.target] else lines.PROBE
-                self._ask(asked[self.target])
+                self._ask(self._check_prompt(self.target))
             return
         if (self.target and not _CANT.search(text) and all(v.status == "grey" for v in graded.values())
                 and not parse_numbers(text)):
@@ -1437,6 +1457,7 @@ class Session:
         self.unclear = 0
         if self.target and _CANT.search(text) and graded.get(self.target, Verdict(self.target, "grey")).status == "grey":
             self._soften = lines.no_pressure()
+        self._check_heard_week(graded)
         revised = False
         for fact, v in graded.items():
             # A volunteered contradiction reopens a previous green. Leave first recall
@@ -1465,7 +1486,7 @@ class Session:
             if v.status == "grey" and fact not in self.asked:
                 self.asked.add(fact)
                 self.target = fact
-                self._ask(lines.PROBE[fact])
+                self._ask(self._check_prompt(fact))
                 return
             if self.rounds[fact] < MAX_ROUNDS:
                 if self._soften:
@@ -1500,7 +1521,7 @@ class Session:
               or _PRIVACY_DOUBT.search(text) or yes_no(text) is not None):
             self._private_later("privacy was not confirmed")
         else:
-            self._unclear(lines.didnt_catch())
+            self._unclear(lines.alone_retry())
 
     def _private_later(self, why: str) -> None:
         """Never ask 'did anyone take money?' with the field officer or family listening; ask in private later."""

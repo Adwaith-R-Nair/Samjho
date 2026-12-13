@@ -702,6 +702,12 @@ def parse_frequency(text: str, *, strong_only: bool = False) -> str | None:
     if (any(c[2] == "weekly" for c in live) and any(c[2] in ("monthly", "daily") for c in live)
             and _SCHEDULE_CHANGE.search(text, live[0][1], live[-1][0])):
         return None  # A changing schedule is not one payment every week throughout.
+    # A separate meeting can run monthly while payments are weekly.
+    schedules = {
+        c[2] for c in live if c[3] and not re.match(r"\s+(?:meetings?\b|मीटिंग|बैठक)", text[c[1]:], re.I)
+    }
+    if {"weekly", "monthly"} <= schedules:
+        return None  # Two explicit, uncorrected schedules cannot establish either one.
     if strong_only:
         live = [c for c in live if c[3]]
     if not live:

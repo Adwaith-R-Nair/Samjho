@@ -42,7 +42,8 @@
       <p>Both funds start and finish at ₹100 per unit. Put in the same sum every month. Would you get the same result?</p>
       <div class="spoken">
         <div class="actions">
-          <button id="talk" class="primary" disabled>Try by voice</button><button class="danger" id="voiceEnd" hidden>End mic</button>
+          <button id="talk" class="primary" disabled>Try by voice</button><button type="button" id="resumeMic" aria-describedby="status" hidden disabled>Resume mic</button>
+          <button class="danger" id="voiceEnd" hidden>End mic</button>
           <span id="status" role="status">Checking mic service…</span><span id="recNote" hidden>Recording</span>
         </div>
         <p id="privacy" class="small">Voice starts a fresh ₹1,000 example. Sarvam processes speech. Use fictional figures only.</p>

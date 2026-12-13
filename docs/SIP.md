@@ -33,6 +33,11 @@ Use **Try by voice** in English, [Hindi](https://samjho-production.up.railway.ap
 or [Malayalam beta](https://samjho-production.up.railway.app/invest?lang=ml), or type one command
 at a time. A new microphone session starts a fresh ₹1,000 example. Use fictional figures only.
 
+Wait for **Listening** between turns. Try “Tell me about mutual funds”, “Can you compare
+them?” or “अगर बाजार गिर जाए तो क्या होगा?” The lab recognises familiar phrases for the
+exercise. If it misses a request, try one short command below. **Resume mic** reconnects
+the input during an open session. **End mic** restores the text box.
+
 | Say or type | What to show |
 | --- | --- |
 | Compare | Both prices finish at ₹100. Dip is worth ₹14,223 and Rally is worth ₹10,546. |

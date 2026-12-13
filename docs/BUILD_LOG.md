@@ -1049,3 +1049,19 @@ APR on a question about both the difference and the percentage. Restored the com
 calculation and rate answer. Tested English, Hindi, Malayalam beta and a ₹1 lakh example.
 Passed 3,868 Python tests with 13 dependency warnings, 71/71 evaluation checks and 20 Node tests.
 Model routing tests use simulated responses. No handset outcome is implied.
+
+## 13 December 2026 | Recover a microphone and clarify a spoken schedule
+
+Added a browser input watchdog and **Resume mic** on Conversation and SIP. Kept the
+current socket and playback guard. An unclear privacy answer now repeats a short choice.
+Removed a weekly bias from speech hints. A first weekly answer in Hindi voice gets a day
+question before credit. The first version also rejected a monthly meeting next to weekly
+payments. The regression suite caught that distinction and the parser now preserves it.
+
+Cost answers include the exact stated annual cost and explain that the separate interest rate
+is absent. The SIP exercise accepts more English and Hindi questions and gives shorter help.
+
+Verified 3,929 Python tests with 13 upstream warnings, 71/71 evaluation checks and 27 Node
+tests. A synthetic Hindi Chrome conversation with the speech service recognised the monthly
+answer, corrected it, repeated the privacy check and reached a refusal. A separate synthetic
+SIP budget turn returned to listening. Phone playback quality still needs a handset check.

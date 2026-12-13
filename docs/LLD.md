@@ -505,6 +505,17 @@ after a voice detection without a transcript.
 | Interruptions | Half duplex. Browser sends silence while waiting for audio, during playback and for a 0.3 second tail. The independent server gate has a 0.25 second tail. | Voice onset while quiet. A two-word threshold during ordinary speech. Detected amount read-outs mute input. |
 | Idle | No phone idle timer | Up to two nudges after 12 seconds of silence following speech |
 
+A missing chunk is different from silence. Even a quiet microphone sends frames.
+The browser checks for frames every 1.5 seconds. If a visible, listening tab misses an
+interval, it reconnects the audio graph once per outage. **Resume mic** on Stage and SIP
+can request fresh input on the same socket. It cannot revive a closed connection.
+Both paths respect playback and the echo guard.
+
+Hindi speech hints omit schedule words. On browser and phone, a first weekly answer
+waits for another turn about the next payment after Monday. Other facts remain intact.
+The extra prompt does not use a repair round. Explicit, conflicting weekly and monthly
+answers need clarification. A separate monthly meeting can coexist with weekly payments.
+
 `web/mic-worklet.js` sends 20 ms chunks. The speech service uses `saaras:v4` in mixed-language
 mode with language-specific hints and `bulbul:v4-flash`. The Hindi and Malayalam profiles select
 `kavya_hi_conversational` with their own language settings. English selects `ishita_en_customer`.
@@ -766,7 +777,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **3,868 tests** and
+Run `python -m pytest -q` in the project environment for the **3,929 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

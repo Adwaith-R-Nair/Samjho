@@ -90,7 +90,7 @@ def faq(loan: Loan) -> list[tuple[str, dict]]:
         (
             r"byaj|byaaj|interest|apr|compound|ब्याज|सूद|चक्रवृद्धि",
             L(
-                f"इस लोन का सालाना खर्च, ए पी आर, लगभग {hindi_words(round(loan.apr_percent))} प्रतिशत है। ब्याज की अलग दर नहीं दी गई है। {rupees_hi(loan.sanctioned)} के बदले कुल {rupees_hi(loan.total_repayable)} लौटाने हैं।",
+                f"इस लोन का सालाना खर्च, ए पी आर, {_spoken_apr(loan)[1]} प्रतिशत है। ब्याज की अलग दर नहीं दी गई है। {rupees_hi(loan.sanctioned)} के बदले कुल {rupees_hi(loan.total_repayable)} लौटाने हैं।",
                 f"The yearly cost of this loan, its APR, is {loan.apr_percent} percent. A separate interest rate is not listed. You repay {rupees_en(loan.total_repayable)} for {rupees_en(loan.sanctioned)}.",
             ),
         ),
@@ -362,6 +362,13 @@ def alone_check() -> dict:
     )
 
 
+def alone_retry() -> dict:
+    return L(
+        "क्या अभी आप अकेली हैं? अकेली हैं तो हाँ कहिए। कोई पास है तो नहीं कहिए।",
+        "Are you alone right now? Say yes if you are alone, or no if someone is nearby.",
+    )
+
+
 def private_finish() -> dict:
     """Do not announce sensitive details, request agreement or offer a read-back on a shared phone."""
     return L(
@@ -578,8 +585,18 @@ def longer_plan(loan: Loan) -> dict:
     )
 
 
+def _spoken_apr(loan: Loan) -> tuple[str, str]:
+    rate = format(Decimal(str(loan.apr_percent)).normalize(), "f")
+    whole, _, fraction = rate.partition(".")
+    spoken_rate = hindi_words(int(whole))
+    if fraction:
+        spoken_rate += " दशमलव " + " ".join(hindi_words(int(d)) for d in fraction)
+    return rate, spoken_rate
+
+
 def borrowing_cost(loan: Loan, *, check_amount: bool = False) -> dict:
     """Explain both comparisons. No interest schedule or component split is supplied."""
+    rate, spoken_rate = _spoken_apr(loan)
     above = loan.total_repayable - loan.sanctioned
     gap = loan.total_repayable - loan.cash_in_hand
     hi = "चलिए, सही रकम देखते हैं। " if check_amount else ""
@@ -589,12 +606,14 @@ def borrowing_cost(loan: Loan, *, check_amount: bool = False) -> dict:
         f"{hindi_words(loan.instalments)} किस्तें, हर किस्त {rupees_hi(loan.instalment)}। "
         f"कुल {rupees_hi(loan.total_repayable)}, यानी {rupees_hi(loan.sanctioned)} के लोन से {rupees_hi(above)} ज़्यादा। यह किस्तों में शामिल है। "
         f"हाथ में {rupees_hi(loan.cash_in_hand)} मिले। उससे फ़र्क {rupees_hi(gap)} है। "
-        f"इसमें शुरू में कटे {rupees_hi(loan.deductions)} भी शामिल हैं। ब्याज का अलग हिसाब यहाँ नहीं दिया है।",
+        f"इसमें शुरू में कटे {rupees_hi(loan.deductions)} भी शामिल हैं। "
+        f"फीस समेत सालाना लागत, यानी ए पी आर, {spoken_rate} प्रतिशत है। ब्याज की अलग दर नहीं लिखी है।",
         en + "Interest is what the lender charges for letting you borrow now and repay over time. "
         f"{loan.instalments} payments of {rupees_en(loan.instalment)} total {rupees_en(loan.total_repayable)}. "
         f"That’s {rupees_en(above)} above the {rupees_en(loan.sanctioned)} loan, already in the payments. "
         f"You receive {rupees_en(loan.cash_in_hand)}, so the gap from cash received is {rupees_en(gap)}. "
-        f"That includes the {rupees_en(loan.deductions)} deducted upfront. There’s no separate interest breakdown here.",
+        f"That includes the {rupees_en(loan.deductions)} deducted upfront. "
+        f"The APR is {rate} percent, the yearly cost including fees. No separate interest rate is listed.",
     )
 
 
@@ -612,11 +631,7 @@ def interest_reason(loan: Loan) -> dict:
 
 def how_total_is_made(loan: Loan) -> dict:
     extra = loan.total_repayable - loan.sanctioned
-    rate = format(Decimal(str(loan.apr_percent)).normalize(), "f")
-    whole, _, fraction = rate.partition(".")
-    spoken_rate = hindi_words(int(whole))
-    if fraction:
-        spoken_rate += " दशमलव " + " ".join(hindi_words(int(d)) for d in fraction)
+    rate, spoken_rate = _spoken_apr(loan)
     return L(
         f"{hindi_words(loan.instalments)} हफ्ते, हर हफ्ते {rupees_hi(loan.instalment)}। कुल {rupees_hi(loan.total_repayable)}। "
         f"यह लोन के {rupees_hi(loan.sanctioned)} से {rupees_hi(extra)} ज़्यादा है। "

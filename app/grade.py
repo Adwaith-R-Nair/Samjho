@@ -61,8 +61,8 @@ _WINDOW = 32  # characters either side of a number in which a cue word counts
 _CLAUSE = re.compile(r"[,;:.!?।]|\b(?:aur|and|phir|then|fir)\b|और|फिर", re.IGNORECASE)
 # Her own words for the schedule, quoted back to her ("aapne kaha 'har mahine'"), not our label "monthly".
 _FREQ_WORDS = re.compile(
-    r"(?:har|agle|ek|do|pandrah|15)\s+(?:hafte|hafta|mahine|mahina|din|week|month)\w*|weekly|monthly|"
-    r"हर\s+(?:हफ्ते|हफ़्ते|महीने|दिन)|अगले\s+(?:हफ्ते|हफ़्ते|महीने)|हफ्ते|महीने|\bhafte\b|\bmahine\b|\bweek\b|\bmonth\b",
+    r"(?:har|agle|ek|do|pandrah|15)\s+(?:hafte|hafta|mah(?:i|ee)n[ae]|din|week|month)\w*|weekly|monthly|"
+    r"हर\s+(?:हफ्ते|हफ़्ते|मह[ीि]न[ेा]|माह|दिन)|अगले\s+(?:हफ्ते|हफ़्ते|महीने)|हफ्ते|महीने|\bhafte\b|\bmahine\b|\bweek\b|\bmonth\b",
     re.IGNORECASE,
 )
 _MAX_DEDUCTION_SHARE = 0.2  # a "deduction" bigger than this share of the loan is not a deduction
@@ -118,7 +118,7 @@ class Verdict:
 
 def _freq_quote(text: str, freq: str) -> str:
     """The words she used for the schedule the parser settled on ("mahine nahi, har hafte" quotes "har hafte")."""
-    marks = {"weekly": ("haft", "week", "हफ"), "monthly": ("mahin", "month", "महीन")}.get(freq, ())
+    marks = {"weekly": ("haft", "week", "हफ"), "monthly": ("mahin", "maheen", "month", "महीन", "महिन", "माह")}.get(freq, ())
     for m in _FREQ_WORDS.finditer(text):
         if any(k in m.group(0).lower() for k in marks):
             return m.group(0)

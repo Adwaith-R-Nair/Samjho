@@ -118,7 +118,7 @@ to pay has been established.
 
 | Check | What it establishes |
 |---|---|
-| `python -m pytest -q` in the project environment | The Python suite covers **3,868 tests**. Simulated phone calls still need a separate handset rehearsal. |
+| `python -m pytest -q` in the project environment | The Python suite covers **3,929 tests**. Simulated phone calls still need a separate handset rehearsal. |
 | `python -m eval.run_eval` | 71 fact checks on 53 written examples for sample A. Giving credit to a wrong answer fails the evaluation. Keep separate unseen examples for new languages and noisy speech. |
 | [Browser and Node checks](TESTING.md) | Check both loan comparisons. Verify changing a receipt copy hides the calculation until the original verifies again. |
 

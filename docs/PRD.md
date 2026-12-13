@@ -215,6 +215,12 @@ are the reference languages. FR-31 describes the narrower Malayalam beta.
 | FR-50 | Scroll the story silently in English, Hindi and Malayalam. Provide explicit narration, reduced motion, a fallback for disabled graphics and keyboard controls. |
 | FR-51 | Use one violet print with five individually lit rings, text and symbols. Reserve full green for exact answers. Even ₹1 off, say “Almost correct” and the statement amount for accepted rounding. Use yellow for these and for rechecks. A mismatch is red. Keep the decision neutral. |
 
+### Voice recovery
+
+When a Hindi speaker first says weekly, check the next payment day before crediting the
+schedule. If the privacy answer is unclear, ask again in plain words without inferring
+permission. Keep prior answers when a listener reconnects a microphone on an open session.
+
 ### Mutual fund practice
 
 A learner can try an invented monthly investment by voice or keyboard, inspect the units bought

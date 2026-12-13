@@ -15,7 +15,11 @@
   let ws = null;
   let ctx = null;
   let stream = null;
-  let micNode = null;
+  let capture = null;
+  let micTimer = null;
+  let reconnecting = false;
+  let micIssue = "";
+  let muted = false;
   let playHead = 0;
   let sources = [];
   let finished = false;
@@ -49,7 +53,9 @@
       text: document.getElementById("status"),
       rec: document.getElementById("recNote"),
       end: document.getElementById("voiceEnd"),
+      resume: document.getElementById("resumeMic"),
     };
+    statusEl.resume?.addEventListener("click", resumeMic);
     statusEl.end.addEventListener("click", () => {
       if (ws || ctx) stop("Session ended.");
     });
@@ -68,12 +74,152 @@
     return ctx !== null && ctx.currentTime < playHead + TAIL;
   }
 
+  const connected = () => ws?.readyState === WebSocket.OPEN && !finished;
+  const paused = () => ctx?.state === "suspended" || ctx?.state === "interrupted";
+  const waiting = () => audioDeadline !== null || botAudible();
+  const micOpen = () => connected() && !waiting() && !paused() && !muted && !reconnecting &&
+    Boolean(capture?.ready);
+
+  function refresh() {
+    const button = ui().resume;
+    const live = connected();
+    if (button) {
+      const disabled = !live || reconnecting || (waiting() && !paused());
+      if (button.hidden !== !live) button.hidden = !live;
+      if (button.disabled !== disabled) button.disabled = disabled;
+    }
+    if (!live) return;
+    const retry = button ? "Choose Resume mic." : "Check your microphone or start again.";
+    if (paused()) status("Browser audio paused. " + retry);
+    else if (audioDeadline !== null) status("Waiting for Samjho. Your mic is paused.");
+    else if (botAudible()) status("Samjho is speaking. Your mic is paused.");
+    else if (reconnecting) status("Reconnecting your microphone...");
+    else if (muted) status("Microphone muted. Unmute it on your device.");
+    else if (micIssue) status(micIssue + " " + retry);
+    else status(capture?.ready ? "Listening. Speak now." : "Checking your microphone...");
+  }
+
+  // A suspended clock also freezes queued playback. Restart the clock even if the
+  // speaker is still busy, but never attach a new input during that prompt.
+  function wakeAudio() {
+    if (!ctx || finished || !paused() || document.hidden) return;
+    const opening = ctx;
+    opening.resume().catch(() => {
+      if (ctx === opening) refresh();
+    });
+  }
+  document.addEventListener?.("visibilitychange", wakeAudio);
+  window.addEventListener?.("focus", wakeAudio);
+
+  function acquireMic() {
+    return navigator.mediaDevices.getUserMedia({
+      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    });
+  }
+
+  function disconnectInput() {
+    if (!capture) return;
+    capture.node.port.onmessage = null;
+    capture.node.disconnect?.();
+    capture.source.disconnect?.();
+    capture.sink.disconnect?.();
+    capture = null;
+  }
+
+  function attachInput(input) {
+    const next = {
+      source: ctx.createMediaStreamSource(input),
+      node: new AudioWorkletNode(ctx, "samjho-mic"),
+      sink: ctx.createGain(), ready: false, frames: false,
+    };
+    next.sink.gain.value = 0;
+    next.node.port.onmessage = event => {
+      if (capture !== next) return;
+      next.frames = next.ready = true;
+      micIssue = "";
+      onMic(event);
+    };
+    next.source.connect(next.node);
+    next.node.connect(next.sink).connect(ctx.destination);
+    next.source.connect(herGate);
+    disconnectInput();
+    capture = next;
+  }
+
+  function useStream(input) {
+    const previous = stream;
+    if (input.getTracks().some(t => t.readyState === "ended")) throw new Error("Microphone disconnected.");
+    attachInput(input);
+    stream = input;
+    micIssue = "";
+    muted = input.getTracks().some(t => t.muted);
+    for (const track of input.getTracks()) {
+      track.addEventListener("ended", () => {
+        if (stream === input && !finished) stop("Microphone disconnected. Start again or type instead.");
+      }, {once: true});
+      for (const name of ["mute", "unmute"]) {
+        track.addEventListener(name, () => {
+          if (stream !== input || finished) return;
+          muted = name === "mute";
+          capture.ready = false;
+          refresh();
+          if (!muted) wakeAudio();
+        });
+      }
+    }
+    if (previous !== input) previous?.getTracks().forEach(t => t.stop());
+  }
+
+  async function resumeMic() {
+    if (!connected() || reconnecting) return;
+    if (paused()) { wakeAudio(); return; }
+    if (waiting()) return;
+    const socket = ws;
+    reconnecting = true;
+    refresh();
+    let input;
+    try {
+      input = await acquireMic();
+      if (ws !== socket || !connected() || waiting() || paused()) return;
+      useStream(input);
+      input = null;
+    } catch {
+      if (ws === socket) micIssue = "Could not reconnect the microphone.";
+    } finally {
+      input?.getTracks().forEach(t => t.stop());
+      if (ws === socket) {
+        reconnecting = false;
+        refresh();
+      }
+    }
+  }
+
+  // The worklet posts every 20 ms, even in a quiet room. Missing frames are a
+  // capture failure. Rebuild the graph once per outage without requesting access.
+  function watchMic(socket) {
+    micTimer = setTimeout(() => {
+      if (ws !== socket || finished) return;
+      if (connected() && !capture.frames && !waiting() && !paused() &&
+          !muted && !reconnecting && !document.hidden) {
+        capture.ready = false;
+        if (!micIssue) {
+          try { attachInput(stream); } catch { /* Manual retry remains available. */ }
+          micIssue = "Microphone audio stopped.";
+        }
+      }
+      capture.frames = false;
+      refresh();
+      watchMic(socket);
+    }, 1500);
+  }
+
   function expectAudio() {
     const socket = ws;
     clearTimeout(audioDeadline);
     audioDeadline = setTimeout(() => {
       if (ws === socket) stop("No voice reply arrived. Start again or type instead.");
     }, AUDIO_WAIT_MS);
+    refresh();
   }
 
   function play(buffer) {
@@ -94,6 +240,7 @@
     src.start(playHead);
     window.samjhoNotes?.audio(playHead, playHead + audio.duration);
     playHead += audio.duration;
+    refresh();
     sources.push(src);
     src.onended = () => {
       sources = sources.filter((s) => s !== src);
@@ -120,11 +267,15 @@
     const ev = JSON.parse(msg.data);
     if (ev.type === "clear") {
       clearPlayback();
+      refresh();
       return;
     }
-    if (ev.type === "say") expectAudio();
+    if (ev.type === "say" || ev.type === "heard") expectAudio();
     if (ev.type === "record" || (ev.type === "guide" && ev.intent === "stop") ||
-        ((ev.type === "challenge" || ev.type === "invest") && ev.finished)) finished = true;
+        ((ev.type === "challenge" || ev.type === "invest") && ev.finished)) {
+      finished = true;
+      refresh();
+    }
     if (ev.type === "case" && ["KEY_NOT_SET","BUSY","VOICE_UNAVAILABLE"].includes(ev.case)) {
       // The page unlocks typed controls when the status changes and the mic
       // is inactive. A broken service may never deliver a socket close.
@@ -135,13 +286,11 @@
 
   function onMic(e) {
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
-    const speaking = finished || audioDeadline !== null || botAudible();
+    const speaking = !micOpen();
     ws.send(speaking ? new ArrayBuffer(e.data.byteLength) : e.data);
     // Her analyser hears exactly what the server hears: nothing while Samjho is audible.
     if (herGate) herGate.gain.setTargetAtTime(speaking ? 0 : 1, ctx.currentTime, 0.01);
-    if (!finished && audioDeadline === null) {
-      status(speaking ? "Samjho is speaking. Your mic is paused." : "Listening. Speak now.");
-    }
+    refresh();
   }
 
   function recording(on) {
@@ -158,6 +307,12 @@
     ctx = new AudioContext();
     status("Asking for your microphone...");
     const opening = ctx;
+    opening.onstatechange = () => {
+      if (ctx !== opening || finished) return;
+      refresh();
+      wakeAudio();
+    };
+    wakeAudio();
     try {
       await connect(opening, lang, loan, practice, record);
     } catch (error) {
@@ -168,34 +323,19 @@
   }
 
   async function connect(opening, lang, loan, practice, record) {
-    const acquired = await navigator.mediaDevices.getUserMedia({
-      audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-    });
+    const acquired = await acquireMic();
     if (ctx !== opening) {
       acquired.getTracks().forEach(t=>t.stop());
       return;
     }
-    stream = acquired;
-    for (const track of stream.getTracks()) {
-      track.addEventListener("ended", () => {
-        if (ctx === opening && !finished) stop("Microphone disconnected. Start again or type instead.");
-      }, {once: true});
-    }
-    await ctx.audioWorklet.addModule("/static/mic-worklet.js");
+    stream = acquired; // Cancellation must release the track even while the worklet is loading.
+    await opening.audioWorklet.addModule("/static/mic-worklet.js");
     if (ctx !== opening) return;
-    const source = ctx.createMediaStreamSource(stream);
-    micNode = new AudioWorkletNode(ctx, "samjho-mic");
-    micNode.port.onmessage = event => { if (ctx === opening) onMic(event); };
-    source.connect(micNode);
-    // Keep the worklet pulled by the graph without making the mic audible.
-    const mute = ctx.createGain();
-    mute.gain.value = 0;
-    micNode.connect(mute).connect(ctx.destination);
-    // The visuals' tap: the same source, before the worklet, into her analyser through the half-duplex gate.
     an = analysers(ctx);
     herGate = ctx.createGain();
     herGate.gain.value = 0;
-    source.connect(herGate).connect(an.her);
+    herGate.connect(an.her);
+    useStream(acquired);
     window.samjhoField?.attach(an);
 
     const proto = location.protocol === "https:" ? "wss" : "ws";
@@ -209,6 +349,8 @@
     status("Connecting...");
     expectAudio();
     ws.onmessage = event => { if (ws === socket) onMessage(event); };
+    ws.onopen = () => { if (ws === socket) refresh(); };
+    watchMic(socket);
     ws.onclose = () => {
       if (ws !== socket) return;
       const done = finished;
@@ -223,18 +365,23 @@
 
   function release() {
     clearTimeout(audioDeadline);
+    clearTimeout(micTimer);
     audioDeadline = null;
     recording(false);
-    if (stream) stream.getTracks().forEach((t) => t.stop());
-    if (micNode) micNode.port.onmessage = null;
+    const old = stream;
+    stream = null;
+    disconnectInput();
+    old?.getTracks().forEach(t => t.stop());
+    reconnecting = false;
+    micIssue = "";
+    muted = false;
     // Let queued audio (the goodbye) finish before closing the audio context.
     const c = ctx;
     const wait = c ? Math.max(0, (playHead - c.currentTime) * 1000) + 300 : 0;
     if (c) setTimeout(() => c.close().catch(() => {}), wait);
     ws = null;
-    stream = null;
-    micNode = null;
     ctx = null;
+    refresh();
     sources = [];
     playHead = 0;
     // The print keeps reading Samjho's analyser while the goodbye plays out, then falls back to idle.
@@ -267,6 +414,6 @@
     // For the voice notes: the analysers, the audio clock, and whether her mic is open (not gated).
     analysers: () => an,
     now: () => (ctx ? ctx.currentTime : null),
-    micOpen: () => Boolean(ws && ws.readyState === WebSocket.OPEN && audioDeadline === null && !botAudible() && !finished),
+    micOpen,
   };
 })();
