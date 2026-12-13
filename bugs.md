@@ -234,3 +234,11 @@ cover scrolled, in either direction. The number of ridges stays constant. Moving
 control preserves the cover height on long translations. The [browser test](scripts/browser_smoke.cjs)
 checks intermediate sizes, reversal and silent scrolling. Separate speaker colours and
 opposite alignment also make the conversation easier to follow.
+
+## 13 December · A question about extra cost was marked for review
+
+“What is the reason for the additional ₹6,490?” got a generic handoff. The calculation for
+sample A gives ₹6,940 above the offer. The answer now explains both bases for comparison
+and asks again without scoring the question. Another test found that the Hindi delay
+word `der` matched the end of “lender”. Word boundaries keep the two separate.
+[Regression tests](tests/test_cost_explanations.py)

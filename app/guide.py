@@ -5,6 +5,7 @@ import unicodedata
 from pathlib import Path
 
 from app import payment_month
+from app.lines import borrowing_cost
 from app.loan import LOANS, SAMPLE_LOAN, SECOND_LOAN, Loan, public
 from app.ml_numbers import words
 from app.numwords import english_words, hindi_words
@@ -73,6 +74,9 @@ _INTENTS = (
     ("late", r"miss|late\b|penalt|default|struggle|can.?t pay|cannot pay|skip|shortfall|unable|कम पड़|देर|छूट|चूक|जुर्माना|nahi bhar|വൈകി|മുടങ്ങ|അടച്ചില്ല|അടയ്ക്കാൻ കഴിയില്ല|പിഴ"),
     ("unknown", r"\bbounce(?:d)?\b|बाउंस|ബൗൺസ്"),
     ("unknown", r"foreclos|prepay|early repay|tax\b|guarant|penal interest|credit score|stock|invest|eligib|माफ|मंजूर|മുൻകൂർ"),
+    ("borrowing_cost", r"(?:reason|why|explain).*(?:additional|extra|charge interest|repay more)|what is interest$|"
+                       r"(?:ज़?्यादा|अतिरिक्त|ब्याज|और).*क्यों|(?:kyu[n]?|kyon).*(?:extra|byaj)|"
+                       r"(?:കൂടുതൽ|പലിശ).*(?:എന്തിന്|എന്തിനാണ്|എന്താണ്)|എന്തിനാണ്.*(?:കൂടുതൽ|പലിശ)"),
     ("compare", r"compar|other loan|versus|\bvs\b|both|cheaper|differen(?:t loans|ce between)|better|which loan|दोनों|तुलना|कौन सा|सस्ता|dono|sasta|താരതമ്യ|രണ്ടും|രണ്ടു വായ്പ|ഏത്"),
     ("apr", r"\bapr\b|annual rate|interest rate|ब्याज|ब्याज़|दर\b|byaaj|byaj|പലിശ|വാർഷിക"),
     ("cash", r"cash|in hand|receive|how much.*get|deduct|charge|\bfees?\b|insurance|where.*money|cut\b|payout|कट|हाथ|मिले|बीमा|फीस|haath|kateg|bima|കൈയിൽ|കയ്യിൽ|ഫീസ്|കിട്ടും|ഇൻഷുറൻസ്"),
@@ -122,6 +126,18 @@ def answer(topic: str, loan: Loan) -> dict:
         return _FIXED[topic]
     if topic == "summary":
         return summary(loan)
+    if topic == "borrowing_cost":
+        # The guide only handles the two built-in loans. Keep the extra sums
+        # out of the Malayalam parser's list of accepted teach-back amounts.
+        extra = {6940: "ആറായിരത്തി തൊള്ളായിരത്തി നാൽപ്പത്", 4250: "നാലായിരത്തി ഇരുനൂറ്റി അമ്പത്"}
+        gap = {8530: "എണ്ണായിരത്തി അഞ്ഞൂറ്റി മുപ്പത്", 5250: "അയ്യായിരത്തി ഇരുനൂറ്റി അമ്പത്"}
+        return {**borrowing_cost(loan), "ml": (
+            "കടം വാങ്ങിയ പണം ഉപയോഗിക്കുന്നതിന് നൽകുന്ന തുകയാണ് പലിശ. "
+            f"{words(loan.sanctioned)} രൂപ വായ്പ എടുത്താൽ ആകെ {words(loan.total_repayable)} രൂപ തിരിച്ചടയ്ക്കണം. "
+            f"വ്യത്യാസം {extra[loan.total_repayable - loan.sanctioned]} രൂപ. "
+            f"കൈയിൽ കിട്ടിയ തുകയുമായി താരതമ്യം ചെയ്താൽ വ്യത്യാസം {gap[loan.total_repayable - loan.cash_in_hand]} രൂപ. "
+            "ഫീസും ഇൻഷുറൻസും ഇതിൽ ഉൾപ്പെടുന്നു. പലിശ മാത്രം എത്രയെന്ന് രേഖയിൽ പ്രത്യേകം പറഞ്ഞിട്ടില്ല."
+        )}
 
     def speak(lang: str) -> str:
         def amt(n: int) -> str:

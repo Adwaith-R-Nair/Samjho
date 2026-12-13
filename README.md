@@ -64,6 +64,17 @@ This is a projection over the same term. It establishes nothing about actual col
 
 </details>
 
+### Ask why the bank charges more
+
+Start a new English session and ask `What is the reason for the additional ₹6,490?`
+The digits are deliberately out of order. Samjho checks the schedule and explains the price
+of borrowing over time. **₹56,940 less ₹50,000 is ₹6,940**. That difference is already in
+the 52 payments. Compared with the ₹48,410 that Leela receives, the gap is **₹8,530**.
+That includes ₹1,590 in upfront deductions. The example gives no separate interest breakdown.
+
+Try `Why do banks charge interest?` or `ब्याज क्यों देना है?`. In Malayalam beta, ask
+`പലിശ എന്താണ്?`. [What the model can do](docs/EXPLAINED.md#1-where-does-ai-help).
+
 ### Read the fingerprint
 
 Try a second run in **Focus view**. This time Leela mixes up the offer and the payout. She is also ₹1 short on the weekly payment. After giving permission, send this reply when Samjho explains the terms.
@@ -200,7 +211,7 @@ A temporary signing key lasts one worker lifetime. After a restart an earlier re
 
 | Evidence | Result | Scope |
 |---|---|---|
-| Python suite | **3,825 tests** passed | Rules, sessions, browser access, simulated telephony and failure handling. |
+| Python suite | **3,868 tests** passed | Rules, sessions, browser access, simulated telephony and failure handling. |
 | [Labelled evaluation](eval/run_eval.py) | **71/71** checks on **53** invented replies, zero false passes on this set | Sample A fact recognition. No microphone, consent or Malayalam evaluation. |
 | Browser logic | **20** Node tests passed | Microphone lifecycle, attempt tally, calendar and receipt comparison. |
 | [Fresh off-script review](docs/TESTING.md#off-script-review) | **28/35** on first exposure, **35/35** after fixes | The second run measures regression coverage. |

@@ -145,7 +145,7 @@ are the reference languages. FR-31 describes the narrower Malayalam beta.
 |---|---|
 | FR-1 | Ask permission to begin. An initial refusal ends as `not_started`. A recognised request for another time can flag a callback. A flag schedules nothing. |
 | FR-2 | Build a short spoken explanation from the selected statement. Distinguish sanctioned cash, deductions, payout, schedule and total. |
-| FR-3 | Prefer fixed answers. For some unfamiliar questions, Gemini can select a known topic. The app supplies the reply. Track questions that need the lender. |
+| FR-3 | Explain why borrowing costs money and distinguish the gap above the offer from the gap above cash received. Prefer fixed answers. For some unfamiliar questions, Gemini can select a known topic. The app supplies the reply. Track questions that need the lender. |
 | FR-4 | Accept detailed early teach-back and partial replies. Prompt missing facts separately. |
 | FR-5 | Recognise Hindi, mixed Hindi and English, Devanagari, English words, digit groups and schedule cues. Preserve known possible alternative readings. |
 | FR-6 | Prompt on conflicts, weak context or ambiguity that changes a grade. Reject recognised fractional bases, changed schedules and other borrowers' figures. Keep correction attempts separate from filler. |

@@ -4,7 +4,7 @@ How Samjho was built during Round 2 and the finale of the Scaler x Wispr Flow "I
 in order, including what was decided, what was built, what broke, and how each problem was handled. Updated in the
 same commit as each feature or fix. Times are IST. Everything here happened; nothing is reconstructed or staged.
 
-[Current walkthrough](EXPLAINED.md) · [Architecture](ARCHITECTURE.md) · [Reproduce the checks](TESTING.md) · [Bug register](../bugs.md) · [Latest changes](#13-december-2026--a-continuous-print-and-a-visual-guide)
+[Current walkthrough](EXPLAINED.md) · [Architecture](ARCHITECTURE.md) · [Reproduce the checks](TESTING.md) · [Bug register](../bugs.md) · [Latest changes](#13-december-2026--explaining-the-cost-of-borrowing)
 
 ## Ground rules for the build
 - Round 2 code was written during its build window. The finale permits pre-event changes. The Round 1 idea and research existed before 27 Nov; no code did.
@@ -1036,3 +1036,16 @@ The question classifier gets the question and topic instructions. The app keeps 
 Verified the forward and reverse transition in Chrome, the mixed answers and privacy reset,
 and the three browser sizes with accessibility checks. The test run passed 3,825 Python
 tests with 13 dependency warnings, 71/71 evaluation checks and 20 Node tests.
+
+## 13 December 2026 | Explaining the cost of borrowing
+
+Reproduced an unsupported question about ₹6,490, a fee response to a question about interest
+and a late-payment answer triggered by the end of the word “lender”. The app now explains
+why interest exists, checks the schedule and distinguishes the amount above the loan from
+the gap above cash received. Kept the supplied APR separate from the unknown interest split.
+
+Added two model topics and limited optional help during fact checks. An early change lost the
+APR on a question about both the difference and the percentage. Restored the combined
+calculation and rate answer. Tested English, Hindi, Malayalam beta and a ₹1 lakh example.
+Passed 3,868 Python tests with 13 dependency warnings, 71/71 evaluation checks and 20 Node tests.
+Model routing tests use simulated responses. No handset outcome is implied.

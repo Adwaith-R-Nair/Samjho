@@ -8,6 +8,10 @@ the repository root in the [Python 3.11 environment](../README.md#run-locally) w
 [Chrome](#repeat-the-browser-checks) · [Hosted build](#check-the-public-build) ·
 [Generated speech](#live-synthetic-speech) · [Handset](#real-phone-rehearsal)
 
+[Borrowing cost examples](../tests/test_cost_explanations.py) cover the spoken ₹6,490
+mix-up, the ₹1 lakh statement, Malayalam questions and the limit on model-assisted help.
+Run `python -m pytest -q tests/test_cost_explanations.py` for the focused set.
+
 ## Choose a check
 
 Suppose a caller corrects ₹50,000 to ₹48,410 and then declines. Each path tests a different
@@ -33,7 +37,7 @@ on a handset. If speech fails and typing works, keep **both** results.
 
 | Check | Recorded result on 13 December | What it covers |
 |---|---|---|
-| [Python tests](../tests/) | 3,825 passed with 13 upstream warnings | Rules, sessions, HTTP, simulated providers and failure handling |
+| [Python tests](../tests/) | 3,868 passed with 13 upstream warnings | Rules, sessions, HTTP, simulated providers and failure handling |
 | [Grader evaluation](../eval/run_eval.py) | 71/71 expectations across 53 invented replies, zero false passes | Sample A fact recognition. A single reply can cover several facts. |
 | [Node tests](#repeat-the-checks) | 20 passed | Mic cleanup, device tally, payment calendar and receipt comparison |
 | [Browser walkthrough](../scripts/browser_smoke.cjs) | Passed at 390×844, 1366×768 and 1440×900 | Selected interactions, keyboard navigation, layout and accessibility checks |

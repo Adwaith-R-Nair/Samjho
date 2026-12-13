@@ -16,6 +16,7 @@ import uuid
 from app import guide, lines, receipts, records
 from app.answer import (
     answer,
+    cost_question,
     fixed_answer,
     is_repeat_request,
     missing_charge,
@@ -868,6 +869,7 @@ class Session:
         self.target: str | None = None
         self.questions: list[str] = []
         self.questions_asked = 0
+        self.check_topic_attempts = 0
         self.extra_money_reported: bool | None = None
         self.consent: str | None = None
         self.ledger = Ledger()
@@ -1156,6 +1158,15 @@ class Session:
             self._say(missing_charge(text, self.loan))
             self._ask_again()
             return self._flush()
+        # Speech recognition often drops the question mark. A cost question
+        # can contain the exact amount being tested. Never grade that amount.
+        if (self.state in {"check", "teachback"} and _QUESTION.search(text)
+                and not _COACHED.search(text) and not _CANT.search(text)
+                and (line := cost_question(text, self.loan))):
+            self.ledger.append("answered", question=text, source="fixed")
+            self._say(line)
+            self._ask_again()
+            return self._flush()
         handler = getattr(self, f"_on_{self.state}")
         handler(text)
         return self._flush()
@@ -1389,10 +1400,18 @@ class Session:
         if _QUESTION.search(text) and not _CANT.search(text) and (asking or all(
             v.status == "grey" for f, v in graded.items() if f != "frequency" or self.target == "frequency"
         )):
-            fixed = fixed_answer(text, self.loan)
-            if fixed:
-                self.ledger.append("answered", question=text, source="fixed")
-                self._say(fixed)
+            line, source = fixed_answer(text, self.loan), "fixed"
+            # Only standalone questions without figures are eligible. Do not
+            # send a possible fact answer, a private report or the transcript.
+            if (not line and not self.synthetic and self.check_topic_attempts < 2
+                    and not self.extra_money_reported and not parse_numbers(text)
+                    and not re.search(r"@|\d|password|\b(?:pin|otp)\b", text, re.I)
+                    and all(v.status == "grey" for v in graded.values())):
+                self.check_topic_attempts += 1
+                line, source = self._answer(text)
+            if line:
+                self.ledger.append("answered", question=text, source=source)
+                self._say(line)
             else:
                 self.questions.append(text)
                 self.ledger.append("question_for_lender", text=text)

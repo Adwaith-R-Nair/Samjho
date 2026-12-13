@@ -137,6 +137,9 @@ _TOPICS = {
                    r"(?:തവണത്തുക|ഇഎംഐ|emi) എത്ര(?:യാണ്)?|what is (?:my |the )?emi|how much (?:each|every) week"),
     "frequency": r"എത്ര (?:ആഴ്ച|കാലം|തവണ)(?: അടയ്ക്കണം)?|how (?:often|many weeks)(?: do i pay)?",
     "total": r"(?:മൊത്തം|ആകെ) എത്ര(?: രൂപ)?(?: തിരിച്ചടയ്ക്കണം| തിരിച്ചടക്കണം)?|how much in total",
+    "borrowing_cost": (r"പലിശ എന്താണ്|എന്തിനാണ് പലിശ(?: ഈടാക്കുന്നത്)?|പലിശ എന്തിനാണ്|"
+                       r"(?:എന്തിനാണ് |എന്തിന് )?(?:[₹ ]*[0-9,]+ രൂപ )?കൂടുതൽ (?:എന്തിനാണ് |എന്തിന് )?തിരിച്ചടയ്ക്കണം|"
+                       r"why (?:do i )?(?:pay|repay) more|why (?:do banks )?charge interest|what is interest"),
     "apr": r"(?:പലിശ|പലിശ നിരക്ക്|എപിആർ) എത്ര(?:യാണ്)?|what is (?:the )?(?:interest rate|apr)|palisha ethra",
 }
 
@@ -238,7 +241,9 @@ class MalayalamSession(Session):
             self._ask_again()
             return
         topic = next((f for f, pattern in _TOPICS.items() if re.fullmatch(pattern, question)), None)
-        if topic == "apr":
+        if topic == "borrowing_cost":
+            line = guide.answer(topic, self.loan)
+        elif topic == "apr":
             rate = f"{self.loan.apr_percent:g}"
             line = _line(f"വായ്പാ രേഖയിലെ വാർഷിക നിരക്ക്, എ പി ആർ, {rate} ശതമാനമാണ്.",
                          f"The annual percentage rate on this statement is {rate}%.")

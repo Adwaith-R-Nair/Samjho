@@ -311,11 +311,16 @@ For some uncovered questions during explanation,
 teach-back help or the decision, an enabled Hindi or English session can send the current
 question to Gemini. The prompt lists topic labels and omits the loan object. A four-thread pool
 bounds parallel requests. The caller waits at most three seconds. `_selected_answer` accepts
-one JSON key named `topic` and one recognised value. The eight options cover cash, payments,
-duration, repayment total, processing fee, insurance, yearly cost and deductions. Duplicate or
+one JSON key named `topic` and one recognised value. The ten options cover cash, payments,
+duration, repayment total, processing fee, insurance, yearly cost, deductions, why interest exists
+and the two ways of comparing borrowing costs. Duplicate or
 extra keys, free text and unknown labels fail closed. Only a fixed application query is resolved
 against the selected loan. The model can pick the wrong topic. Its words and amounts never
-become the answer. Direct fact checks use fixed replies. Unknown questions can remain open.
+become the answer. During a fact check, up to two otherwise unmatched standalone
+questions can use the topic selector. The new path skips synthetic sessions, flagged payment
+reports, recognised numbers, possible graded facts and obvious private markers. Questions
+outside the supported topics can remain open. An explicit cost question can contain a
+number. The session answers it and repeats the prompt without grading that number.
 
 ### Malayalam beta
 
@@ -761,7 +766,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **3,825 tests** and
+Run `python -m pytest -q` in the project environment for the **3,868 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

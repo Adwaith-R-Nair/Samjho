@@ -90,13 +90,13 @@ def faq(loan: Loan) -> list[tuple[str, dict]]:
         (
             r"byaj|byaaj|interest|apr|compound|ब्याज|सूद|चक्रवृद्धि",
             L(
-                f"इस लोन का सालाना खर्च लगभग {hindi_words(round(loan.apr_percent))} प्रतिशत है। इसीलिए {rupees_hi(loan.sanctioned)} के बदले {rupees_hi(loan.total_repayable)} लौटाने हैं।",
-                f"The yearly cost of this loan is about {loan.apr_percent} percent. That is why you repay {rupees_en(loan.total_repayable)} for {rupees_en(loan.sanctioned)}.",
+                f"इस लोन का सालाना खर्च, ए पी आर, लगभग {hindi_words(round(loan.apr_percent))} प्रतिशत है। ब्याज की अलग दर नहीं दी गई है। {rupees_hi(loan.sanctioned)} के बदले कुल {rupees_hi(loan.total_repayable)} लौटाने हैं।",
+                f"The yearly cost of this loan, its APR, is {loan.apr_percent} percent. A separate interest rate is not listed. You repay {rupees_en(loan.total_repayable)} for {rupees_en(loan.sanctioned)}.",
             ),
         ),
         (
             (
-                r"late|der|chhut|chut|miss|na bhar|nahi bhar|nahi lauta|nahi chuka|nahi diya|chuka nahi|default|"
+                r"\b(?:late|der|deri)\b|chhut|chut|\bmiss(?:ed|ing|es)?\b|na bhar|nahi bhar|nahi lauta|nahi chuka|nahi diya|chuka nahi|default|"
                 r"देर|छूट|नहीं लौटा|नहीं चुका|नहीं भर|नहीं दिया|ना भर"
             ),
             missed_payment(),
@@ -575,6 +575,38 @@ def longer_plan(loan: Loan) -> dict:
         f"You can ask the lender for a repayment plan that suits your income. "
         f"Usually, more weeks means a smaller instalment but more interest in total. This loan runs "
         f"{loan.instalments} weeks. And there is no penalty for paying it off early.",
+    )
+
+
+def borrowing_cost(loan: Loan, *, check_amount: bool = False) -> dict:
+    """Explain both comparisons. No interest schedule or component split is supplied."""
+    above = loan.total_repayable - loan.sanctioned
+    gap = loan.total_repayable - loan.cash_in_hand
+    hi = "चलिए, सही रकम देखते हैं। " if check_amount else ""
+    en = "Let’s check that figure. " if check_amount else ""
+    return L(
+        hi + "ब्याज उधार लिए पैसे कुछ समय तक इस्तेमाल करने की कीमत है। "
+        f"{hindi_words(loan.instalments)} किस्तें, हर किस्त {rupees_hi(loan.instalment)}। "
+        f"कुल {rupees_hi(loan.total_repayable)}, यानी {rupees_hi(loan.sanctioned)} के लोन से {rupees_hi(above)} ज़्यादा। यह किस्तों में शामिल है। "
+        f"हाथ में {rupees_hi(loan.cash_in_hand)} मिले। उससे फ़र्क {rupees_hi(gap)} है। "
+        f"इसमें शुरू में कटे {rupees_hi(loan.deductions)} भी शामिल हैं। ब्याज का अलग हिसाब यहाँ नहीं दिया है।",
+        en + "Interest is what the lender charges for letting you borrow now and repay over time. "
+        f"{loan.instalments} payments of {rupees_en(loan.instalment)} total {rupees_en(loan.total_repayable)}. "
+        f"That’s {rupees_en(above)} above the {rupees_en(loan.sanctioned)} loan, already in the payments. "
+        f"You receive {rupees_en(loan.cash_in_hand)}, so the gap from cash received is {rupees_en(gap)}. "
+        f"That includes the {rupees_en(loan.deductions)} deducted upfront. There’s no separate interest breakdown here.",
+    )
+
+
+def interest_reason(loan: Loan) -> dict:
+    return L(
+        "ब्याज वह कीमत है जो आप उधार के पैसे कुछ समय तक इस्तेमाल करने के लिए देती हैं। "
+        f"आप {rupees_hi(loan.sanctioned)} उधार लेती हैं और किस्तों में कुल {rupees_hi(loan.total_repayable)} लौटाती हैं। "
+        f"अंतर {rupees_hi(loan.total_repayable - loan.sanctioned)} है। इसमें कितना ब्याज है, उसका अलग हिसाब नहीं दिया है।",
+        "Interest is what you pay to use the lender’s money now and repay it over time. "
+        f"You borrow {rupees_en(loan.sanctioned)} and repay {rupees_en(loan.total_repayable)} in instalments. "
+        f"The difference is {rupees_en(loan.total_repayable - loan.sanctioned)}. "
+        "The statement doesn’t say how much of that is interest.",
     )
 
 

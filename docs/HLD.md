@@ -130,9 +130,11 @@ See [the state table](LLD.md#4-session-protocol-and-decisions) for the detailed 
   a recheck. Each fact gets up to two explanations after an attempt. Unresolved facts or repeated
   filler can trigger a callback. The system measures immediate replies within those tolerances.
 - **Questions.** Fixed answers come first. For some uncovered Hindi or English questions,
-  `app/answer.py` can send the question to Gemini to select one of eight topics. A three-second
+  `app/answer.py` can send the question to Gemini to select one of ten topics. A three-second
   timeout, unknown topic or unexpected format yields no answer from that route. Samjho renders
-  the selected topic from the current statement. Topic selection can still be wrong. Direct fact checks use fixed replies. Open questions can remain for lender review.
+  the selected topic from the current statement. Topic selection can still be wrong. While checking a fact,
+  the app can ask for help with up to two unfamiliar standalone questions without recognised
+  numbers. Only code grades answers. Open questions can remain for lender review.
 - **Privacy.** Repeating a sensitive question requires fresh confirmation that the caller is alone.
   A skipped private check leaves a callback flag and disables the closing recap. A report of
   speakerphone use or another listener at the decision can stop the exchange immediately.

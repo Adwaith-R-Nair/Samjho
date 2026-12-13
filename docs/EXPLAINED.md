@@ -38,6 +38,21 @@ topic can still lead to an irrelevant explanation. Malayalam beta uses its own r
 check. The model cannot change the loan, give points or record her decision.
 [Follow a phone turn](ARCHITECTURE.md#what-happens-during-one-phone-turn) · [See the answer rules](../app/answer.py)
 
+### What does “extra” mean?
+
+Ask `What is the reason for the additional ₹6,490?` The number is deliberately wrong.
+The answer depends on where you start.
+
+| Compare the ₹56,940 repayment with | Difference | Meaning |
+|---|---:|---|
+| ₹50,000 offered | ₹6,940 | Already included in the 52 weekly instalments. |
+| ₹48,410 received | ₹8,530 | Includes the ₹1,590 taken out before payment. |
+
+Interest is the price of using borrowed money over time. A loan’s annual percentage rate
+(APR) describes yearly borrowing cost. [See the distinction between interest and APR](https://www.consumerfinance.gov/ask-cfpb/what-is-the-difference-between-a-loan-interest-rate-and-the-apr-en-733/).
+The fictional statement gives an APR of 32.8% but no separate interest schedule.
+The app can show both differences and cannot attribute every rupee to interest.
+
 ## 2. Why can a yellow answer earn a point?
 
 Leela says **₹1,094** a week. The statement says **₹1,095**. A one-rupee gap is about
