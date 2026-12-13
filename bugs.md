@@ -109,3 +109,15 @@ Use HTTPS for the exact Railway public host in both the browser origin and cooki
 Keep local HTTP working and continue rejecting other origins. Added
 [proxy regression tests](tests/test_hosted_origin.py) and a [hosted check](docs/TESTING.md#check-the-public-build)
 that includes a real browser write. A health check alone missed the problem.
+
+## 13 December 2026 | A joined number in live synthetic speech
+
+A generated English voice on the hosted browser channel said the total with rounded numbers.
+The recogniser joined two English number words as `fiftyseven`. The correct total failed,
+so a later correction to cash still left only four matched facts. A refusal still closed
+the session and the receipt verified.
+
+Split an exact tens and unit pair into the same two tokens produced by the spaced form.
+Leave other words intact and retain the source span. Added ten parser checks plus one full
+[session regression](tests/test_hi_numbers.py). The same synthetic transcript now yields four
+initial matches, five after the payout correction and a refusal. Recognition errors remain possible.

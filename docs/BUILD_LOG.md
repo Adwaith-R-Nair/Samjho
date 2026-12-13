@@ -910,3 +910,24 @@ The staff checks passed 19/19. The integrated Python suite has 3,152 tests.
   run passed all 69 afterwards. Documented the public check, handset rehearsal, review
   boundaries, current diagrams, sample receipts and the proposed borrower follow-up.
   Handset testing still requires an operator with a phone.
+
+## 13 December 2026 | Rehearse the public build and follow the money
+
+- After the proxy change, the public health revision matched `3c9088fa64fb`. A fresh Chrome
+  session played the story, exercised the calendar, declined a synthetic loan with a private
+  concern, checked the ₹260 projection and rejected an edited receipt. The original restored.
+  All 68 hosted sample MP3s matched the bundled files during the release checks.
+- Two generated English sessions on the hosted audio socket closed with verified refusals.
+  The first matched three facts. The second went from three to four. A joined English
+  number in that second transcript made the total fail. Added whole-word matching for known
+  tens plus units. All 11 new tests failed before the change and passed afterwards. The
+  recorded synthetic text now goes from 4/5 to 5/5. This is a text regression, not a claim
+  of handset success. No personal recordings were used.
+- Rebuilt the README around one refusal, the four and five payment months and a signed
+  comparison. Captured the actual app with fictional inputs and added setup, evidence
+  limits, an architecture diagram and links to the detailed guides.
+
+Release checks passed with 3,299 Python tests, 13 upstream warnings, 71/71 fact checks
+and 20 Node tests. The 60-case synthetic challenge had no wrong passes, wrong failures
+or stalls. The browser suite passed at 390, 1366 and 1440 pixels. Rendered all six
+Mermaid diagrams and checked 195 relative links and image references in the public docs.

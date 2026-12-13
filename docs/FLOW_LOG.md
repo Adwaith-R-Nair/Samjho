@@ -1,8 +1,8 @@
 # Built by voice: Wispr Flow log
 
-Adwaith builds Samjho by speaking. He dictates every instruction to Claude Code with Wispr Flow (Windows), in a
-mix of English, Hindi and Malayalam; Claude Code writes and runs the code. This log records what was dictated in
-each session and what came out of it. It is the source for the Round 2 "how we used Wispr Flow" note.
+During Round 2, Adwaith dictated build instructions with Wispr Flow on Windows in a mix of
+English, Hindi and Malayalam. This historical log records the original build sessions.
+The finale changes and their verification are tracked separately in the [build log](BUILD_LOG.md).
 
 | Date (IST) | Dictated (summary) | Result in the repo |
 |---|---|---|
@@ -23,3 +23,7 @@ On 13 Dec the live stage and review queue added nine labelled synthetic examples
 separate scores and decisions, and a printable summary. These changes do not add to the Round 2 dictation count.
 
 The same build added a second synthetic loan and a statement check that shows a missing Rs 500 before a call.
+
+The current [opening story](https://samjho-production.up.railway.app/) uses illustrated chapters.
+The earlier interface remains at [Classic](https://samjho-production.up.railway.app/classic).
+The original instruction count applies only to the November build.

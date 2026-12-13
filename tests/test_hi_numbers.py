@@ -526,3 +526,40 @@ def test_no_em_dashes_in_module():
 
     src = Path(__file__).resolve().parents[1] / "app" / "hi_numbers.py"
     assert chr(0x2014) not in src.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("tens", ["twenty", "thirty", "forty", "fourty", "fifty", "sixty", "seventy", "eighty", "ninety"])
+def test_joined_english_amounts_match_spaced_words(tens):
+    for unit in ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine"):
+        text = f"total {tens}{unit} thousand rupees"
+        joined, = parse_numbers(text)
+        spaced, = parse_numbers(f"total {tens} {unit} thousand rupees")
+        assert joined.value == spaced.value
+        assert joined.alternatives == spaced.alternatives
+        assert joined.raw == text[joined.start:joined.end] == f"{tens}{unit} thousand"
+
+
+def test_joined_english_number_must_be_a_whole_word():
+    assert values("twentyones fiftysevenish nearlyfortyeight fiftyzero twentythirteen") == []
+    assert values("fortyeight thousand four hundred and ten") == [48410]
+    assert values("one thousand and ninetyfive") == [1095]
+    assert values("1100 for fiftytwo weeks") == [1100, 52]
+
+
+def test_joined_total_does_not_hide_a_wrong_cash_amount():
+    from app.flow import Session
+
+    session = Session(lang="en", synthetic=True)
+    session.start()
+    session.hear("Yes, please start.")
+    events = session.hear("I get fifty thousand in hand. 1600 deducted. Eleven Hundred EVERY Week, Total fiftyseven Thousand")
+    grades = {e["fact"]: e["status"] for e in events if e["type"] == "fact"}
+    assert grades == {
+        "cash_in_hand": "red", "instalment": "green", "frequency": "green", "total": "green", "deductions": "green",
+    }
+    session.hear("48410 rupees.")
+    assert session.state == "alone"
+    session.hear("Yes, I am alone.")
+    events = session.hear("I do not want this loan. The agent asked for five hundred rupees.")
+    record = next(e["record"] for e in events if e["type"] == "record")
+    assert (record["right_first_answer"], record["right_after_samjho"], record["consent"]) == (4, 5, "declined")

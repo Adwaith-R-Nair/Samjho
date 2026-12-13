@@ -127,6 +127,8 @@ _EN_WORDS = [
 ]
 _EN_TENS = {"twenty": 20, "thirty": 30, "forty": 40, "fourty": 40, "fifty": 50,
             "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90}
+# A recogniser can join "fifty seven". Split only complete, known tens and unit pairs.
+_JOINED_ENGLISH = {ten + unit: (ten, unit) for ten in _EN_TENS for unit in _EN_WORDS[1:10]}
 _MULTS = {
     100.0: "sau hundred सौ",
     1e3: "hazaar hazar hajar hajaar hazzar thousand हज़ार हजार",
@@ -337,6 +339,10 @@ def _tokenize(text: str) -> list[_Tok]:
             raw.append(_Tok("num", s, a, b, float(re.sub("[, ]", "", s)), "d"))
         elif g in ("cur", "brk"):
             raw.append(_Tok(g, s, a, b))
+        elif s in _JOINED_ENGLISH:
+            ten, unit = _JOINED_ENGLISH[s]
+            middle = a + len(ten)
+            raw.extend((_word_token(ten, a, middle), _word_token(unit, middle, b)))
         else:
             raw.append(_word_token(s, a, b))
     # Fuse prefix modifiers (saade, sava, paune) with what follows them.

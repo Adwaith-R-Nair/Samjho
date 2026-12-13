@@ -73,7 +73,9 @@ APR are outside the five checks.
 ### Hindi, English and mixed speech
 
 `hi_numbers.parse_numbers` handles digits including Devanagari, English number words, Hindi in
-two scripts and spelling variants. `normalize` keeps offsets stable. A `ParsedNumber` retains
+two scripts and spelling variants. A whole English token that exactly joins a tens word and a
+unit from one to nine, such as `fiftyseven`, yields the same two tokens as separate words.
+The original source positions and alternative readings survive. `normalize` keeps offsets stable. A `ParsedNumber` retains
 `value`, `raw`, `start`, `end`, `confident` and `alternatives`. The parser composes units,
 hundreds and descending multipliers such as thousand, lakh and crore. It recognises fractional
 forms including saade, sava, paune, dedh and dhai. Weak words require context. It evaluates known
@@ -570,7 +572,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **3,288 tests** and
+Run `python -m pytest -q` in the project environment for the **3,299 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.
