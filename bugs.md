@@ -6,6 +6,8 @@ testing. The [build log](docs/BUILD_LOG.md) records the sequence of changes. The
 
 ## Fixed and covered
 
+- **Narrow payment calendar.** Month cost and remaining funds crowded each other at small widths. The mobile layout now stacks the figures, shows the first uncovered date, and keeps every month reachable by keyboard. Checked in Chrome down to 320 pixels.
+
 | ID | What went wrong | Cause and fix | Regression evidence |
 |---|---|---|---|
 | B01 | A refusal or request for time could become a yes. | A positive word could outweigh the rest of the sentence. Process refusals, delay, pressure and conditions first. Require a recognised personal answer. | [Choice](tests/test_choice_v2.py), [flow](tests/test_flow.py) |

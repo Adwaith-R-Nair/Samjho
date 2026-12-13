@@ -59,10 +59,22 @@ h1 { font-size:clamp(2.8rem,4.65vw,4.3rem); text-wrap:balance; margin:18px 0 }
 .paperIcon .cross { display:none }
 [data-state="bad"] .cross,[data-state="edited"] .cross { display:block }
 #hint { margin:10px 0 25px; color:var(--quiet); max-width:32ch; text-wrap:pretty }
+#impressions { max-width:420px; width:100%; margin-bottom:24px }
+#impressions:not([hidden]) + .paperIcon { display:none }
+.twins { display:flex; gap:8px; justify-content:space-evenly }
+.twins div { flex:1; font-size:.88rem; color:var(--violet) }
+.twins div + div { color:var(--bad) }
+.twins svg { width:100%; display:block; stroke:var(--violet); stroke-width:2.4; stroke-linecap:round; fill:none }
+#afterPrint path:last-child { stroke:var(--bad); stroke-width:3 }
+#bitCount { font:460 clamp(1.45rem,2.3vw,2rem)/1.16 var(--display); margin:18px 0 8px }
+@media(prefers-reduced-motion:no-preference) {
+  #afterPrint path:last-child { animation:ink .55s ease-out }
+  @keyframes ink { from { opacity:.15; stroke-width:1 } }
+}
 
 #ticket {
   --sheet:#fffbf2;
-  --text:#1b1830;
+  --text:#102b26;
   --label:#564f5d;
   --stroke:#cfc9c0;
   --green:#116452;
@@ -92,7 +104,7 @@ h1 { font-size:clamp(2.8rem,4.65vw,4.3rem); text-wrap:balance; margin:18px 0 }
   color:var(--label);
 }
 #origin { color:var(--green) }
-#ticket h2 { margin:4px 0; font:normal clamp(1.8rem,2.65vw,2.45rem)/1.1 Georgia,serif; letter-spacing:-.038em }
+#ticket h2 { margin:4px 0; font:450 clamp(1.8rem,2.65vw,2.45rem)/1.1 var(--display); letter-spacing:-.035em }
 .language,.scores p span,.caveat { font-size:.86rem; color:var(--label) }
 .stamp { display:grid; justify-items:center; gap:3px; color:var(--green) }
 .stamp svg { fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; width:62px }

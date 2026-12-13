@@ -69,12 +69,45 @@ async function serverKey() {
   }
 }
 
-async function verifySignature(receipt, issuer) {
+function signedMessage(receipt) {
   // Match app.receipts._message. This schema has no nested or non-ASCII signed values.
   const json = JSON.stringify(receipt.document, Object.keys(receipt.document).sort());
-  const message = encoder.encode("Samjho receipt v" + receipt.document.schema + "\n" + json);
+  return encoder.encode("Samjho receipt v" + receipt.document.schema + "\n" + json);
+}
+
+async function verifySignature(receipt, issuer) {
+  const message = signedMessage(receipt);
   const key = await crypto.subtle.importKey("raw", decodeBase64(issuer.key, 32), "Ed25519", false, ["verify"]);
   return crypto.subtle.verify("Ed25519", key, decodeBase64(receipt.signature, 64), message);
+}
+
+// Four rings, each with 64 strokes. A long stroke is a one, a short stroke a zero.
+// This illustrates the message difference only, independently of the signature verdict.
+async function drawChange(before, after) {
+  const digest = async receipt => new Uint8Array(await crypto.subtle.digest("SHA-256", signedMessage(receipt)));
+  const [a,b] = await Promise.all([digest(before),digest(after)]);
+  let changes = 0;
+  const bit = (bytes,i) => (bytes[i >> 3] >> (7 - i % 8)) & 1;
+  for (const [id,bytes] of [["beforePrint",a], ["afterPrint",b]]) {
+    const lines = [[],[]];
+    for (let i=0; i<256; i++) {
+      const ring = Math.floor(i/64);
+      const radius = 17 + 21 * ring;
+      const theta = (i % 64 + .5 * ring) * Math.PI / 32;
+      const at = (r,angle) => (r * Math.sin(angle)).toFixed(2) + " " + (-r * Math.cos(angle)).toFixed(2);
+      const tip = radius + (bit(bytes,i) ? 16 : 6);
+      const end = theta + (ring % 2 ? -.11 : .11);
+      const changed = id === "afterPrint" && bit(a,i) !== bit(b,i);
+      if (changed) changes++;
+      lines[Number(changed)].push("M" + at(radius,theta) + "Q" + at(radius+5,theta) + " " + at(tip,end));
+    }
+    $(id).replaceChildren(...lines.map(commands => {
+      const path = document.createElementNS("http://www.w3.org/2000/svg","path");
+      path.setAttribute("d",commands.join(""));
+      return path;
+    }));
+  }
+  $("bitCount").textContent = changes + " of 256 bits changed";
 }
 
 function drawTicket(doc) {
@@ -109,6 +142,7 @@ function state(name, title, description, label = "", hint = "") {
   const valid = name === "valid";
   const busy = name === "checking" || name === "reading";
   $("proof").dataset.state = name;
+  $("impressions").hidden = true;
   $("ticket").hidden = !valid;
   $("placeholder").hidden = valid;
   $("checkTitle").textContent = title;
@@ -167,8 +201,10 @@ async function check({edit = "", focus = ""} = {}) {
   if (edit && !verified) {
     const from = review ? reviewLabel(doc.review_needed) : choices[doc.decision];
     const to = review ? reviewLabel(changed) : choices[changed];
+    const drawn = await drawChange(original,copy).then(() => true, () => false);
     state("edited", "Change detected", "The edited copy failed the signature check. Your original receipt is unchanged.",
       "Test copy only", "The copy changed “" + from + "” to “" + to + "”.");
+    $("impressions").hidden = !drawn;
     $("restore").dataset.returnTo = review ? "changeReview" : "change";
     $("restore").focus();
   } else if (edit || !verified) {

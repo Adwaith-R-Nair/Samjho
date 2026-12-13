@@ -56,10 +56,10 @@ at startup. The optional recording path is for consented demo recording outside 
 | Screen | What runs | Boundary |
 |---|---|---|
 | `/` | Classic landing and test interface with typing, browser mic, phone and local playback when available. The WebGL print has an SVG fallback. | Its animations load third-party scripts. Use the stage for a locally served presentation. |
-| `/stage` | Live test by typing, mic or phone. Shows subtitles, English glosses, first and latest checks, case labels, a record checker and a route to the receipt. | Masking helps during projection. The operator still receives session events and can download a sensitive record. Use synthetic input only. |
-| `/guide` | Compare weekly budgets and ask about deductions, cost, timing or a missed payment. Play available synthetic explanations at normal or slower speed, or use the mic for a live question. | Fixed answers only. No underwriting, loan decision, signed receipt or queue entry. |
+| `/stage` | Live test by typing, mic or phone. Focus view projects the current exchange and five checks. Exit for the detailed first and latest checks. Both views can open a receipt. | Masking helps during projection. The operator still receives session events and can download a sensitive record. Use synthetic input only. |
+| `/guide` | Compare weekly budgets and explore dated payments across two adjacent months. Ask about deductions, cost, timing or a missed payment. Play available synthetic explanations at normal or slower speed, or use the mic for a live question. | Fixed answers only. No underwriting, loan decision, signed receipt or queue entry. |
 | `/lab` | Replay a successful five-fact check twice. Compare an affirmative reference with a chosen last reply and optionally one follow-up. | Synthetic and independent of the stage. Typed trials run offline. Optional microphone trials use Sarvam. A second reply runs only while the engine is waiting. |
-| `/proof` | Check a receipt from this tab or a JSON file with Web Crypto. Show figures only after verification. | File contents stay in this browser. A server public key is required for this check. |
+| `/proof` | Check a receipt from this tab or a JSON file with Web Crypto. Show figures only after verification. A disposable edit also shows how the hash of the signed message changed. | File contents stay in this browser. A server public key is required for this check. |
 | `/lender` | Review first and final grades, separate decisions and case flags. Verify stored records, print a summary and inspect aggregated first misses. | Session summaries have masked contact information. Aggregate counts omit speech and identity. No case is assigned or sent. |
 
 ## 3. Conversation and grading

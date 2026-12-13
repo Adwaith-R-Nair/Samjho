@@ -520,7 +520,11 @@ class PublicAssets(StaticFiles):
         public_page = file.suffix in {".js", ".css", ".html"}
         synthetic = file.as_posix() == "audio/her-teachback.m4a" or (
             file.parent == Path("spoken") and file.match("sample-*.mp3"))
-        if not public_page and not synthetic:
+        artwork = file.as_posix() in {
+            "print/call.webp", "print/cash.webp", "print/rain.webp",
+            "print/fraunces.woff2", "print/fraunces-italic.woff2", "print/dm-sans.woff2",
+        }
+        if not public_page and not synthetic and not artwork:
             raise HTTPException(404, "Unknown asset.")
         return await super().get_response(path, scope)
 

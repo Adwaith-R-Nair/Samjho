@@ -1,7 +1,13 @@
 .panes { display:grid; grid-template-columns:1fr 1.12fr; gap:clamp(26px,5.2vw,92px); align-items:start }
 .ask,.compare { min-width:0 }
 .ask { padding:0 0 16px 1% }
-h1 { margin-top:4px }
+h1 { position:relative; margin-top:4px; padding-right:29%; font-size:clamp(2rem,4.5vw,4rem) }
+h1::after {
+  content:""; position:absolute; right:2%; top:50%; transform:translateY(-50%);
+  width:min(24%,2em); aspect-ratio:1; border-radius:50%;
+  background:var(--panel) url("/static/print/cash.webp") 91% 100% / 195% auto;
+  box-shadow:0 0 0 3px var(--page),0 0 0 4px var(--cyan);
+}
 h1 em { color:var(--cyan) }
 .hint { color:var(--quiet); max-width:45ch; line-height:1.55; margin:12px 0 20px }
 .choices,.prompts,#ask>div { display:flex; gap:8px; flex-wrap:wrap }
@@ -14,6 +20,7 @@ h1 em { color:var(--cyan) }
 #ask { margin:18px 0 10px }
 #ask label { display:block; font-weight:500; font-size:.9rem; margin-bottom:6px }
 #question { flex:1; width:100%; font-size:1rem }
+#question::placeholder { color:var(--quiet); opacity:1 }
 .prompts { gap:7px }
 .prompts button { padding:4px 12px; font-size:.83rem; min-height:40px; color:var(--violet); border-radius:20px }
 .prompts button[aria-pressed=true] { background:var(--soft); border-color:var(--violet) }
@@ -27,7 +34,7 @@ h1 em { color:var(--cyan) }
 #speed[aria-pressed=true] { background:var(--violet); color:var(--page) }
 #audioLabel { font-size:.78rem }
 .compare { background:var(--panel); border:1px solid var(--rule); border-radius:20px; padding:clamp(14px,2.2vw,34px) }
-.compare h2 { font:normal 1.85rem Georgia,serif; margin-bottom:6px }
+.compare h2 { font:normal 1.85rem var(--display,Georgia,serif); margin-bottom:6px }
 table { width:100%; border-spacing:0; margin:14px 0; font-size:.95rem; table-layout:fixed }
 th,td { border-bottom:1px solid var(--rule); text-align:right; padding:7px 9px; font-weight:500 }
 tr>*:first-child { text-align:left; color:var(--quiet); padding-left:0; width:46%; font-size:.86rem; font-weight:400 }
@@ -64,9 +71,8 @@ tr.key>* { font-weight:700 }
   .compare h2 { font-size:1.5rem; margin:0 }
   table { margin:7px 0 }
   th,td { padding:3px 8px }
-  h1 { font-size:2.8rem }
-  h1 br { display:none }
-  .hint { margin:10px 0; max-width:none }
+  h1 { font-size:clamp(2rem,3.2vw,2.55rem); margin:3px 0 7px }
+  .hint { margin:7px 0 10px; max-width:none }
   .choices { margin-bottom:10px }
   .prompts button { min-height:37px }
   #response { font-size:1rem }
@@ -75,9 +81,10 @@ tr.key>* { font-weight:700 }
   #balance { margin-bottom:4px }
   #ask { margin:12px 0 }
   .stress { margin-top:12px; padding-top:10px }
-  #answerBox { margin:16px 0 }
+  #answerBox { margin:11px 0 }
 }
 @media(max-width:900px) {
+  h1 { font-size:clamp(1.9rem,9vw,4rem) }
   .panes { grid-template-columns:1fr; max-width:680px; margin:auto; gap:16px }
   .ask { padding-left:0 }
 }
@@ -87,4 +94,60 @@ tr.key>* { font-weight:700 }
   th,td { padding:7px 4px }
   #balance b { font-size:.97rem }
   .prompts button { min-height:44px }
+}
+.compareHead,#calendar .actions { justify-content:space-between }
+.compareHead { margin-bottom:7px }
+.compareHead h2 { margin:0 }
+#openDates,#showDates { display:flex; align-items:center; gap:7px; padding:7px 12px; color:var(--cyan); font-size:.85rem }
+#calendar { --gutter:clamp(15px,3vw,28px); width:min(94vw,810px); padding:var(--gutter); max-height:94dvh }
+.calendarHead {
+  margin:calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 16px;
+  padding:15px var(--gutter);
+  background:linear-gradient(90deg,var(--panel) 35%,transparent 76%),url("/static/print/rain.webp") center 27% / cover;
+}
+#calendar h2 { font:normal clamp(1.8rem,4vw,2.5rem)/1.12 var(--display,Georgia,serif); letter-spacing:-.035em; margin:4px 0 0 }
+#calendar .small { margin:0; font-size:.85rem }
+.calendarInputs,#datePair { display:grid; gap:22px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.calendarInputs { grid-template-columns:minmax(195px, .8fr) 1.3fr }
+.calendarInputs label { font-size:.87rem; margin:0; color:var(--quiet); min-width:0 }
+.calendarInputs input { margin:6px 0 0 }
+#firstDue { padding:5px 10px }
+#monthlyValue { float:right; font-size:1rem; line-height:1.3; color:var(--cyan) }
+#monthlyFunds { padding:0; cursor:pointer; accent-color:var(--cyan) }
+#datePair { margin:12px 0; border-block:1px solid var(--rule); padding:14px 0 }
+.calendarMonth h3,.calendarMonth strong { font:normal 1.55rem/1.2 var(--display,Georgia,serif); margin:0 }
+.dueTotal { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 10px; margin-top:3px }
+.dueStrip { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:12px 0 }
+.dueDay { background:var(--soft); border-radius:6px; border-top:3px solid var(--cyan); text-align:center; padding:5px 0 }
+.dueDay small { color:var(--quiet); font-size:.75rem }
+.dueDay b { display:block; font-size:1.25rem; font-weight:500 }
+.dueDay.uncovered { color:var(--bad); border-color:var(--bad); border-top-style:dashed }
+#calendar button[aria-disabled=true] { color:var(--quiet); border-style:dashed; border-color:var(--rule); cursor:default }
+.termHeading { margin-top:14px }
+#shortCount::before { content:""; display:inline-block; width:1em; height:.75em; margin-right:5px; border-radius:2px }
+#dueTrack { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:4px; margin:6px 0 12px }
+#dueTrack button { display:flex; flex-direction:column; justify-content:end; gap:3px; font-size:.78rem;
+  min-height:47px; padding:3px; border-radius:5px; border-color:transparent; color:var(--quiet) }
+#dueTrack button:hover,#dueTrack button.current { background:var(--soft); border-color:var(--cyan); color:var(--ink) }
+#dueTrack span { width:100%; height:calc(var(--dues)*4px); background:var(--cyan); border-radius:3px }
+#dueTrack .short span,#shortCount::before { background:repeating-linear-gradient(115deg,var(--bad) 0 3px,var(--panel) 3px 5px) }
+#shortCount { font-size:.9rem }
+@media(max-width:680px) {
+  .calendarHead { background-image:linear-gradient(90deg,var(--panel) 22%,color-mix(in srgb,var(--panel) 80%,transparent)),url("/static/print/rain.webp"); padding-block:10px }
+  .calendarInputs,#datePair { grid-template-columns:minmax(0,1fr); gap:9px }
+  #calendar .actions { gap:5px }
+  #calendar button { padding:6px 9px; font-size:.86rem }
+  #calendarLoan { font-size:.7rem; letter-spacing:.05em }
+  #calendar h2 { font-size:clamp(1.55rem,7vw,1.8rem) }
+  #datePair { margin-top:0; padding:12px 0 }
+  .calendarMonth h3,.calendarMonth strong { font-size:1.23rem }
+  .dueStrip { margin:6px 0 }
+  .dueDay { display:flex; flex-direction:column; padding:3px 0 }
+  .dueDay b { font-size:1.05rem }
+  #calendar #dueTrack button { padding:2px 0 }
+  #dueTrack { grid-auto-flow:row; grid-template-columns:repeat(6,1fr) }
+  #dueTrack:has(:nth-child(13)) { grid-template-columns:repeat(7,1fr) }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #calendar[open] { animation:arrive .2s ease-out }
 }

@@ -860,3 +860,10 @@ The slowest replies took 1,157, 1,156 and 1,109 ms respectively. Both earlier mi
 remain part of the history. Device rehearsal now counts failed starts as well as retries.
 The browser exercise tested a denied mic, a manual mark, reload and clearing.
 The staff checks passed 19/19. The integrated Python suite has 3,152 tests.
+
+## 13 December 2026 | Projection, payment dates and visible receipt checks
+
+- The stage showed a call and detailed grading together. In Focus view the current exchange and five grade marks fill the screen. Escape brings back the detail. Long captions can pause an example. Browser mic levels reuse the existing audio graph. Updated working screens use the locally bundled Fraunces and DM Sans fonts with their OFL files and three original illustrations.
+- The practice question used counts of due dates. The new guide calendar computes each date in the term. Sample A illustrates February and March 2027. In a narrow layout the cost crowded the balance. Stacking these figures fixed it.
+- Changing a receipt already failed verification. The experiment now draws both message hashes locally and counts changed bits. Only the signature controls the verdict. No edited receipt can be saved as verified.
+- Replayed 19 synthetic scenarios across the language choices, covering 142 turns. The grade marks tracked the detailed checks. Tested calendar boundaries, invalid dates, keyboard focus and phone layouts in Chrome. Six calendar tests and ten existing Node tests passed. These were synthetic tests with no handset or participant.

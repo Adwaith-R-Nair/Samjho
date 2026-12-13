@@ -1,14 +1,15 @@
-/* Ink, voice and verdict colours follow the main Samjho interface. */
+@import url("/static/type.css");
+/* Keep verdicts legible against the same ink and paper used for the story. */
 :root {
   color-scheme: dark;
-  --page:#0e0c18; --panel:#19162a; --soft:#211e35; --rule:#39344f; --ink:#f6f3fc; --quiet:#bcb6d0;
-  --cyan:#67e6e5; --rose:#ffa4c7; --violet:#c0afff; --pass:#72e3ad; --warn:#ffd182; --bad:#ff958b;
-  font: 17px/1.48 "Segoe UI",system-ui,"Nirmala UI",sans-serif;
+  --page:#041e1d; --panel:#0a2b29; --soft:#123a36; --rule:#365651; --ink:#fff8e6; --quiet:#bed2ca;
+  --cyan:#ffbc64; --rose:#ffaf80; --violet:#8ee3d0; --pass:#98e4ad; --warn:#ffdb82; --bad:#ffa09a;
+  font:17px/1.48 var(--body);
 }
 .light {
   color-scheme: light;
-  --page:#f8f6fb; --panel:#fff; --soft:#f2eff8; --rule:#d0cada; --ink:#19152f; --quiet:#57506b;
-  --cyan:#006969; --rose:#9d265b; --violet:#5d42ae; --pass:#086541; --warn:#854800; --bad:#a22424;
+  --page:#fbf7ed; --panel:#fffdf7; --soft:#f1ece0; --rule:#d3cbb9; --ink:#0b302d; --quiet:#485e59;
+  --cyan:#8d410c; --rose:#a23817; --violet:#00675b; --pass:#136240; --warn:#86460a; --bad:#a22424;
 }
 * { box-sizing:border-box }
 body { margin:0; background:var(--page); color:var(--ink); font-variant-numeric:tabular-nums }
@@ -33,12 +34,12 @@ p,h1,h2,ol { margin:0 }
 .navbar,main { width:min(92%,1370px); margin:auto }
 .navbar,.toolbar,.source,.actions,nav,footer,#answer { display:flex; align-items:center; flex-wrap:wrap; gap:12px }
 .navbar { min-height:83px; border-bottom:1px solid var(--rule); gap:32px }
-.brand { display:flex; align-items:center; gap:11px; text-decoration:none; font:600 1.55rem Georgia,serif; color:var(--ink) }
+.brand { display:flex; align-items:center; gap:11px; text-decoration:none; font:530 1.7rem var(--display); letter-spacing:-.04em; color:var(--ink) }
 .brand span { font:600 1.28rem "Nirmala UI",sans-serif; color:var(--cyan) }
 nav { gap:24px; font-size:.9rem }
 nav a { text-decoration:none; padding:12px 0 }
 nav [aria-current] { color:var(--ink); box-shadow:inset 0 -2px var(--cyan) }
-#theme { margin-left:auto; font-size:.84rem; padding:5px }
+#theme { margin-left:auto; font-size:.84rem; padding:5px 14px; border:1px solid var(--rule); border-radius:50px; text-decoration:none }
 .toolbar,footer { justify-content:space-between; gap:8px; padding:20px 0; font-size:.88rem; color:var(--quiet) }
 .toolbar select { font-size:1rem; margin-left:.6rem; padding:4px 12px }
 .source strong,.eyebrow,.try label,.tag { color:var(--cyan); text-transform:uppercase; font-size:.78rem; font-weight:700; letter-spacing:.11em }
@@ -46,9 +47,30 @@ nav [aria-current] { color:var(--ink); box-shadow:inset 0 -2px var(--cyan) }
 .split { display:grid; grid-template-columns:minmax(0,1.52fr) minmax(355px,1fr); gap:24px }
 .story,.facts,.board { border:1px solid var(--rule); border-radius:18px; background:var(--panel); min-width:0 }
 .story { padding:clamp(22px,3vw,48px); display:grid; position:relative; overflow:hidden }
-#start { align-self:center }
+#start { align-self:center; position:relative; isolation:isolate; min-width:0 }
+#start::before {
+  content:""; position:absolute; inset:-50px -50px auto auto; width:75%; height:68%; z-index:-1;
+  background:url("/static/print/call.webp") 100% 18% / cover no-repeat;
+  mask-image:linear-gradient(to left,#000 18%,transparent 80%),linear-gradient(black 38%,transparent 96%);
+  mask-composite:intersect;
+}
+.light #start::before { opacity:.85 }
+#start #soundprint { width:50% }
+#scope { max-width:66%; text-wrap:balance }
+#start #mic:enabled,#start:not(:has(#mic:enabled,#call:enabled)) #type,#start #play {
+  color:var(--page); background:var(--cyan); border-color:var(--cyan);
+}
+#start :is(#mic,#type,#play):enabled:hover { background:var(--ink); color:var(--page); border-color:var(--ink) }
+@media(max-width:1090px) {
+  #start::before { height:52%; width:66%; right:-27px; top:-32px }
+}
+@media(max-width:500px) {
+  #start::before { height:42%; width:74%; opacity:.9 }
+  #scope { font-size:.66rem }
+  #start h1 { font-size:clamp(1.95rem,8.5vw,2.35rem) }
+}
 #soundprint { width:calc(100% + 2px); height:clamp(80px,14vh,158px); margin:-20px 0 22px; display:block }
-h1 { font:normal clamp(2.7rem,4.6vw,4.4rem)/1.02 Georgia,serif; letter-spacing:-.042em; margin:14px 0 }
+h1 { font:450 clamp(2.7rem,4.6vw,4.4rem)/1.04 var(--display); letter-spacing:-.035em; margin:14px 0 }
 em { color:var(--rose) }
 h2 { font-size:1.28rem; letter-spacing:-.025em; font-weight:600 }
 .intro,#reason { max-width:49ch; font-size:1.08rem; color:var(--quiet); margin:15px 0 27px }

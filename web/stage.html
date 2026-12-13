@@ -6,6 +6,7 @@
   <meta name="referrer" content="no-referrer">
   <title>Samjho | Live conversation</title>
   <link rel="stylesheet" href="/static/stage.css">
+  <link rel="stylesheet" href="/static/focus.css">
   <script defer src="/static/desk.js"></script>
   <script defer src="/static/voice.js"></script>
   <script defer src="/static/loans.js"></script>
@@ -28,12 +29,19 @@
         </div>
         <label id="langBox">Speak in <select id="language"><option value="hi">हिन्दी</option><option value="en">English</option><option value="ml" id="mlOption" lang="ml">മലയാളം · Beta</option></select></label>
         <span id="latency"></span>
+        <button id="focusView" title="Project this exchange and five checks. Escape returns to the full view." hidden>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+          </svg>
+          <span id="focusLabel">Focus view</span>
+        </button>
         <button id="hang" class="danger" hidden>End call</button>
         <button id="voiceEnd" class="danger" hidden>End mic</button>
         <button id="reset" hidden>New session</button>
       </div>
     </div>
     <p class="alert" id="error" role="alert" hidden></p>
+    <ol id="factSeals" aria-label="Latest understanding checks" hidden></ol>
     <div class="split">
       <section class="story" aria-label="Conversation">
         <div id="start">
@@ -71,7 +79,9 @@
           <div id="dialogue" role="log" aria-live="polite" aria-label="Latest exchange" tabindex="0"></div>
           <div class="controls">
             <div class="flags" id="flags"></div>
+            <svg id="signal" viewBox="0 0 240 36" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true" hidden><path/></svg>
             <p id="status" role="status"></p><span id="recNote" hidden>Recording</span>
+            <button type="button" id="moreLines" aria-controls="dialogue" hidden>More lines ↓</button>
             <form id="answer" hidden>
               <input aria-label="Your reply" id="reply" autocomplete="off" placeholder="Your reply" required>
               <button class="primary">Send</button>

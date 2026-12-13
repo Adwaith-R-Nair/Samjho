@@ -1,0 +1,138 @@
+/* Project the same exchange. The five engraved marks correspond to the five checks. */
+#focusView {
+  display:inline-flex; align-items:center; gap:.55em; color:var(--cyan);
+  background:transparent; border:1px solid currentColor;
+}
+.focus-mode #focusView svg { transform:rotate(45deg) }
+body.focus-mode {
+  background-color:var(--page);
+}
+body.focus-mode::before {
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:url("/static/print/rain.webp") 70% 60% / cover no-repeat;
+  opacity:.2; mask-image:linear-gradient(to bottom,#0004,#0007 55%,#000);
+}
+.light body.focus-mode::before { opacity:.08 }
+.focus-mode :is(.navbar,.facts,#rehearsal,footer) { display:none }
+.focus-mode main {
+  min-height:100vh; min-height:100svh; display:flex; flex-direction:column;
+  width:min(92%,1540px); padding-bottom:clamp(16px,3vh,40px);
+}
+.focus-mode .toolbar {
+  border-bottom:1px solid var(--rule); padding:clamp(10px,1.65vh,22px) 0;
+}
+.focus-mode .toolbar .source::before {
+  content:"Samjho"; font:520 1.55rem var(--display,Georgia); color:var(--ink);
+  letter-spacing:-.04em; margin-right:.6em;
+}
+.focus-mode #error { margin-top:12px }
+.focus-mode .split { display:flex; flex:1 }
+.focus-mode .story { flex:1; padding:0; background:transparent; border:0; overflow:visible }
+
+#factSeals {
+  width:min(100%,1020px); flex:none; margin:clamp(15px,3.4vh,40px) auto;
+  display:grid; grid-template: auto / repeat(5,minmax(0,1fr));
+  --size:clamp(56px,min(9.5vh,9vw),106px);
+}
+#factSeals li {
+  align-items:center; flex-direction:column; position:relative; border:0; min-width:0;
+  padding:0; font-weight:600; font-size:.86rem; text-align:center;
+}
+#factSeals li + li::before {
+  content:""; height:1px; position:absolute; top:calc(var(--size) / 2);
+  right:calc(50% + var(--size) * .66); width:calc(100% - var(--size) * 1.32);
+  background:currentColor; opacity:.44;
+}
+#factSeals strong { margin-top:.4rem; color:var(--ink); font-size:1.02rem; font-weight:600 }
+#factSeals .short-name { display:none }
+#factSeals .grey { color:var(--quiet) }
+.stamp {
+  position:relative; display:grid; width:var(--size); aspect-ratio:1;
+  place-items:center; font:normal calc(var(--size) * .31) var(--display,Georgia);
+}
+.stamp svg { width:100%; position:absolute; stroke:currentColor; fill:none; stroke-width:1.02 }
+.grey .stamp svg { opacity:.6; stroke-width:.8 }
+.grey .stamp b { font-weight:400 }
+.green .stamp b { font-family:"Segoe UI Symbol",sans-serif }
+
+.focus-mode #running { justify-content:center; gap:clamp(14px,2.75vh,34px) }
+.focus-mode #dialogue {
+  margin:auto; width:100%; text-align:center; padding:0;
+  max-height:max(290px,calc(75svh - 217px)); scrollbar-color:var(--quiet) transparent;
+}
+.focus-mode #dialogue article { padding:0; border:0; margin:0 auto; max-width:1230px }
+.focus-mode #dialogue article + article { margin-top:1.2rem }
+.focus-mode .eyebrow { display:flex; align-items:center; gap:16px; justify-content:center; letter-spacing:.2em }
+.focus-mode .eyebrow::before,.focus-mode .eyebrow::after {
+  content:""; width:3rem; height:1px; background:currentColor; opacity:.55;
+}
+.focus-mode #dialogue p {
+  font:380 clamp(1.5rem,3vw,3.4rem)/1.26 var(--display,Georgia);
+  letter-spacing:-.02em; text-wrap:pretty;
+}
+.focus-mode #dialogue p:is(:lang(hi),:lang(ml)) {
+  font-family:"Nirmala UI",sans-serif; font-size:clamp(1.32rem,2.45vw,2.75rem);
+  line-height:1.5; letter-spacing:normal;
+}
+.focus-mode #dialogue .gloss {
+  font:400 clamp(1rem,1.55vw,1.58rem)/1.36 var(--body,"Segoe UI"); letter-spacing:normal;
+}
+.focus-mode #dialogue.compact p:not(.gloss) { font-size:clamp(1.22rem,2vw,1.97rem) }
+.focus-mode #dialogue.compact p:lang(ml) { font-size:clamp(1.12rem,1.72vw,1.68rem) }
+.focus-mode #dialogue.dense p:not(.gloss) { font-size:clamp(1.05rem,1.54vw,1.6rem); line-height:1.38 }
+.focus-mode #dialogue.dense p:lang(ml) { font-size:clamp(1.04rem,1.32vw,1.35rem) }
+.focus-mode #dialogue.dense p { margin-top:4px }
+.focus-mode #dialogue.dense article + article { margin-top:10px }
+.focus-mode .controls { width:min(100%,960px); margin-inline:auto; text-align:center }
+.focus-mode #status { font-size:1rem; display:inline-block }
+.focus-mode #status:empty { display:none }
+.focus-mode #moreLines { margin:0 0 6px .4em; padding:.25em .5em; min-height:40px; color:var(--cyan) }
+.focus-mode #signal { color:var(--cyan); width:190px; display:block; margin:auto }
+.focus-mode #player .actions,.focus-mode #outcome .actions { justify-content:center }
+.focus-mode #player progress { margin:0 auto 6px; display:block }
+.focus-mode #next { background:var(--cyan); border-color:var(--cyan); color:var(--page) }
+.focus-mode #answer { max-width:800px; margin:auto }
+.focus-mode #outcome { text-align:center; margin:auto; width:min(100%,980px) }
+.focus-mode #decision { font-size:clamp(3rem,8vw,8rem); text-wrap:balance }
+.focus-mode #reason { margin:1.1rem auto; max-width:none }
+.focus-mode .proof .source { justify-content:center }
+
+@media(min-width:900px) {
+  .focus-mode #dialogue.compact article:has(.gloss) {
+    display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); text-align:left; column-gap:2rem;
+  }
+  .focus-mode #dialogue.compact .eyebrow { grid-column:1 / -1 }
+  .focus-mode #dialogue.compact .gloss { font-size:clamp(1rem,1.35vw,1.4rem) }
+  .focus-mode #dialogue.dense .gloss { font-size:clamp(1rem,1.2vw,1.3rem) }
+  .focus-mode #dialogue.compact p:has(+ .gloss) { grid-column:1 }
+  .focus-mode #dialogue.compact article + article { margin-top:.85rem }
+}
+@media(max-width:899px) {
+  .focus-mode .toolbar .source::before { display:none }
+  #factSeals { --size:clamp(38px,11vw,68px) }
+  #factSeals strong { font-size:.9rem }
+  .focus-mode #dialogue { max-height:max(260px,calc(100svh - 415px)) }
+}
+@media(max-width:620px) {
+  .focus-mode .toolbar .source { width:100% }
+  .focus-mode .toolbar button { padding:.45rem .65rem }
+  .focus-mode .toolbar #latency { order:1 }
+  #factSeals { margin:16px auto }
+  #factSeals li { font-size:clamp(.71rem,3.2vw,.86rem); line-height:1.35; overflow-wrap:anywhere }
+  #factSeals strong { font-size:inherit; margin:.34rem 0 .18rem }
+  #factSeals .full-name { display:none }
+  #factSeals .short-name { display:block }
+  .focus-mode #player .actions { display:grid; grid-template-columns:1fr 1fr }
+  .focus-mode #player button { padding:.5rem }
+  .focus-mode #status,.focus-mode #moreLines { font-size:.82rem }
+  .focus-mode #dialogue { max-height:max(220px,calc(100svh - 440px)) }
+  .focus-mode #running:has(#answer:not([hidden])) #dialogue { max-height:max(220px,calc(100svh - 404px)) }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #factSeals li { transition:color .3s ease-out }
+  #factSeals .stamp svg { transition:transform .55s ease-out, opacity .4s ease-in }
+  #factSeals .green svg { transform:rotate(38deg) }
+  #factSeals :is(.red,.amber,.unclear) svg { transform:rotate(-20deg) }
+  .focus-mode #decision { animation:impress .48s ease-out }
+  @keyframes impress { from { transform:scale(.94); opacity:.45 } }
+}

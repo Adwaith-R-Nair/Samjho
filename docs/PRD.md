@@ -111,6 +111,9 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-41 | Offer guided recall. Reopen a contradicted fact without losing the original score. Recognise early pressure and preserve explicit refusal or requests to stop. |
 | FR-42 | Recheck ambiguous replies to an unheard phone question. Bound missing audio and failed phone writes. Allow retry after a failed hangup. |
 | FR-43 | With opt-in, count device attempts by channel and language. Distinguish the observer's mark from receiving a record. Keep only aggregate counts and slowest reported latency in the tab. |
+| FR-44 | Let a user explore the full payment calendar for either example. Show the first date above a fictional monthly budget. Keep date and budget changes local. |
+| FR-45 | Let a presenter enlarge captions and see five current grades. Keep controls and masking intact. Restore the detailed view on Escape. |
+| FR-46 | After a verified receipt is edited on a copy, show the failed signature check and the number of changed hash bits. Restore by rechecking the original. |
 
 ## 5. Quality goals and evidence
 

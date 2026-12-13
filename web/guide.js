@@ -18,6 +18,7 @@ const exerciseWords = {
 };
 const topics = ["cash","weekly","total","late","compare","apr","month"];
 let monthStage = null;
+let practiceBudget;
 const names = {cash:"Cash in hand",weekly:"Repayment schedule",total:"Cash versus repayment",late:"A missed payment",
   compare:"Compare both",apr:"Annual percentage rate",private:"Keep your details private",summary:"Loan recap",
   safety:"Speak privately",start:"Voice guide",stop:"Practice finished",unknown:"Ask the lender",
@@ -94,6 +95,7 @@ function lock() {
   $("loans").inert = busy;
   $("language").disabled = busy;
   $("talk").disabled = busy || !ready;
+  $("openDates").disabled = $("showDates").disabled = busy;
   show("talk",!speaking);
   show("begin",!speaking);
   for (const button of $("prompts").children) button.disabled = busy;
@@ -112,6 +114,8 @@ function highlight(topic) {
 
 function drawMonth(data) {
   monthStage = data?.due ? data.stage : null;
+  practiceBudget = data?.budget;
+  show("showDates",calendarReady && !speaking && (data?.stage === "done" || (!data && active === "weekly")));
   show("month", Boolean(data));
   show("predictions", Boolean(monthStage) && !speaking);
   if (!data) return;
@@ -207,6 +211,12 @@ function select(index) {
 $("ask").onsubmit = e => { e.preventDefault(); ask($("question").value); };
 $("language").onchange = () => select(selected);
 $("available").oninput = budget;
+const calendarReady = typeof openCalendar === "function" && typeof $("calendar").showModal === "function";
+function viewDates() {
+  clip.pause();
+  openCalendar(loans[selected],selected ? "B" : "A",practiceBudget);
+}
+$("openDates").onclick = $("showDates").onclick = viewDates;
 $("talk").onclick = async () => {
   if (!ready || speaking || loading) return;
   silence();
@@ -245,7 +255,9 @@ async function openGuide() {
       return button;
     }));
     show("panes");
+    show("openDates",calendarReady);
     select(0);
+    if (calendarReady && location.hash === "#calendar") viewDates();
   } catch {
     notice("The sample statements did not load. Try again.");
     show("retry");
@@ -255,4 +267,6 @@ async function openGuide() {
   lock();
 }
 $("retry").onclick = openGuide;
+const requestedLang = new URLSearchParams(location.search).get("lang");
+if (["hi","en","ml"].includes(requestedLang)) $("language").value = requestedLang;
 openGuide();

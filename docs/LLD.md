@@ -222,7 +222,7 @@ multi-fact parser do not run here. The walkthrough tests the scripted path only.
 | `POST /api/challenge` | `lang` in `hi`, `en` or `ml` and `replies` with one or two nonblank strings of 1 to 300 characters each. Returns `reference_line`, `reference`, `trial` and `lang`. |
 
 `/guide` uses fixed topics, asks the lender to clarify unspecified terms and avoids personal
-advice. `web/guide.js` computes each weekly surplus or shortfall locally. Selecting a sample
+advice. `web/guide.js` computes each weekly surplus or shortfall locally. A calendar uses UTC dates at seven-day intervals, groups payments by month and marks the first date above a fixed monthly budget. The two samples start at fictional dates. The slider and date never leave the browser. Selecting a sample
 passes its ID and language to `/stage`. Voice guide mode keeps the last topic for repetition
 within its socket, supports stop and rejects recording. For six standard topics a matching synthetic
 MP3 can play at normal or 0.8 speed without a microphone or service keys. `clip_name` combines
@@ -382,6 +382,11 @@ A ringing reservation holds a concurrency slot for 90 seconds. Owner numbers byp
 and per-IP limits while retaining the global limit. `client_ip` only considers forwarding headers
 from loopback. These controls assume a trusted deployment path and one process.
 
+Focus view reuses the Stage DOM, input handlers and five grade states. The seals show the current
+facts, including checks that reopened. The optional browser mic meter reads the active audio
+analysers, requests no extra permission and stops when hidden. The illustrative opening waveform
+is static. Long captions can pause a running example for reading.
+
 ## 9. Ledger, verification and receipts
 
 `Ledger.append` adds `seq`, millisecond-resolution `t`, `kind` and event data. The ledger can
@@ -426,7 +431,7 @@ summary from the same sealed session. Only the issuer attests to the mode label.
   exposes only the public key and mode.
 - The [latest receipt view](http://localhost:7860/proof#latest) can read `samjho_receipt` from tab storage. `/proof` also accepts a local
   receipt up to 16 KiB. It checks the fields, rejects a supplied key in the file and verifies
-  using the server's public key and Web Crypto. The receipt stays in the browser. An edit exercise
+  using the server's public key and Web Crypto. The receipt stays in the browser. The edit demonstration draws four rings of 64 strokes per SHA-256 digest, computed locally over the exact original and edited Ed25519 messages. Longer strokes encode ones. The browser counts differing bits. Verification uses the signature independently of this illustration. An edit exercise
   changes a disposable copy. A mismatch or unavailable check leaves the summary hidden.
 - Archive a trusted public key independently before a key change. The offline checker can verify
   the signature and optionally require a valid full record with the same seal. Neither check can

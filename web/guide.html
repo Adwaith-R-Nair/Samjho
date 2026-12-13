@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/static/guide.css">
   <script defer src="/static/desk.js"></script>
   <script defer src="/static/voice.js"></script>
+  <script defer src="/static/calendar.js"></script>
   <script defer src="/static/guide.js"></script>
 </head>
 <body>
@@ -28,7 +29,7 @@
     <div class="panes" id="panes" hidden>
       <section class="ask">
         <h1>Where does <br>the <em>money go?</em></h1>
-        <p class="hint">Pick a sample to ask about. No application, credit check or decision is made here.</p>
+        <p class="hint">Pick a sample. No application, credit check or decision.</p>
         <div class="choices" role="group" aria-label="Ask about a sample" id="loans"></div>
         <div class="actions">
           <button id="talk" class="primary" disabled>Ask by voice</button>
@@ -57,10 +58,21 @@
           <span class="small" id="audioLabel">Synthetic voice · No mic needed</span>
           <audio id="clip" preload="none"></audio>
         </div>
-        <a class="button next" id="begin" href="/stage">Try the conversation →</a>
+        <div class="actions">
+          <button id="showDates" aria-haspopup="dialog" hidden>See the due dates</button>
+          <a class="button next" id="begin" href="/stage">Try the conversation →</a>
+        </div>
       </section>
       <section class="compare">
-        <h2>Side by side</h2>
+        <div class="actions compareHead">
+          <h2>Side by side</h2>
+          <button id="openDates" aria-haspopup="dialog" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2m4 0h2"/>
+            </svg>
+            Payment calendar
+          </button>
+        </div>
         <p class="small">Different amounts and durations. Neither is a recommendation.</p>
         <table>
           <caption class="sr">The two weekly loan statements, in rupees</caption>
@@ -79,5 +91,37 @@
     </div>
     <footer><span>Educational example only. Confirm the full terms with the lender.</span><a href="/stage">Back to conversation</a></footer>
   </main>
+  <dialog id="calendar" aria-labelledby="calendarTitle" aria-describedby="calendarLoan">
+    <div class="calendarHead">
+      <div class="actions">
+        <span id="calendarLoan" class="eyebrow"></span>
+        <form method="dialog"><button autofocus>Close</button></form>
+      </div>
+      <h2 id="calendarTitle">Count the due dates</h2>
+    </div>
+    <div class="calendarInputs">
+      <label>First payment
+        <input type="date" id="firstDue" min="2000-01-01" max="2099-12-31" aria-errormessage="dateError" required autocomplete="off">
+      </label>
+      <label>Monthly practice budget <b id="monthlyValue" aria-hidden="true"></b>
+        <input type="range" id="monthlyFunds" min="0" max="6000" step="5" autocomplete="off">
+      </label>
+    </div>
+    <p class="red" id="dateError" role="alert" hidden>Pick a valid first payment date from 2000 to 2099.</p>
+    <div id="calendarResult">
+      <div id="datePair" aria-live="polite" aria-atomic="true"></div>
+      <div class="actions">
+        <button id="earlier" aria-label="Earlier month">← Earlier</button>
+        <span id="monthRange" class="small"></span>
+        <button id="later" aria-label="Later month">Later →</button>
+      </div>
+      <div class="actions termHeading">
+        <span class="small" id="jumpHint">Jump to a month</span>
+        <strong id="shortCount" role="status"></strong>
+      </div>
+      <div id="dueTrack" role="group" aria-labelledby="jumpHint"></div>
+    </div>
+    <p class="small">Fictional dates, seven days apart. The budget after essentials resets each month. No late fees or holiday shifts included. Changes stay on this device.</p>
+  </dialog>
 </body>
 </html>

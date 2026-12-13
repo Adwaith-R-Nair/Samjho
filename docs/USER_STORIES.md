@@ -17,6 +17,7 @@ describe results from a borrower study. The [PRD](PRD.md) defines scope. The
 | B7 | I may be under pressure, just listening or asking for time. | Try a coached answer, followed by agreement. The concern remains open. A no still stands. In a fresh session a personal, unconditional agreement works. Do not claim to detect who spoke. [Choice checks](../tests/test_choice_v2.py) |
 | B8 | I want to answer a sensitive question only when alone. | Say someone came in. There should be no repetition of the private question and no signed agreement. An explicit refusal still stands. No complaint is transmitted. [Private turn checks](../tests/test_private_safety.py) |
 | B9 | I want to keep what I heard and decided, without sharing my words. | Save the signed summary, then confirm no raw speech, phone number or report appears. Changing the decision or the signed review status invalidates the signature. A trusted key can check the original offline. [Receipt checks](../tests/test_receipts.py) |
+| B10 | I want to find the month when an extra instalment comes due. | Open Payment calendar, move the first date and jump to a later month. The first uncovered day should match the running total for that month. [Date checks](../tests/calendar.test.cjs) |
 
 ## Operator and reviewer
 

@@ -43,6 +43,12 @@ async function exercise(browser, width, height) {
   assert(await page.evaluate(() => document.activeElement.matches(":focus-visible")));
   await click("play");
   await click("pause");
+  await click("focusView");
+  await wait("focusView","Exit focus");
+  assert.equal(await page.locator("#factSeals li").count(), 5);
+  await checkScreen();
+  await page.keyboard.press("Escape");
+  assert(await id("factSeals").isHidden());
   await click("next");
   assert.equal(await id("dialogue").evaluate(log => log.scrollTop), 0);
   await click("skip");
@@ -123,6 +129,15 @@ async function exercise(browser, width, height) {
   await wait("schedule", "₹975 short");
   await wait("math", "5 × ₹1,095 = ₹5,475");
   assert(await id("predictions").isHidden());
+  await click("showDates");
+  await wait("datePair", "Gap starts 29 Mar");
+  await wait("datePair", "₹120 left");
+  await checkScreen();
+  await id("monthlyFunds").press("End");
+  await wait("shortCount", "Short in 0");
+  await page.keyboard.press("Escape");
+  assert(await id("calendar").isHidden());
+  assert(await id("showDates").evaluate(el => document.activeElement === el));
   await checkScreen();
   await id("language").selectOption("ml");
   await wait("translation", "rupees");

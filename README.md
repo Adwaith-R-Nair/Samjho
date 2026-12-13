@@ -33,6 +33,10 @@ her first answer to her sealed consent.
 | A linked transcript | Keep the sensitive record separate from a signed receipt. Verify the receipt locally in a browser, or offline against a trusted key. |
 | Individual results | The review screen separates first answers, repairs, decision and unresolved concerns. Compare fact-level misses in synthetic or live tests separately. |
 
+The [payment calendar](http://localhost:7860/guide#calendar) shows why the weekly amount alone can mislead.
+Try sample A starting on 1 February 2027. After four payments there is ₹120 left. On 29 March the fifth payment takes the example ₹975 over budget.
+Change the date or amount locally. The budget resets each month and assumes no holiday shifts or late charges.
+
 ### Two-minute walkthrough
 
 1. On **Loan guide** choose A, play the cash explanation and press Slower. With ₹800 after
@@ -43,9 +47,9 @@ her first answer to her sealed consent.
    Say “I have enough”, “I fall short” or “Show me”. Sample B changes both the figures
    and the order of questions. A practice answer never counts as a loan decision.
 2. Open [Malayalam on the stage](http://localhost:7860/stage?lang=ml), play the synthetic example
-   and step through the payout correction. Choose **See outcome** to see 4/5 become 5/5, then No.
+   and choose **Focus view** to project the payout correction. Choose **See outcome** to see 4/5 become 5/5, then No.
 3. Open the signed receipt. Change the decision or review status on a copy and restore it. The browser checks the
-   signature without uploading a file. A saved receipt still reveals figures, choice and whether someone needed to review the case at close. It omits the reason.
+   signature without uploading a file. The two circular patterns show which bits of the message hash changed. A saved receipt still reveals figures, choice and whether someone needed to review the case at close. It omits the reason.
 4. Try “I was told to say yes” in **Try a reply**, in English. Repeat it. Look for a callback.
    The lab exercises the decision rules and never creates a review row.
 5. In **Try a reply**, enter “They asked for extra money.” Then try “I agree.” The

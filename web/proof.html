@@ -68,6 +68,14 @@
 
     <div class="preview">
       <section id="placeholder" aria-labelledby="placeholderTitle">
+        <div id="impressions" hidden>
+          <div class="twins">
+            <div><svg viewBox="-106 -106 212 212" id="beforePrint" aria-hidden="true"></svg>Original</div>
+            <div><svg viewBox="-106 -106 212 212" id="afterPrint" aria-hidden="true"></svg>Edited copy</div>
+          </div>
+          <p id="bitCount"></p>
+          <p class="small">Each mark shows one bit of the message’s SHA-256 hash. The signature check decides validity.</p>
+        </div>
         <svg class="paperIcon" aria-hidden="true" viewBox="0 0 184 164" fill="none">
           <path class="fold" d="M62 23 140 12l17 117-76 10Z"/>
           <path class="sheet" d="M42 12h89v138l-11-7-11 7-11-7-11 7-11-7-11 7-11-7-12 7Z"/>

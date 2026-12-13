@@ -37,6 +37,35 @@ const requestedLang = new URLSearchParams(location.search).get("lang");
 if (["hi","en","ml"].includes(requestedLang)) $("language").value = requestedLang;
 setLanguage();
 
+// Project only check results. Never copy a reply, expected figure or transcript.
+const sealMarks = {green:"✓", red:"≠", amber:"?", unclear:"?"};
+const shortFact = {cash_in_hand:"Cash", deductions:"Cuts", instalment:"Payment", frequency:"When", total:"Total"};
+function makeSeal(fact, number) {
+  const item = el("li", "");
+  const stamp = el("span", "", "stamp");
+  stamp.setAttribute("aria-hidden", "true");
+  const svg = document.createElementNS($("soundprint").namespaceURI, "svg");
+  svg.setAttribute("viewBox", "-40 -40 80 80");
+  for (let angle = 0; angle < 180; angle += 15) {
+    const ring = document.createElementNS(svg.namespaceURI, "ellipse");
+    ring.setAttribute("rx", 24);
+    ring.setAttribute("ry", 38);
+    ring.setAttribute("transform", "rotate(" + angle + ")");
+    svg.append(ring);
+  }
+  const mark = el("b", "");
+  stamp.append(svg, mark);
+  const caption = el("span", "");
+  item.append(stamp, el("strong", labels[fact], "full-name"), el("strong", shortFact[fact], "short-name"), caption);
+  $("factSeals").append(item);
+  return state => {
+    if (item.className === state) return;
+    item.className = state;
+    mark.textContent = sealMarks[state] || number;
+    caption.textContent = grades[state];
+  };
+}
+
 for (const [fact, title] of Object.entries(labels)) {
   const li = el("li", "");
   const button = el("button", "");
@@ -48,7 +77,7 @@ for (const [fact, title] of Object.entries(labels)) {
   button.onclick = () => explain(fact);
   li.append(button);
   $("checks").append(li);
-  rows.set(fact, {button, reading, badge});
+  rows.set(fact, {button, reading, badge, seal:makeSeal(fact, "0" + (rows.size + 1))});
 }
 
 function explain(fact) {
@@ -71,6 +100,7 @@ function refreshFacts() {
     const ev = results[fact];
     const state = ev?.status || "grey";
     right += Number(state === "green");
+    row.seal(state);
     row.badge.textContent = grades[state];
     row.badge.className = "badge " + state;
     const was = first[fact] && first[fact] !== state ? grades[first[fact]] + " → " : "";
@@ -106,6 +136,7 @@ function start(mode, title) {
   show("loanTools", false);
   show("outcome", false);
   show("running");
+  show("focusView");
   $("mode").textContent = title;
   $("phase").textContent = "Starting...";
   show("player", mode === "example");
@@ -121,6 +152,7 @@ function finish(message) {
   for (const id of ["answer","hang","player","voiceEnd"]) show(id, false);
   show("reset");
   $("status").textContent = message;
+  stopSignal();
 }
 
 function fail(error) {
@@ -139,17 +171,101 @@ function line(ev) {
     article.append(el("strong", hers ? "Borrower" : "Samjho", "eyebrow" + (hers ? " her" : "")));
     $("dialogue").append(article);
   }
-  const text = hers && current === "private" ? "Private response hidden" : mask(ev.text);
+  const hidden = hers && current === "private";
+  const text = hidden ? "Private response hidden" : mask(ev.text);
   const p = el("p", text);
-  p.lang = language();
+  // In the English walkthrough, the example borrower still answers in Hindi.
+  p.lang = hidden ? "en" : hers && kind === "example" && /[\u0900-\u097f]/.test(text) ? "hi" : language();
   article.append(p);
   if (!hers && language() !== "en" && ev.en) article.append(el("p",mask(ev.en),"gloss"));
+  fitDialogue();
+}
+
+function fitDialogue() {
   const log = $("dialogue");
-  log.classList.remove("compact");
+  log.classList.remove("compact", "dense");
   if (log.scrollHeight > log.clientHeight) log.classList.add("compact");
+  if (!$("factSeals").hidden && log.scrollHeight > log.clientHeight) log.classList.add("dense");
   // A manual walkthrough starts at the beginning of each exchange. Live captions follow speech.
   log.scrollTop = kind === "example" ? 0 : log.scrollHeight;
+  captionNavigation();
 }
+
+function captionNavigation() {
+  if ($("factSeals").hidden) return show("moreLines", false);
+  const log = $("dialogue");
+  const overflow = log.scrollHeight - log.clientHeight;
+  const more = overflow > 1;
+  show("moreLines", more);
+  const label = log.scrollTop + 1 < overflow ? "More lines ↓" : "First lines ↑";
+  if (more && $("moreLines").textContent !== label) $("moreLines").textContent = label;
+}
+$("dialogue").addEventListener("scroll", captionNavigation);
+$("moreLines").onclick = () => {
+  // Let the audience finish reading a long bilingual example at their own pace.
+  if (kind === "example") {
+    clearTimeout(timer);
+    $("pause").textContent = "Play";
+  }
+  const log = $("dialogue");
+  log.scrollTop = log.scrollTop + log.clientHeight + 1 < log.scrollHeight ?
+    log.scrollTop + log.clientHeight * .8 : 0;
+};
+window.addEventListener("resize", () => {
+  if (!$("factSeals").hidden && !$("running").hidden) fitDialogue();
+});
+
+// Reuse live browser audio levels. A phone call, typed reply or example has no analyser here.
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const signal = $("signal").querySelector("path");
+let signalFrame;
+function stopSignal() {
+  cancelAnimationFrame(signalFrame);
+  $("signal").setAttribute("hidden", "");
+  signal.removeAttribute("d");
+}
+function syncSignal() {
+  stopSignal();
+  if (kind !== "mic" || $("factSeals").hidden || $("running").hidden || reduceMotion.matches ||
+      document.hidden || !window.samjhoVoice.active()) return;
+  const bins = new Uint8Array(240);
+  let last = 0;
+  function draw(now) {
+    if (!window.samjhoVoice.active()) return stopSignal();
+    signalFrame = requestAnimationFrame(draw);
+    if (now - last < 40) return;
+    last = now;
+    const voice = window.samjhoVoice;
+    const node = voice.analysers()?.[voice.micOpen() ? "her" : "samjho"];
+    if (!node) return;
+    node.getByteFrequencyData(bins);
+    let bars = "";
+    for (let i = 0; i < bins.length; i += 6) {
+      const amplitude = Math.round(Math.max(...bins.subarray(i, i + 6)) / 16);
+      bars += "M" + (i + 3) + " " + (18 - amplitude) + "v" + 2 * amplitude;
+    }
+    signal.setAttribute("d", bars);
+    $("signal").removeAttribute("hidden");
+  }
+  signalFrame = requestAnimationFrame(draw);
+}
+reduceMotion.addEventListener("change", syncSignal);
+document.addEventListener("visibilitychange", syncSignal);
+
+function focusView(on) {
+  document.body.classList.toggle("focus-mode", on);
+  show("factSeals", on);
+  $("focusLabel").textContent = on ? "Exit focus" : "Focus view";
+  $("focusView").title = on ? "Return to the full view (Esc)" : "Project this exchange and five checks";
+  if (!$("running").hidden) fitDialogue();
+  syncSignal();
+  if (document.activeElement === $("focusView")) window.scrollTo(0, 0);
+  else document.activeElement?.scrollIntoView({block:"nearest"});
+}
+$("focusView").onclick = () => focusView($("factSeals").hidden);
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !e.isComposing && !$("factSeals").hidden) focusView(false);
+});
 
 function receive(ev) {
   if (ev.type === "say" || ev.type === "heard") line(ev);
@@ -174,7 +290,11 @@ function receive(ev) {
     $("flags").textContent = [...flags].join(" · ");
     if (ev.case === "HOLD_REVIEW") {
       const reply = $("dialogue").querySelector('[data-speaker="heard"] p');
-      if (reply) reply.textContent = "Private response hidden";
+      if (reply) {
+        reply.textContent = "Private response hidden";
+        reply.lang = "en";
+        fitDialogue();
+      }
     }
   }
   if (ev.type === "call") {
@@ -187,7 +307,8 @@ window.samjhoHandleEvent = receive;
 
 function complete(rec,receipt) {
   window.samjhoRehearsal?.record();
-  const followOutcome = document.activeElement === document.body || $("running").contains(document.activeElement);
+  const followOutcome = document.activeElement === document.body || $("running").contains(document.activeElement) ||
+    document.activeElement === $("focusView");
   record = rec;
   finish("");
   show("running",false);
@@ -292,7 +413,10 @@ $("answer").onsubmit = e => {e.preventDefault(); if ($("reply").value.trim()) ty
 
 $("mic").onclick = async () => {
   start("mic","Live test · Mic");
-  try { await window.samjhoVoice.start(language(),loanKey()); }
+  try {
+    await window.samjhoVoice.start(language(),loanKey());
+    syncSignal();
+  }
   catch {
     window.samjhoVoice.stop();
     fail(new Error("Microphone unavailable. Check browser permission or start a typed session."));

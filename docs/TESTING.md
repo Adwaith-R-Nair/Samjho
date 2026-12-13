@@ -96,7 +96,7 @@ python -m scripts.browser_smoke
 
 The runner binds an unused loopback port, starts a single local worker with provider keys and
 calls disabled and closes it on exit. It tests three viewport sizes, focus visibility, overflow,
-selected axe-core rules, the Malayalam correction, altered and restored receipts, repeated
+selected axe-core rules, the payment calendar, Focus view, the Malayalam correction, altered and restored receipts, repeated
 coaching, slower playback, loan selection, review counts and cancellation of a pending mic request.
 It uses a simulated microphone permission response. It cannot measure real audio quality.
 The manual checklist also covers network failures and the carrier route.
@@ -148,7 +148,7 @@ can complete the task. A dropped call can still deliver a record. Keep failures 
 The slowest reported value measures the voice service. Measure what a listener hears separately.
 Clear the tally before lending the laptop to someone else. These are facilitator observations.
 
-Run `node --test tests/browser_voice.test.cjs tests/rehearsal.test.cjs` for microphone and
-counter tests. The optional browser walkthrough simulates permission denial and checks that
+Run `node --test tests/browser_voice.test.cjs tests/rehearsal.test.cjs tests/calendar.test.cjs` for microphone,
+counter and weekly date tests. The optional browser walkthrough simulates permission denial and checks that
 a failed attempt survives a reload and clears on request. Offline phone tests use generated
 8 kHz frames, simulated services and a mock socket. They do not test a real carrier.
