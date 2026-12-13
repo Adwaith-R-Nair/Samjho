@@ -2,6 +2,7 @@
 
 import hmac
 import json
+import os
 import re
 import secrets
 from ipaddress import ip_address
@@ -32,12 +33,20 @@ def viewer_id(connection: HTTPConnection) -> str:
     return viewer if hmac.compare_digest(signature, _signature(viewer)) else ""
 
 
+def _browser_scheme(connection: HTTPConnection) -> str:
+    """Railway terminates TLS before the HTTP or WS hop to this worker."""
+    domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip().lower()
+    if domain and connection.headers.get("host", "").lower() == domain:
+        return "https"
+    return "https" if connection.scope["scheme"] in ("https", "wss") else "http"
+
+
 def ensure_viewer(request: Request, response: Response) -> str:
     viewer = viewer_id(request)
     if not viewer:
         viewer = secrets.token_urlsafe(32)
         response.set_cookie(_COOKIE, f"{viewer}.{_signature(viewer)}", httponly=True,
-                            samesite="strict", secure=request.url.scheme == "https")
+                            samesite="strict", secure=_browser_scheme(request) == "https")
     return viewer
 
 
@@ -46,7 +55,7 @@ def same_origin(connection: HTTPConnection) -> bool:
     origins = connection.headers.getlist("origin")
     if not origins:
         return True
-    scheme = "https" if connection.scope["scheme"] in ("https", "wss") else "http"
+    scheme = _browser_scheme(connection)
     host = connection.headers.get("host", "")
     return bool(host and len(origins) == 1 and origins[0].lower() == f"{scheme}://{host.lower()}")
 

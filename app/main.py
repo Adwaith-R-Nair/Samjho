@@ -3,6 +3,8 @@
 import asyncio
 import hmac
 import json
+import os
+import re
 import threading
 import time
 from contextlib import aclosing, asynccontextmanager
@@ -111,7 +113,10 @@ class SayIn(BaseModel):
 
 
 @app.get("/healthz")
-def healthz() -> dict:
+def healthz(response: Response) -> dict:
+    revision = os.getenv("RAILWAY_GIT_COMMIT_SHA", "")
+    if re.fullmatch(r"[a-fA-F0-9]{40}", revision):
+        response.headers["X-Samjho-Revision"] = revision[:12]
     return {"ok": True}
 
 

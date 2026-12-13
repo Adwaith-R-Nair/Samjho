@@ -8,42 +8,34 @@ The [issue log](../bugs.md) tracks problems and fixes.
 
 ## 1. System boundary
 
-The review screen can open a sample A wording comparison with no access to a participant's
-answers. It loads fixed scripts from `GET /api/wording` and local MP3s. Random assignment,
-facilitator counts and cost calculations run in the tab. They do not alter the review summary.
-
 One FastAPI worker serves HTML, JavaScript, HTTP and WebSocket routes on port 7860 by default.
-The queue needs no database. Optional [local recovery](RECOVERY.md) saves only encrypted handoff instructions in SQLite. There is no lender connection. The practice guide and the decision lab are separate from
-the live test queue. The borrower can stop or decline even after answering all five checks correctly.
+The practice guide, story and decision lab stay separate from the live test queue. The borrower
+can stop or decline even after answering all five checks correctly. The queue needs no database.
+Optional [local recovery](RECOVERY.md) saves encrypted handoff instructions in SQLite. There is
+no lender connection.
+
+### Channels and rules
 
 ```mermaid
-flowchart LR
-    user["Borrower or operator"] --> web["Classic page or stage"]
-    user --> practice["Guide or reply lab"]
-    web --> http["FastAPI"]
-    practice --> http
-    http --> voice["Pipecat audio worker"]
-    http --> desk["Call desk and watch hub"]
+flowchart TD
+    web["Stage or classic page"] --> http["FastAPI"]
+    practice["Story, guide or lab"] --> http
+    http -->|Browser mic| voice["Pipecat worker"]
+    http -->|Start or follow a call| desk["Call desk and watch hub"]
     desk <--> twilio["Twilio"]
     twilio <--> phone["Indian mobile"]
-    desk --> voice
+    twilio <-->|Media stream| voice
+    voice -->|Call events| desk
     voice <--> sarvam["Sarvam speech"]
-    voice --> engine["Session factory"]
-    http --> engine
-    http --> guide["Practice guide"]
-    voice --> guide
-    engine --> rules["Hindi and English Session or MalayalamSession"]
+    http -->|Typed| engine["Session factory"]
+    voice -->|Transcript| engine
+    http --> practiceAPI["Guide or challenge handler"]
+    voice --> practiceAPI
+    practiceAPI -->|Synthetic challenges| engine
+    engine --> rules["Language-specific session"]
     rules --> grader["Number parser and fact checks"]
-    rules -. "Optional questions in Hindi or English" .-> gemini["Gemini"]
-    rules --> record["SHA-256 ledger"]
-    record --> signing["Ed25519 receipt when available"]
-    record --> queue["Process-local review queue"]
-    queue --> rehearsal["Read-only staff decision check"]
-    queue -. verified live test only .-> local["Optional encrypted local recovery"]
-    local -. exact seal .-> rehearsal
-    queue --> review["Scoped summaries and counts"]
-    signing --> proof["Receipt check in browser"]
-    voice -. "Opt-in only" .-> disk["Local replay files"]
+    rules -.-> gemini["Gemini for optional Hindi or English questions"]
+    voice -.-> disk["Opt-in local recording"]
 ```
 
 The diagram shows possible paths. The lab uses synthetic sessions and discards the records.
@@ -59,7 +51,7 @@ at startup. The optional recording path is for consented demo recording outside 
 | `/classic` | Classic landing and test interface with typing, browser mic, phone and local playback when available. The WebGL print has an SVG fallback. | Its animations load third-party scripts. Use the stage for a locally served presentation. |
 | `/stage` | Live test by typing, mic or phone. Focus view projects the current exchange and five checks. Exit for the detailed first and latest checks. Both views can open a receipt. | Masking helps during projection. The operator still receives session events and can download a sensitive record. Use synthetic input only. |
 | `/guide` | Compare weekly budgets and explore dated payments across two adjacent months. Ask about deductions, cost, timing or a missed payment. Play available synthetic explanations at normal or slower speed, or use the mic for a live question. | Fixed answers only. No underwriting, loan decision, signed receipt or queue entry. |
-| `/lab` | Replay a successful five-fact check twice. Compare an affirmative reference with a chosen last reply and optionally one follow-up. | Synthetic and independent of the stage. Typed trials run offline. Optional microphone trials use Sarvam. A second reply runs only while the engine is waiting. |
+| `/lab` | Replay a successful five-fact check twice. Compare an affirmative reference with a chosen last reply and optionally one follow-up. | Synthetic and independent of the stage. Typed trials need the app server but no provider key. Mic trials use Sarvam. A second reply runs only while the engine is waiting. |
 | `/proof` | Check a receipt from this tab or a JSON file with Web Crypto. After verification, compare a reported instalment exactly over the signed term in the browser. A disposable edit also shows how the hash of the signed message changed. | File contents stay in this browser. A server public key is required for this check. |
 | `/lender` | Review first and final grades, separate decisions and case flags. Verify stored records, print a summary and inspect aggregated first misses. | Session summaries have masked contact information. Aggregate counts omit speech and identity. No case is assigned or sent. |
 
@@ -81,15 +73,19 @@ stateDiagram-v2
     check --> alone: checks complete or marked for review
     alone --> private: safe to ask
     alone --> final_consent: skip and flag callback
+    private --> alone: repeat requires privacy check
+    private --> done: explicit loan refusal
     private --> final_consent: keep any review flags
     final_consent --> final_consent: question, recap or recheck
     final_consent --> done: record decision or no clear consent
     done --> [*]
 ```
 
-This diagram covers `app/flow.py` for Hindi and English. A stop request or abandonment can also
-end a session. A dropped active session can produce `incomplete` and a callback. Losing the
-process or expiring an idle text session can leave no finished record.
+This diagram covers `app/flow.py` for Hindi and English. The opening `consent` asks permission
+to start. Only `final_consent` can record agreement to the terms. A refusal can arrive earlier.
+A stop request or abandonment can also end a session. A dropped active session can produce
+`incomplete` and a callback. Losing the process or expiring an idle text session can leave no
+finished record.
 
 - **Facts.** `app/grade.py` assigns amounts to net cash, combined deductions, instalment, frequency
   and total. `app/hi_numbers.py` handles digits, English, Hindi and mixed forms. The schedule must
@@ -122,7 +118,7 @@ process or expiring an idle text session can leave no finished record.
 |---|---|
 | Loan | Two synthetic weekly examples work across all three channels. The checked statement form supports Hindi and English typing and phone calls. `app/loans.py` stores up to 50 accepted statements in memory. A token selects the checked fields. Unsupported or inconsistent terms get reasons before use. The check neither authenticates a lender document nor recalculates APR. |
 | Typed reply | The server checks a signed viewer cookie and session ID, serialises turns for that session and passes the entire accepted reply to `hear`. An input over 500 characters is rejected. No speech key is needed. |
-| Browser mic | `web/voice.js` and an AudioWorklet send 16 kHz mono PCM to `/ws/browser`. The channel is half duplex to control echo. The mic sends silence during playback and a short tail. A guide session uses the same audio transport with `guide=1` and a different handler. The reply lab uses `lab=1`. |
+| Browser mic | `web/voice.js` and an AudioWorklet send 16 kHz mono PCM to `/ws/browser`. To control echo, the browser sends silence while waiting for audio, during playback and for a short tail. Speech during these periods can be lost. The guide and reply lab use their own handlers with `guide=1` or `lab=1`. |
 | Phone | `app/phone.py` checks readiness, permission, number, access code when configured, and call limits. Twilio connects an 8 kHz stream using a one-time token bound to the call. A watch ID and original viewer cookie allow following or ending that call. The requesting browser receives events separately from Twilio audio. |
 | Examples | Nine synthetic scenarios support the Hindi and English presentation. Malayalam has a separate walkthrough. Scripted examples use fixed answers and run without provider keys. The review queue seeds the nine standard examples independently. |
 
@@ -151,26 +147,56 @@ Browser voice and phone require configured services and are not interchangeable 
 
 ## 5. Record, receipt and review
 
+```mermaid
+flowchart TD
+    record["SHA-256 ledger and sealed summary"] --> signing["Ed25519 receipt if available"]
+    record -->|Live test| queue["Process-local review queue"]
+    signing --> proof["Browser verifies signature"]
+    proof -->|Valid| quote["Compare weekly quote locally"]
+    queue --> review["Scoped summaries and counts"]
+    queue --> rehearsal["Read-only staff decision check"]
+    queue -.-> local["Optional encrypted handoff"]
+    local -.->|Match full seal| rehearsal
+```
+
 1. **Record.** Each session appends events to a SHA-256 chain including a copy of the final summary.
    The stage can upload a disposable copy for verification. The offline record checker also
    recomputes the chain and compares both summaries. Editing a word breaks the existing seal.
    Anyone able to rewrite the whole file can recompute a consistent chain.
 2. **Receipt.** At completion `app/receipts.py` can sign a compact summary using Ed25519.
    It binds the mode, language, decision, both scores, review need at close and loan figures to the full record seal. The issuer and queue use the same rule. Legacy receipts omit the review status.
-   It omits the transcript, identity and review details. A verified yes may still have unresolved
+   It omits the transcript, identity and reasons for review. A verified yes may still have unresolved
    questions or non-grievance follow-up. A signature establishes what the issuer signed under a trusted key.
    It cannot establish identity, transcription accuracy, an unpressured choice or legal consent.
 3. **Trust.** The server generates a temporary key per process unless configured. Retain the
    public key independently to verify after rotation. A bad configuration can disable signing.
    A missing signature or unsupported browser leaves the record checker available. The offline
    receipt checker can verify the signature and optionally match the full record.
-4. **Review.** `app/records.py` keeps at most 500 copies including startup examples. A positive
-   decision with an incomplete check, open case or unanswered question still needs a person.
+4. **Review.** `app/records.py` keeps at most 500 copies including startup examples. Only a
+   `given` decision with all five green, no case flags and no pending questions is marked Clear.
+   Every other outcome needs a person. This status cannot authorise a loan or a call.
    `app/insights.py` uses the same visibility policy, separates synthetic and live tests and
    ranks facts by first misses. It distinguishes corrections after re-explanation from other
    corrections. This is a way to test wording on small samples, independent of acceptance.
+5. **Next step.** A review exercise verifies the selected record before matching a proposed
+   action. A confidential report takes priority even when the borrower declined. Redial and
+   approval never match. If storage was enabled for that record, the encrypted instruction
+   must match too. A storage failure blocks the exercise without changing the signed decision.
+
+Two browser exercises leave these records unchanged. The receipt checker multiplies a reported
+weekly amount by the signed number of weeks and compares the result with the signed total.
+It uses exact rupees even when the spoken recall check allowed rounding. The review screen can
+open a sample A wording comparison using fixed scripts from `GET /api/wording` and local MP3s.
+Random assignment, facilitator counts and cost calculations run in the tab. The experiment
+measures immediate recall and has no access to a participant's spoken answer.
 
 ## 6. Privacy and operational limits
+
+The hosted service terminates TLS at Railway. A connection that reaches the worker over HTTP
+or WebSocket on the configured public domain represents an HTTPS browser page. The viewer
+cookie and browser origin check use that same external scheme. Local development retains its
+actual scheme. The [deployment check](TESTING.md#check-the-public-build) verifies a browser
+write and a resulting receipt in addition to static files.
 
 - `app/privacy.py` sets API responses to no-store, limits request sizes and checks supplied origins
   for HTTP writes and browser sockets. A signed, HttpOnly, SameSite Strict viewer cookie scopes
@@ -193,7 +219,8 @@ Browser voice and phone require configured services and are not interchangeable 
   The default folder and its descendants are ineligible. A recording can be saved without being
   available for playback. Use only deliberately prepared synthetic examples.
 - A restart clears the queue, sessions, viewer signing secret, loan tokens, watch channels and limit
-  counters. Optional recordings are files with a separate lifecycle. The Docker build excludes
+  counters. The optional recovery database can retain up to 500 encrypted instructions. It
+  cannot repopulate the queue. Optional recordings have a separate lifecycle. The Docker build excludes
   session subdirectories under `replays/`. One worker is required for consistent in-memory state.
 - Run without keys for typing, guide text, the lab and examples. A microphone permission problem,
   unavailable vendor, failed phone connection or unknown watch ID needs a fresh attempt or a

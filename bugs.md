@@ -97,3 +97,15 @@ The private question now checks direct requests for amounts alongside other repo
 The initial filter also hid a second report after a denial and a threat beside a routine
 fee. Preserve these separately and retain a later refusal. Added positive and negative
 examples in `tests/test_private_demand_amount.py`. Unfamiliar speech can still be missed.
+
+## 13 December 2026 | The page opened but the first reply failed
+
+After deployment, the public pages and 68 audio files matched the repository. In Chrome,
+the story and typed conversation both failed to start. The guide and text APIs returned
+HTTP 403 for the service’s own HTTPS origin. The worker saw the last HTTP hop after TLS
+termination. That also omitted Secure on a new viewer cookie.
+
+Use HTTPS for the exact Railway public host in both the browser origin and cookie checks.
+Keep local HTTP working and continue rejecting other origins. Added
+[proxy regression tests](tests/test_hosted_origin.py) and a [hosted check](docs/TESTING.md#check-the-public-build)
+that includes a real browser write. A health check alone missed the problem.

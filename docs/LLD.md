@@ -18,7 +18,9 @@ entries and temporary signing keys are local to that process.
 | Synthetic demonstrations | `app/examples.py`, `app/seed_scenarios.json`, `app/challenge.py` | Scripted turns and paired decision trials |
 | Speech and calls | `app/voice.py`, `app/browser_serializer.py`, `app/voice_failure.py`, `app/voice_logging.py`, `app/phone.py`, `app/limits.py` | Audio, error handling, event delivery and bounded dialling |
 | Evidence | `app/record.py`, `app/receipts.py`, `app/recording.py` | Event ledger, signature and separately authorised replay files |
-| Review | `app/records.py`, `app/insights.py` | In-memory record copies, scoped summaries and per-fact counts |
+| Review | `app/records.py`, `app/insights.py`, `app/recovery.py` | In-memory record copies, scoped summaries, per-fact counts and optional recovery of encrypted instructions |
+| Practice | `app/payment_month.py`, `app/wording.py`, `web/calendar.js`, `web/pilot.js` | Payment questions, dated budgets and two wordings per fact |
+| Browser checks | `web/rehearsal.js`, `web/proof.js` | Device attempt counts, receipt verification and exact weekly comparisons |
 | Web | `web/` | Illustrated story at `/`, classic page at `/classic` and separate stage, guide, lab, proof and lender screens. Shared scripts include `desk.js` and `voice.js`. |
 | Verification | `scripts/verify_record.py`, `scripts/verify_receipt.py`, `eval/`, `tests/` | Offline checks, labelled phrases and automated tests |
 
@@ -58,8 +60,9 @@ the following rules.
 5. A typed start or phone call may use this token in Hindi or English. An unknown selection returns
    404 and an unsupported Malayalam selection returns 422. The call desk retains the selected loan
    while ringing. The first ledger entry for the second or a typed loan includes its source,
-   statement fields and SHA-256 digest. APR is text to survive JSON round trips. The default sample
-   retains its original entry layout.
+   statement fields and SHA-256 digest. APR is text to survive JSON round trips. Hindi and English
+   retain the original ID-only reference for the first sample. Malayalam records the fields and
+   digest for both samples.
 
 ## 3. Number parsing, assignment and grading
 
@@ -142,7 +145,7 @@ queue insertion and provider answers.
 | `teachback` | Allow up to two help turns, then check mentioned facts and move to `check`. A recognised coached answer gets a request for the person's own words. |
 | `check` | Ask about an unmentioned fact. Re-explain a miss and recheck in a different form, at most twice per fact. Another fact can improve on the same reply. Leave unresolved checks for follow-up. |
 | `alone` | If alone, enter `private`. Someone nearby, a delay request or repeated uncertainty can skip the private question and flag `CALLBACK`. |
-| `private` | Record a clear response or mark the question skipped. A recognised demand flags `HOLD_REVIEW`. Proceed to the decision independently. |
+| `private` | A recognised demand flags `HOLD_REVIEW` before the engine handles a refusal or stop in the same reply. A repeat request returns to `alone`. Otherwise a clear answer advances to the separate decision. |
 | `final_consent` | Decide, answer a question, read the terms again or recheck a hesitant reply. The usual `_decide` path logs the decision and says a closing recap. |
 | `done` | Append the sealed summary, attempt a receipt, emit the record and attempt queue insertion for a live test. |
 
@@ -190,8 +193,10 @@ decision rules use `consent_answer` plus context checks.
   postponement only. Even a request to repeat the terms cannot read them back here.
   A recognised wrong recipient ends the session without a recap.
   Silence prompts refer to the pending task so answering a presence check cannot decide it.
-- `given` can coexist with missed numerical checks, other questions or a review flag. Only the
-  queue applies the separate Clear rule. A receipt contains no clearance result.
+- `given` can coexist with missed numerical checks, other questions or a review flag.
+  `records.needs_review` supplies the queue status and the schema 2 receipt bit. Only
+  `given` plus five green checks, no case and no pending question earns Clear.
+  A refusal alone sets `review_needed` to true. The bit cannot identify a private report.
 
 ### Answers
 
@@ -281,12 +286,19 @@ returns no result. No raw transcript, signed proof or case is published outside 
 
 ## 6. HTTP, browser scope and live events
 
-`GET /healthz` reports process health. `GET /api/status` installs a viewer cookie and returns
+`GET /healthz` reports process health. Its JSON remains `{"ok": true}`. A 40-digit hexadecimal
+`RAILWAY_GIT_COMMIT_SHA` adds the first 12 characters as `X-Samjho-Revision`. Otherwise the
+header is omitted. This identifies a build and cannot establish service availability by itself.
+
+`GET /api/status` installs a viewer cookie and returns
 readiness for text, speech, optional question support (`extract`), phone, recording, replay,
 a masked demo destination and whether access control is configured. It does not probe all external
 services. `APIPrivacy` adds same-origin resource and no-store headers for API responses and
 rejects cross-origin browser POSTs when an Origin is supplied. Browser and watch sockets check
-the origin too. Non-browser clients may omit it. Body limits for text, guide, lab and call paths
+the origin too. If Host exactly matches `RAILWAY_PUBLIC_DOMAIN` ignoring case, the expected
+browser origin is HTTPS even when the final hop is HTTP or WS. This also sets Secure on new
+viewer cookies. Other hosts use the transport scheme visible to the worker. Non-browser
+clients may omit Origin. Body limits for text, guide, lab and call paths
 are 16 KiB. The statement and full-record routes enforce streaming limits separately.
 
 `samjho_viewer` contains a random token and HMAC-SHA256 signature. It is HttpOnly, SameSite Strict
@@ -328,15 +340,16 @@ Interrupted turns finish in order. For a pending privacy or decision prompt, the
 stale speech. The session can recheck privacy after a short answer or repeat a choice question
 that was never sent. Reports and refusals remain actionable. An interrupted completed decision
 can be published once without a recap. A broken connection can still prevent delivery.
-Browser startup and reply audio have a 25 second wait limit, independent of thinking time.
-A failed setup, lost device or expired wait releases the mic. The phone can rearm its reminder
+The browser arms its 25-second audio wait when it creates the socket and on each `say`.
+The first non-empty audio packet cancels the wait. The timer excludes permission prompts
+and thinking time. A failed setup, lost device or expired wait releases the mic. The phone can rearm its reminder
 after a voice detection without a transcript.
 
 | Parameter | Browser including guide | Phone |
 |---|---|---|
 | Audio | PCM16 mono at 16 kHz via `BrowserSerializer` | Twilio Media Streams at 8 kHz via `TwilioFrameSerializer` |
 | Sessions | Four concurrent, 480 seconds | Two concurrent, 480 seconds on the call, 510 seconds on the pipeline |
-| Interruptions | Half duplex. Browser sends silence during playback plus 0.3 seconds. Server gate adds a 0.25 second tail. | Voice onset while quiet. A two-word threshold during ordinary speech. Detected amount read-outs mute input. |
+| Interruptions | Half duplex. Browser sends silence while waiting for audio, during playback and for a 0.3 second tail. The independent server gate has a 0.25 second tail. | Voice onset while quiet. A two-word threshold during ordinary speech. Detected amount read-outs mute input. |
 | Idle | No phone idle timer | Up to two nudges after 12 seconds of silence following speech |
 
 `web/mic-worklet.js` sends 20 ms chunks. The speech service uses `saaras:v4` in mixed-language
@@ -383,8 +396,10 @@ code when set, permission, a valid Indian mobile and call capacity. The optional
 requires a configured code and destination. The pending request retains the viewer, selected loan,
 language, reservation, masked number and recording choice. Twilio receives a 30-second ring
 timeout and the stream token as a custom parameter. Claim once within 120 seconds for the expected
-call SID. Release the reservation on expiry or completion. The watch hub keeps up to 500 events
-per channel for late viewers and expires channels after one hour.
+call SID. Release the reservation on expiry or completion. The watch hub retains the first 500
+events for late viewers. A subscriber falling 500 events behind is disconnected. The hub
+checks the one-hour lifetime on access or when a new channel opens. This is lazy expiry,
+so an idle process may retain data longer.
 
 `CallLimiter` uses rolling windows and a salted HMAC of the number. Configuration loads on first
 use. Invalid limits fall back to their individual defaults. A restart clears these counters.
@@ -453,8 +468,9 @@ summary from the same sealed session. Only the issuer attests to the mode label.
   changes a disposable copy. A mismatch or unavailable check leaves the summary hidden.
 - After successful verification, the staff exercise compares a reported whole-rupee weekly amount
   with the signed amount. Its projection uses the signed number of weeks. The difference is the
-  projected total less the signed total. No recall tolerance applies. The input accepts digits or
-  Indian digit grouping and an optional rupee sign. No amount is saved, signed or sent. A new check,
+  projected total less the signed total. No recall tolerance applies. The input accepts one to eight
+  digits without leading zeros, optional Indian digit grouping and an optional rupee sign. It
+  rejects products outside JavaScript's safe integer range. No amount is saved, signed or sent. A new check,
   leaving the page or editing a copy clears the input. This is a comparison, with no access role or
   permission to collect, contact or approve. Legacy receipts still lack review status.
 - Archive a trusted public key independently before a key change. The offline checker can verify
@@ -470,14 +486,23 @@ python scripts/verify_receipt.py receipt.json --key public-key.txt --record reco
 
 ## 10. Review and improvements
 
-`records._handoff` preserves the choice and selects one role. A private report takes priority,
-even alongside refusal or deferral. The request can close while the independent concern remains.
-A stop is distinct from a lost session. No flag authorises redial. `records.rehearse` verifies the
-selected stored chain and seal prefix each time. It never writes a case or changes the receipt.
-If [operator recovery](RECOVERY.md) is configured, the encrypted instruction under the full seal
-must also match. Missing, altered or unavailable recovery blocks the step. A separate storage
-warning takes priority over a clear badge. Status at close remains historical.
+`records._handoff` selects one suggested step from the first matching row below. The choice
+remains visible independently. No flag authorises contact or approval.
 
+| Condition, in priority order | Step | Meaning |
+|---|---|---|
+| `HOLD_REVIEW` with any choice | `protect` | Preserve the choice and keep the report with an independent grievance officer. |
+| NO | `close` | Respect refusal and close the request. |
+| LATER | `wait` | Leave the decision open. |
+| STOPPED, NOT STARTED or INCOMPLETE | `stop` | End the check without proceeding. |
+| Clear | `file` | File the result only. |
+| Any other result | `clarify` | Keep questions, affordability or other issues for independent review. |
+
+`records.rehearse` verifies the stored chain and the supplied 16-character seal prefix on each
+request. It never writes a case or changes the receipt. When [operator recovery](RECOVERY.md)
+was enabled at close, the stored decision, step and channel under the full seal must also match.
+Missing, altered or unavailable recovery blocks the exercise. A storage warning takes priority
+over a Clear badge. Status at close remains historical.
 
 `records.add` deep-copies a finished record into a locked deque capped at 500 entries. Channel,
 viewer, masked contact, scenario and display timestamp sit outside the seal. Startup seeds nine
@@ -493,7 +518,7 @@ The shared browser code can use tab storage. A code does not provide individual 
 | Endpoint | Data returned |
 |---|---|
 | `GET /api/records` | Newest visible summaries, optional `case` filter and `limit` from 1 to 500, default 100. Totals use visible rows before filtering. |
-| `POST /api/records/{session_id}/handoff` | Check a proposed step and 16-character seal prefix. Missing or invisible cases return 404. Failed verification returns 409. Redial and approval are always blocked. |
+| `POST /api/records/{session_id}/handoff` | Supply `seal` (first 16 lowercase hex characters) and `step`. Missing or invisible cases return 404. Failed verification returns 409. A verified response can still have `allowed: false`, including for `redial` and `approve`. |
 | `POST /api/records/{session_id}/verify` | Recheck the stored chain and sealed summary. Return `valid` and a seal prefix. Missing or invisible sessions return 404. |
 | `GET /api/insights` | Aggregate the full visible queue before presentation filters. Return separate `live` and `synthetic` groups without transcript, session ID or contact. |
 
@@ -545,14 +570,16 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **3,280 tests** and
+Run `python -m pytest -q` in the project environment for the **3,288 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.
 A false pass returns a failing exit status. The evaluation excludes speech recognition, unlisted
 facts, Malayalam conversation quality, safety of novel replies and real borrower outcomes.
 
-The automated suite exercises grading, sessions, language routes, guide and challenge behaviour,
+The Python suite exercises grading, sessions, language routes, guide and challenge behaviour,
 record integrity, receipt signing, scope isolation, review counts, voice handling and phone limits.
+The [test guide](TESTING.md) includes a separate Node suite for browser voice, attempt counts,
+the payment calendar and exact receipt comparison. These checks cannot establish carrier delivery.
 Use [BUILD_LOG.md](BUILD_LOG.md) for dated manual results and [ROADMAP.md](ROADMAP.md) for
 independent language, service and pilot checks still needed.

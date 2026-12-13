@@ -20,6 +20,20 @@ is `NO | protect`. Close the request, restrict the concern to an independent gri
 officer and make no contact. The temporary directory is removed on normal completion.
 No network, existing credentials, handset, participant or customer data is needed.
 
+## Read the result
+
+Three checks answer different questions about a closed session.
+
+| Check | What success establishes | What can still fail |
+|---|---|---|
+| Stage or Review record check | The stored entries and summary agree with their seal. | A full rewrite can create a new, consistent chain. |
+| Signed receipt | The issuer signed a summary, including the seal and, in version 2, the review need at close. | Identity, transcript accuracy and the later handling of a report remain unverified. |
+| Operator lookup | A saved instruction for that full seal can still be read with the local recovery key. | An older database may omit newer work. The result says nothing about later staff action. |
+
+For the drill, `NO` is the person's decision and `protect` applies to the separate report.
+Even a valid refusal does not close the report. In the [staff exercise](http://127.0.0.1:7860/lender),
+**Restrict the report** matches this pair. **Close on refusal** alone misses the report.
+
 ## Opt in for local testing
 
 Create a dedicated, access-restricted local directory outside this checkout.
@@ -29,7 +43,11 @@ environment. The operator command does not read an environment file.
 | Setting | Meaning |
 |---|---|
 | `SAMJHO_REVIEW_DIR` | Absolute path of that existing private directory. Keep it out of web roots, shares and source control. |
-| `SAMJHO_REVIEW_KEY` | Standard base64 of 32 random bytes, stored separately. Use a dedicated key for each directory. |
+| `SAMJHO_REVIEW_KEY` | Standard base64 of 32 random bytes, stored separately. Use a dedicated key for each directory, independent of the receipt signing key. |
+
+Leave both variables unset to stay in memory only. A partial or invalid configuration can leave
+the conversation intact but the recovery status unavailable. Stop and reconcile before relying
+on any staff instruction. Changing the key in place does not migrate existing rows.
 
 For a disposable laptop test, this PowerShell example creates a fresh folder under the
 current profile and sets the key without displaying it. Run once and keep that shell open.
@@ -59,8 +77,10 @@ $seal = Read-Host "Full test seal"
 
 The command prints the channel, decision and instruction at close. The seal is passed as a
 command argument, so use a private operator machine. Keep the result off the projector.
-A missing, expired or unreadable match returns `UNAVAILABLE` and exit code 1. Stop and
+A missing, evicted or unreadable match returns `UNAVAILABLE` and exit code 1. Stop and
 reconcile independently. There is no browser endpoint to browse or restore saved rows.
+The manual example leaves its local directory behind. Remove the disposable data according to
+your retention policy and close the test shell when finished. The automated drill cleans up its own directory.
 
 ## What the drill proves
 
@@ -68,7 +88,8 @@ reconcile independently. There is no browser endpoint to browse or restore saved
   next step and channel. Scripted examples and the reply lab stay outside the store.
 - SQLite keeps the latest 500 distinct seals in `handoffs.sqlite3`. Each fixed-size row
   uses AES-256-GCM with a random nonce and authenticates its row number. Order, row count
-  and filesystem metadata remain visible. The instruction itself can be sensitive.
+  and filesystem metadata remain visible. Lookup checks every retained row. One unreadable
+  row can make the whole window unavailable. The instruction itself can be sensitive.
 - Failed writes leave the original record intact. The handoff rehearsal checks the stored
   instruction again when enabled. A missing or inconsistent match blocks that rehearsal.
   The signed receipt describes the decision and review status at close. It does not certify

@@ -13,6 +13,8 @@ pytest_plugins = ("tests.phone_fakes",)
 # Every setting a developer's .env can hold. Tests start from none of them, as CI does (it has no .env), and a test
 # that needs one sets it with monkeypatch. On 30 Nov a test passed on the laptop only because its .env turned calls on.
 _LOCAL_SETTINGS = (
+    "RAILWAY_PUBLIC_DOMAIN",
+    "RAILWAY_GIT_COMMIT_SHA",
     "SARVAM_API_KEY",
     "GOOGLE_API_KEY",
     "TWILIO_ACCOUNT_SID",

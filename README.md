@@ -110,6 +110,11 @@ Use synthetic inputs only. This checks the stated sums and whether the speech ru
 It does not recalculate APR or authenticate a document. The statement hash covers the entered fields.
 If a judge code is set, enter it to check a typed statement.
 
+## Check the deployed build
+
+On Railway, match the first 12 digits of the Git commit to the `X-Samjho-Revision` header
+on `/healthz`, then run the [hosted browser checks](docs/TESTING.md#check-the-public-build).
+
 ## Try it in 60 seconds
 
 No `.env`, keys, accounts or tunnels needed.
@@ -135,7 +140,7 @@ Then play the borrower. The sample loan: Rs 50,000 sanctioned, Rs 1,590 cut (fee
    Change any value in the file (her first score, say) and it prints TAMPERED.
 
 Check the claims yourself, still with no keys, from a clone with Python 3.11+ (tests are not in the Docker image):
-`pip install -r requirements-dev.txt`, then `python -m pytest -q` (3,280 tests) and `python -m eval.run_eval`
+`pip install -r requirements-dev.txt`, then `python -m pytest -q` (3,288 tests) and `python -m eval.run_eval`
 (71 of 71 checks on 53 answers we wrote, 0 false passes). CI runs both, plus a fresh-clone `docker compose up`
 boot, on every push (`.github/workflows/ci.yml`).
 
@@ -189,7 +194,7 @@ at a fact check create a callback without using her two chances to correct a rea
 - **Hardening against real speech:** a simulator of 171 realistic borrower answers went from 69 automatic failures
   to 13 in a day (each remaining one explained).
 - **V2 synthetic speech.** Two completed Malayalam runs on the browser audio transport went from 4/5 to 5/5 and ended with a refusal. The record and receipt verified in each. Earlier attempts exposed an amount tokenisation error and a dropped speech connection. The English voice guide compared both loans, answered a missed-week question and stopped. The English voice lab asked again after a coached response and heard a refusal. These were generated voices through live Sarvam services, with no telephone or human participants. Later rehearsals also failed, including one where the service split a spoken Malayalam instalment. After the payment and voice fixes a fresh generated Malayalam rehearsal completed all 11 turns with a verified refusal. Live Malayalam is still beta. See [the build log](docs/BUILD_LOG.md) for details.
-- **3,280 automated tests**, run on every push with a fresh-clone docker boot.
+- **3,288 automated tests**, run on every push with a fresh-clone docker boot.
 
 ## Run it
 

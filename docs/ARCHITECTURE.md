@@ -1,38 +1,53 @@
 # Samjho architecture
 
-**The central design choice is to separate a rehearsal, a person's answers and the decision.**
-An explanation can change what the borrower knows. It cannot turn five correct numbers into
-a yes. The [HLD](HLD.md) covers components and trade-offs. The [LLD](LLD.md) covers wire
-formats, recognition rules and limits.
+**What did she understand? What did she choose? Does someone need to act?**
+Samjho keeps three answers. A borrower can explain five facts, decline the loan and report a
+payment demand in the same conversation. The [HLD](HLD.md) covers components and trade-offs.
+The [LLD](LLD.md) covers wire formats, recognition rules and limits.
 
-## Paths through a sample loan
+## Follow one conversation
 
 ```mermaid
-flowchart LR
-    K["Two sample statements"] --> G["Loan guide"]
-    K --> L["Synthetic reply lab"]
-    K --> F["Session factory"]
-    T["Typed statement"] --> V{"Figures reconcile?"}
-    V -->|No| X["Explain the mismatch"]
-    V -->|Yes| F
-    Home["Interactive story"] --> G
-    Home --> Fixed["Server-owned synthetic endings"]
-    Fixed --> F
-    G --> B["Compare weeks and calendar months locally"]
-    G --> A["Fixed explanations"]
-    L --> S["Synthetic comparison only"]
-    F --> D["Teach and check"]
-    D --> P["Privacy and choice"]
-    D -->|Interrupted| I["Incomplete"]
-    P --> R["Seal record"]
-    I --> R
-    R --> E["Signed summary"]
-    R -->|Live tests only| Q["Bounded review queue"]
-    Q --> Triage["Check a proposed staff step"]
-    Q -. optional .-> Recovery["Encrypted local instructions at close"]
-    E --> C["Local signature check"]
-    Q --> M["Per-fact improvement counts"]
+flowchart TD
+    K["Built-in loan or checked statement"] --> F
+    T["Typed reply"] --> F
+    B["Mic or phone"] --> V["Pipecat and Sarvam"]
+    V --> F["Session in the selected language"]
+    F --> D["Explain and check five facts"]
+    D -->|Miss| A["Explain the gap"]
+    A --> D
+    D --> P["Privacy check and choice"]
+    D -->|Early refusal or drop| R
+    P --> R["Seal the ledger and summary"]
+    R --> E["Sign a reduced receipt if available"]
+    E --> C["Verify in browser and compare a quote"]
+    R --> Q["Live test review queue"]
+    Q --> U["Check a proposed staff step"]
+    Q --> M["Count misses by fact"]
+    Q -.-> H["Optional encrypted handoff"]
 ```
+
+The two sample loans work on all three channels. A custom statement must pass arithmetic and
+language checks before use. Only Hindi and English typing and phone calls accept it.
+If the call drops, the worker tries to seal an incomplete record. A process crash can prevent this.
+
+### A refusal with a report
+
+Imagine a synthetic English session on sample A. After five correct facts and a privacy check,
+the caller says “I do not want this loan. The agent asked for five hundred rupees.”
+
+| Where to look | What survives |
+|---|---|
+| Full record | The previous grades, original reply, refusal, `HOLD_REVIEW` and `CALLBACK`. Treat this record as sensitive. The callback flag grants no permission to call. |
+| Signed receipt | The score, declined decision, figures, seal and `review_needed: true`. A refusal alone also sets this bit. The receipt omits the reason. |
+| Review queue | The hold takes priority. Staff can rehearse protecting the report while respecting the refusal. Neither a simple close nor redial matches that instruction. |
+| Receipt checker | If verification succeeds, enter ₹1,100. The signed ₹1,095 over 52 weeks totals ₹56,940. The new quote projects ₹57,200. Comparing the ₹260 difference leaves the refusal and review untouched. |
+
+The spoken instalment check allows 1% rounding. The browser compares whole rupees exactly.
+It cannot establish what anyone collected. The reviewer can inspect flags, while the receipt
+holder sees only whether review was needed at close.
+
+## Practice stays separate
 
 **Story.** At the root, two narrated chapters use the guide and a third uses separate fixed
 synthetic sessions. Both scripted outcomes can include signed receipts. The browser can open
@@ -47,7 +62,7 @@ Unsupported terms stay unknown. No case, agreement or loan recommendation can be
 may continue for one more answer. Synthetic sessions are discarded. Only structured results are
 shown for unscripted replies. The lab never becomes a live application.
 
-**Conversation.** A session owns a specific loan, language and event ledger. Browser typing,
+**Live test.** A session owns a specific loan, language and event ledger. Browser typing,
 microphone audio and outbound phone calls feed the same selected session implementation.
 Hindi and English allow several facts in one utterance. Malayalam beta asks one at a time on
 the two built-in examples. Each implementation preserves the first grade and latest grade.
@@ -60,24 +75,33 @@ sequenceDiagram
     participant B as Borrower
     participant V as Voice worker
     participant S as Session
-    participant R as Record and review
+    participant R as Evidence
     participant O as Operator
     B->>V: Spoken answer over Twilio
     V->>V: Detect turn and transcribe with Sarvam
-    V->>S: One finished transcript
-    S->>S: Interpret the current question and check facts
-    alt Correction needed
-        S-->>V: Explain the missed fact and ask again
+    alt Early reply to a sensitive prompt
+        V->>S: Check whether the prompt had started
+        S-->>V: Request clarification if ambiguous
+    else Ordinary turn
+        V->>S: One finished transcript
+        S->>S: Apply rules for the current question
+    end
+    alt Session stays open
+        S-->>V: Events and next prompt
+        V-->>O: Events through the watch socket
         V-->>B: Synthesised response
-        V-->>O: Fact and state events
-    else Decision reached or session abandoned
-        S->>R: Seal the event chain and summary
-        R->>R: Sign a reduced receipt when possible
+    else Session closes
+        S->>R: Seal the ledger and summary
+        R->>R: Attempt signing and queue insertion separately
         S-->>V: Final events
         V-->>O: Record and optional receipt
         V-->>B: Closing response if still connected
     end
 ```
+
+The operator subscribes on a different socket from the phone audio. A watch screen can update
+before playback. No event proves the caller heard the question. The worker can recheck an early
+yes, and a clear loan refusal can still end the session.
 
 The question-answer model is optional and limited to parts of Hindi and English conversations.
 It cannot choose a grade or decision. Voice workers process completed turns in order. A lost speech
@@ -93,7 +117,7 @@ A review callback is a request for a human, never an automatic second call.
 | Browser to server | Signed HttpOnly viewer cookie, same-origin checks and bounded payloads | A browser session cannot identify a borrower. The optional operator code grants broad review access. |
 | Record to receipt | SHA-256 chain plus an Ed25519 signature over a reduced summary, the need for review at close and the final seal | A verifier needs an independently trusted issuer key. No signature proves that speech was heard correctly. |
 | Review to rehearsal | The selected fact can open two sample A explanations. Only local practice tallies and cost estimates are used. | [Rehearsal](PILOT.md) does not track delayed outcomes. |
-| Review to action | Figure-level counts and limited case summaries, no automatic approval | There is no staffed escalation service or durable case storage. |
+| Review to action | Verify the original chain and selected seal before testing a proposed step. Optional [local recovery](RECOVERY.md) keeps encrypted instructions. | No staff dispatch, role enforcement or durable full case storage. Recovery cannot restore the queue. |
 
 ## Deployment decisions
 

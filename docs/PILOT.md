@@ -5,6 +5,41 @@ with invented terms. No lender has agreed to run it. The current app measures an
 the conversation. It cannot establish understanding tomorrow, freedom from pressure, identity
 or whether someone should receive a loan.
 
+## Handset rehearsal
+
+Try the current build on the operator's own phone before inviting another listener. This checks
+the device and the conversation. A separate experiment below tests the wording.
+
+1. **Prepare.** Follow the [phone setup](../README.md) and [rehearsal checks](TESTING.md).
+   Use a private space, a verified destination, fictional terms and recording off. Calls can cost
+   money. On Stage select English and sample A. Open **Device rehearsal** and enable
+   **Count attempts in this tab** before placing the call. Leave the projector off.
+2. **Check the sound and the correction.** Listen through the handset. Give ₹50,000 as cash
+   received and get the other four facts right. Listen for the correction, then give ₹48,410.
+   Check whether speech was clipped and whether first and final scores reflect the change.
+3. **Check the ending.** In this fictional scenario the caller is alone. At the private question
+   say “I do not want this loan. The agent demanded 500 from me.” Check that the phone hangs up,
+   the refusal stands and review remains open. On the verified receipt, try ₹5 more. The ₹260
+   projection should leave both outcomes intact. Report missing audio or a missing record.
+4. **Mark before restarting.** Choose **Unaided**, **Assisted**, **Failed** or **Unknown** before
+   **New session**. Keep failed starts and retries. A dropped call may still return a record.
+   Mark a scripted operator run separately from any new listener's unaided experience. Clear
+   the tab tally between groups after noting aggregate counts.
+
+For a willing new listener, use a fresh sample and hide the screen. Ask them to explain what
+they would receive and repay, then choose freely. Give no target amounts or preferred decision.
+Note the first place they needed help. Keep names, phone numbers, speech and recordings out of
+the notes. A volunteer role-play cannot establish outcomes for borrowers.
+
+| Report separately for each channel, language and group | What to record |
+|---|---|
+| Reach | Attempts, failed starts, records received and calls that visibly ended on the handset |
+| Independence | Unaided, assisted, failed and unknown outcomes, including refusals |
+| Reliability | Missed or clipped turns, incorrect choices, lost concerns and the first failure step |
+
+The tab counts attempts, marks, records and the slowest service reply. Check handset behaviour
+manually. If the call route is unavailable, label any browser microphone run separately.
+
 ## One question for a branch
 
 Which figure do people most often misunderstand, and what happens when a person cannot

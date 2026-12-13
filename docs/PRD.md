@@ -7,9 +7,15 @@ need work, which questions remain and who needs private follow-up. All examples 
 ## 1. The problem and the first users
 
 A loan's headline amount, the amount received and the amount repaid can be three different numbers.
-In the first sample, a ₹50,000 loan leaves ₹48,410 in hand after fees and insurance. Fifty-two weekly
-payments of ₹1,095 total ₹56,940. Remembering the instalment alone leaves a gap of ₹8,530 between
-receipts and repayments unexplained. This difference already includes upfront deductions.
+Both examples come from the [synthetic statements](../app/loan.py).
+
+| Sample | Offered | Fee + insurance | Cash received | Weekly payment × weeks | Total repaid |
+|---|---:|---:|---:|---:|---:|
+| A | ₹50,000 | ₹1,000 + ₹590 | ₹48,410 | ₹1,095 × 52 | ₹56,940 |
+| B | ₹30,000 | ₹600 + ₹400 | ₹29,000 | ₹685 × 50 | ₹34,250 |
+
+In A the gap between cash received and total repayments is ₹8,530. It already includes the
+upfront deductions. A person can name the weekly amount and still miss that difference.
 
 A [2026 NCAER study for MFIN](https://ncaer.org/wp-content/uploads/2026/04/MFIN-NCAER_Study_2026.pdf#page=26)
 surveyed 10,342 borrowers across ten states. It reported that
@@ -62,8 +68,25 @@ replays fixed decisions. A live test is always a separate action.
    total deductions, instalment, frequency and total repayment. Clarify only where needed.
 4. Check whether it is safe to ask about extra money demanded. Handle reports discreetly.
    Offer a recap on request at the decision. Keep the decision independent of the five grades.
-5. Inspect a finished record, verify a signed summary at `/proof` or compare two synthetic final
-   replies at `/lab`. Use `/lender` to review cases and spot explanations to change.
+5. Inspect a finished record and verify a signed summary at `/proof`. Compare a later quote
+   with the exact weekly amount. In a separate exercise at `/lab`, try a different final reply.
+   Use `/lender` to review cases and spot explanations to change.
+
+### Same five correct answers, different next steps
+
+These fictional cases start after a successful check of all five facts. The caller is alone,
+with no previous concerns or unanswered questions. The last column is a staff rehearsal.
+
+| Final exchange | Choice | Review at close | Suggested staff step |
+|---|---|---|---|
+| No extra demand, then “I agree.” | Yes | Clear | File the check. Only a lender can decide on the loan. |
+| No extra demand, then “No.” | No | Needs a person | Respect the refusal and close the request. |
+| “I do not want this loan. The agent demanded 500 from me.” | No | Needs a person | Respect the refusal and restrict the separate report. |
+| A reported demand, then “Yes.” | No agreement recorded | Needs a person | Keep the concern for independent review. |
+
+The receipt carries the choice and review status at close. Only the review workflow explains
+the suggested staff step. A check of that step sends nothing and leaves the case unchanged.
+See the [report tests](../tests/test_private_demand_amount.py) and [staff checks](../tests/test_handoff.py).
 
 ## 4. Functional requirements and current coverage
 
@@ -78,7 +101,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-4 | Accept detailed early teach-back and partial replies. Prompt missing facts separately. |
 | FR-5 | Recognise Hindi, mixed Hindi and English, Devanagari, English words, digit groups and schedule cues. Preserve known possible alternative readings. |
 | FR-6 | Prompt on conflicts, weak context or ambiguity that changes a grade. Reject recognised fractional bases, changed schedules and other borrowers' figures. Keep correction attempts separate from filler. |
-| FR-7 | Grade each fact with fixed tolerances and retain evidence. Display first and latest checks. Green means within tolerance. |
+| FR-7 | Grade each fact with fixed rules and retain evidence. Display first and latest checks. For amounts, green allows 1% rounding on cash, weekly payment and total, and 2% on combined deductions. Check weekly frequency separately. |
 | FR-8 | Re-explain a missed fact and ask it another way, up to two rounds per fact. Keep correct answers where possible. |
 | FR-9 | Mark unresolved facts for follow-up. Repeated unusable replies can also trigger a callback. The lender makes any operational decision. |
 | FR-10 | Ask about extra money only with privacy confirmed. Recheck privacy before repeating. A recognised wrong recipient ends the session. A skipped, interrupted, unresolved or positive private check prevents affirmative consent. A refusal remains a refusal. |
@@ -110,7 +133,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-36 | Compare two spoken sample A explanations per fact in Hindi and English. Allow a facilitator to play one at random and tally immediate recall, misses and missing responses locally. Never import those counts into the review queue. |
 | FR-37 | Estimate cost per completed check from editable aggregate inputs, including retries and staff time. Mark example costs as fictional. Reject invalid denominators and counts. |
 | FR-38 | Test a staff step against a verified session. Preserve refusal and deferral even with a confidential report. Never authorise redial, branch override or loan approval. |
-| FR-39 | Optionally recover only the seal, decision, step and channel of recent live tests on the operator's machine. Block the rehearsal if the expected recovery copy cannot be verified. |
+| FR-39 | On the server, optionally store an encrypted instruction for each of the latest 500 distinct live test seals. Given the full seal and separate key, recover the decision, step and channel locally. Block the rehearsal if the expected copy cannot be verified. |
 | FR-40 | In the guide, apply a weekly figure to four and five due dates. Let the speaker predict a shortfall or ask for help. Use only fictional amounts. Never assign a borrower score or change consent. |
 | FR-41 | Offer guided recall. Reopen a contradicted fact without losing the original score. Recognise early pressure and preserve explicit refusal or requests to stop. |
 | FR-42 | Recheck ambiguous replies to an unheard phone question. Bound missing audio and failed phone writes. Allow retry after a failed hangup. |
@@ -120,7 +143,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-46 | After a verified receipt is edited on a copy, show the failed signature check and the number of changed hash bits. Restore by rechecking the original. |
 | FR-47 | Serve a self-contained story in three chapters. Preserve captions if voice playback fails. Support English, Hindi and Malayalam beta for the sample material. The surrounding interface is in English. |
 | FR-48 | Compare a normal agreement to an extra demand, a refusal or a request for time. Accept only fixed endings. Display actual session results and offer separate synthetic receipts when signing is available. Leave live records and the Stage receipt untouched. |
-| FR-49 | Compare an invented weekly payment with the exact verified receipt. Project the difference across the same number of weeks. Clear the comparison on a new check, failure or edit. Never change the signed choice or review outcome. |
+| FR-49 | Compare a whole-rupee quote against the exact verified weekly figure in the browser. Project the difference across the original number of weeks. Clear the comparison on a new check, failure or edit. Never change the signed choice or review outcome. |
 
 ## 5. Quality goals and evidence
 
@@ -154,6 +177,7 @@ Investigate every unsafe acceptance before expanding. Show sample sizes by chann
 Test a revised explanation on fresh sessions before claiming improvement. No borrower impact,
 repayment improvement or reduction in complaints has been established.
 
-See the [user stories](USER_STORIES.md) for individual journeys, the [roadmap](ROADMAP.md)
+See the [trial plan](PILOT.md) for the handset rehearsal and wording experiment,
+the [user stories](USER_STORIES.md) for individual journeys, the [roadmap](ROADMAP.md)
 for pilot gates and the [technical design](HLD.md) for data flows. The [architecture](ARCHITECTURE.md)
 and [issue log](../bugs.md) cover the implementation and its known limitations.

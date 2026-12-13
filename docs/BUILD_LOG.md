@@ -897,3 +897,16 @@ The staff checks passed 19/19. The integrated Python suite has 3,152 tests.
   ordinary charges, denials, hypothetical questions and non-financial counts. A further pass
   caught requests in the present tense and false holds on “one more document”. All 105 passed
   in the targeted run. These tests do not measure real speech recognition or field performance.
+
+## 13 December 2026 | Restore the hosted conversation
+
+- The deployment passed the CI suite and gave the expected HTML and audio. A fresh browser
+  could not start the story or typed session. Reproduced the HTTP 403 in a test that sends
+  the public HTTPS origin over the internal HTTP hop.
+- Used the exact Railway service domain to determine the browser scheme for API writes,
+  watch and voice connections and Secure cookies. Added a short Git revision header to
+  the health endpoint when a valid deployment SHA is available.
+- Added eight release checks. Five failed before the change. The focused privacy and hosting
+  run passed all 69 afterwards. Documented the public check, handset rehearsal, review
+  boundaries, current diagrams, sample receipts and the proposed borrower follow-up.
+  Handset testing still requires an operator with a phone.

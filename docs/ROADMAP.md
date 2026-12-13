@@ -1,8 +1,8 @@
 # Samjho roadmap
 
-**13 December 2026.** V2 is a prototype operating on synthetic statements. The first useful test
-with a lender is whether changing the explanation improves unaided recall while preserving the
-person's right to decline. The current app makes no operational lending decision.
+**13 December 2026.** V2 is a prototype operating on synthetic statements. The immediate priority
+is a complete rehearsal on a physical phone. The strongest next product question is whether a
+person can check a later payment request safely, on their own initiative, using only their voice.
 
 ## What runs now
 
@@ -13,15 +13,42 @@ person's right to decline. The current app makes no operational lending decision
 | Lender rehearsal | Compare 20 spoken alternatives across five facts and two languages. Tally one random version per listener and estimate batch costs locally. | No confirmed partner, durable outcome tracking or retention measurement. See the [pilot method](PILOT.md). |
 | Languages | Hindi and English support a free teach-back. Malayalam beta asks for one fact at a time using a limited number vocabulary and stricter agreement rule. | Test real audio and local phrasing independently before expanding each language. |
 | Decision | Recognise questions, hesitation and safety concerns. Read the active terms again on a standalone request before a decision. `/lab` compares two endings with identical correct answers. | The lab is synthetic. Recognising some phrases cannot identify all pressure, ambiguous speech or transcription errors. |
-| Evidence | Verify a full record against its chain or use `/proof` for an Ed25519 receipt with an optional offline record match. | The default signing key changes on restart. A valid signature cannot prove identity, willingness or review clearance. |
-| Review | `/lender` shows scoped records, case filters, suggested next steps, a printed summary, stored verification and first misses by fact. | No staff assignments, response deadlines, grievance access roles or completed referrals. A yes can still require review for unresolved questions or facts. A demand or missing private check prevents an affirmative outcome. |
+| Evidence | Verify a record against its chain. At `/proof`, verify an Ed25519 receipt and compare a quoted amount with the exact signed weekly figure. An offline tool can also match the full record. | The temporary key changes on restart. The comparison projects a difference over the signed term. It cannot establish what anyone collected. |
+| Review | `/lender` shows first misses, open questions and suggested next steps. A reviewer can test a proposed action against a sealed case. A refusal and a private report can coexist. | A rehearsal sends nothing. There are no staff assignments, restricted grievance accounts or completed referrals. The optional [recovery store](RECOVERY.md) retains only a limited instruction. |
 | Privacy and reliability | Signed viewer cookies, review codes outside URLs, request limits, selected log filtering, local-only replay access and voice interruption handling. | No durable user accounts, multi-worker controls or production retention policy. Providers and exported files need separate safeguards. |
 
 Nine synthetic examples run without speech keys in Hindi or English. Malayalam has its own walkthrough.
 The queue loads the nine standard cases separately. Inspect the live-test and synthetic counts
 independently. Seed data demonstrates the interface and must stay out of pilot metrics.
 
-## Next pilot decisions
+## First, try the current build on a phone
+
+Start with the [handset rehearsal](PILOT.md#handset-rehearsal). Use a fictional loan and check
+what the listener actually hears. Can they correct one amount, decline and finish without help?
+Does a separate concern survive? Keep failed attempts in the count. Fix the first reproducible
+failure and repeat the same task on the same channel. A successful typed session verifies only
+part of that journey.
+
+## Proposed next product steps
+
+1. **Let the caller check a later quote.** Today an operator can compare ₹1,100 with ₹1,095
+   in a browser. Prototype a caller-initiated voice check on synthetic terms. Ask the caller to
+   confirm the amount heard, then explain the ₹5 difference per week and the ₹260 difference
+   over 52 weeks. Test an exact match, a misheard number and a changed payment schedule.
+   An unknown schedule needs a person. Avoid projecting an unsupported total.
+2. **Follow a concern to resolution.** Give an independent reviewer a restricted case, a deadline
+   and a way to record the outcome separately from the original choice. Test whether the caller
+   can safely learn what happened. Keep a refusal closed. Never redial automatically.
+3. **Improve the explanation upstream.** Use repeated first misses to pick one confusing sentence.
+   Test another version with fresh listeners. Measure delayed recall, mistakes and reviewer effort
+   before adopting it. The current practice tool measures immediate recall only.
+
+Keep these experiments fictional until a partner can verify the statement version, maintain
+independent signing keys, identify the caller and check privacy before revealing even the existence
+of a loan. Include wrong recipients, lost phones, shared phones and unavailable keys in the tests.
+Always offer a safe way to stop.
+
+## Decisions before a lender pilot
 
 | Stage | Work to complete | Evidence needed before expansion |
 |---|---|---|
@@ -57,9 +84,10 @@ to pay has been established.
 
 ## Test and release gates
 
-The suite has **3,280 tests**. Run `python -m pytest -q` and `python -m eval.run_eval` in the
+The Python suite has **3,288 tests**. Run `python -m pytest -q` and `python -m eval.run_eval` in the
 project environment. The current text evaluation has 53 synthetic phrases and 71 checks for the
 first sample. A false green fails it. Maintain separate holdouts for new languages and noisy speech.
+Run the [browser and Node checks](TESTING.md) separately, including both weekly comparisons.
 No private recordings or real borrower details belong in the repository or demonstration.
 
 The [build log](BUILD_LOG.md) records the earlier work from 27 to 30 November. Round 2 introduced
@@ -68,7 +96,7 @@ English mode, optional question handling, phone calls, consented recording and a
 The earlier hosted smoke test and 15 phone calls with invented loan terms are historical evidence.
 They do not verify the current deployment, all V2 features or outcomes for actual borrowers.
 
-Refer to the [requirements](PRD.md), [architecture](HLD.md) and [module contracts](LLD.md) for the
+Refer to the [requirements](PRD.md), [system design](HLD.md) and [module contracts](LLD.md) for the
 current behaviour and evidence boundaries. The [user stories](USER_STORIES.md) and
 [architecture](ARCHITECTURE.md) describe the intended experience and implementation.
 Check the [issue log](../bugs.md) before planning a pilot.
