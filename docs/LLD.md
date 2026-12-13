@@ -1,10 +1,19 @@
 # Samjho low-level design
 
-**V2, 13 December 2026.** [High-level design](HLD.md) covers the user journeys and the trust
-boundaries. This document describes the contracts and failure modes of the running prototype.
-See the [architecture](ARCHITECTURE.md), [user stories](USER_STORIES.md) and [issue log](../bugs.md).
-The app serves one process. Session IDs, loan tokens, call state, limits, viewer secrets, queue
-entries and temporary signing keys are local to that process.
+**V2, 13 December 2026.** When Leela says “₹48,410”, the current question matters. The
+same amount can be right for cash and wrong for total repayment. Follow that number from
+[the statement](#2-statement-selection-and-eligibility) through [grading](#3-number-parsing-assignment-and-grading),
+[a correction](#how-a-recheck-works) and [the sealed record](#9-ledger-verification-and-receipts).
+
+| If you are working on | Start here |
+|---|---|
+| Conversation rules | [Components](#1-components) · [Session states](#4-session-protocol-and-decisions) · [Answers](#answers) · [Malayalam beta](#malayalam-beta) |
+| Screens and transports | [Practice](#5-independent-practice-and-demonstrations) · [HTTP and events](#6-http-browser-scope-and-live-events) · [Speech](#7-speech-worker-and-failure-handling) · [Phone](#8-phone-access-and-limits) |
+| Evidence and privacy | [Records and receipts](#9-ledger-verification-and-receipts) · [Review](#10-review-and-improvements) · [Recording](#11-recording-playback-and-privacy) · [Checks](#12-verification-and-limits-of-evidence) |
+
+See the [architecture](ARCHITECTURE.md), [high-level design](HLD.md), [user stories](USER_STORIES.md)
+and [issue log](../bugs.md). The app runs in one process. Session IDs, loan tokens, call state,
+limits, viewer secrets, queue entries and temporary signing keys are local to that process.
 
 ## 1. Components
 
@@ -27,15 +36,22 @@ entries and temporary signing keys are local to that process.
 
 ## 2. Statement selection and eligibility
 
-`Loan` carries the ID, lender, sanctioned amount, processing fee, insurance, instalment, frequency,
-count, total repayable, stated APR, grievance details, optional insurance cover and metadata.
+The Key Fact Statement (KFS) supplies the terms. [`Loan`](../app/loan.py) carries the ID,
+lender, sanctioned amount (the amount offered), processing fee, insurance, instalment, frequency,
+count, total repayable, stated annual percentage rate (APR), grievance details, optional insurance cover and metadata.
 `deductions = processing_fee + insurance` and `cash_in_hand = sanctioned - deductions`.
 The guide also shows `total_repayable - cash_in_hand`, which already includes the deductions.
 
-| Synthetic loan | Sanctioned | Fee | Insurance | Cash | Weekly | Weeks | Repay | Above cash | Stated APR |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `SAMPLE-JLG-50000` | ₹50,000 | ₹1,000 | ₹590 | ₹48,410 | ₹1,095 | 52 | ₹56,940 | ₹8,530 | 32.8% |
-| `SAMPLE-JLG-30000` | ₹30,000 | ₹600 | ₹400 | ₹29,000 | ₹685 | 50 | ₹34,250 | ₹5,250 | 35% |
+| Statement field | Sample A | Sample B |
+|---|---:|---:|
+| Loan ID | `SAMPLE-JLG-50000` | `SAMPLE-JLG-30000` |
+| Sanctioned | ₹50,000 | ₹30,000 |
+| Fee + insurance | ₹1,000 + ₹590 | ₹600 + ₹400 |
+| Cash in hand | ₹48,410 | ₹29,000 |
+| Weekly payment × weeks | ₹1,095 × 52 | ₹685 × 50 |
+| Total repaid | ₹56,940 | ₹34,250 |
+| Total above cash | ₹8,530 | ₹5,250 |
+| Stated APR | 32.8% | 35% |
 
 `GET /api/loans` returns the public fields of both samples. Omitting the selection starts the first
 loan. A sample ID works for typed, browser mic and phone sessions in Hindi, English and Malayalam.
@@ -67,6 +83,28 @@ the following rules.
 
 ## 3. Number parsing, assignment and grading
 
+**What does Leela's number refer to?** [Parsing](../app/hi_numbers.py) reads the value.
+[`assign`](../app/grade.py) uses nearby words and the current question to name the fact.
+`judge` then compares the evidence with that fact on the selected statement.
+
+```mermaid
+flowchart TD
+    A["I get 48410 in hand"] --> B["Read 48410"]
+    C["I repay 48410"] --> D["Read 48410"]
+    B -->|in hand| E["Cash expected 48410"]
+    D -->|repay| F["Total expected 56940"]
+    E --> G["Exact match, green"]
+    F --> H["About 15% short, red"]
+    classDef core fill:#093934,color:#fff7df,stroke:#51b8a8
+    classDef choice fill:#ffda94,color:#202317,stroke:#bf792c
+    class G core
+    class H choice
+```
+
+These are two separate English replies on sample A. An explicit repayment cue keeps the
+second amount attached to total even though it matches the cash figure exactly.
+See [context tests](../tests/test_fact_context.py) and [amount checks](../tests/test_amount_safety.py).
+
 The teaching order in `FACTS` is `cash_in_hand`, `deductions`, `instalment`, `frequency` and
 `total`. `truth(loan, fact)` maps the last key to `total_repayable`. The number of weeks and
 APR are outside the five checks.
@@ -86,11 +124,15 @@ cover every recognition error.
 `parse_frequency` recognises weekly, monthly, fortnightly, daily and multiple payments per week.
 Every other week and twice per week fail the weekly check. Ambiguous or negated periods
 can require clarification. An explicit week count or clearly inconsistent month or year term
-can disqualify a weekly answer. This is a contradiction check, not an additional duration score. It considers
+can disqualify a weekly answer. Duration only checks for contradictions. The parser considers
 negations and stronger repeated-period cues. `parse_count` and `parse_duration` separate payment
 counts and durations. A number of weeks alone need not establish a schedule.
 
 ### `grade.assign(text, loan, target=None)`
+
+`target` names the fact Samjho just asked about. During free recall it is `None`.
+The keyword-only flag `monday_recheck` defaults to `True`. The first guided schedule
+question passes `False` to distinguish it from the later Monday example.
 
 1. Normalise supported digit runs and speech fragments. Drop amount candidates that are counts or
    contextually excluded. Join a round thousand or hundred and its remainder across a short pause
@@ -99,11 +141,15 @@ counts and durations. A number of weeks alone need not establish a schedule.
    total have separate vocabularies. Correction, negation, echoed words, conflicting alternatives
    and sanctioned-amount context affect which evidence survives.
 3. A single uncued response can answer an amount target. Otherwise `_closest_by_size` can infer
-   a nearby fact within its relative gap bound. Explicit cues can replace a size guess. Fractions, other borrowers' figures and totals stated before extra costs are filtered using the surrounding words. Explicitly itemised amounts can still be added. A number negated immediately
+   a nearby fact when the relative gap is below 45%. This selects a candidate for judging.
+   A much smaller tolerance determines credit. Explicit cues can replace a size guess.
+   Surrounding words filter fractions, other borrowers' figures and totals stated before
+   extra costs. Explicitly itemised amounts can still be added. A number negated immediately
    before or after it is excluded. An explicit repayment amount cannot earn cash credit by size.
    A narrow exception accepts a bare amount followed by the Hindi instalment word at the total prompt. Two
    unlabelled guesses alone do not establish both facts. Conflicts can trigger confirmation.
-4. Sum recognised deduction parts under the 20% cap. Track the number of parts and their quoted
+4. Sum recognised deduction parts. Each candidate must be at most 20% of the sanctioned amount.
+   Track the number of parts and their quoted
    fragments. Recognised claims of no deductions or full cash can also be assessed.
 5. During another amount question require a strong schedule cue. A frequency target also accepts
    supported descriptions of the next due date. A correction can replace an earlier schedule. A switch between weekly and monthly during the term cannot count as a fixed weekly schedule.
@@ -139,6 +185,11 @@ A different weekday, a contradiction or a question cannot supply this evidence.
 - The session may subsequently mark a fact `unclear`. A missing first check is `not asked`,
   distinct from a recorded grey check. The final score counts green facts only.
 
+For instance, ₹1,100 is ₹5 above the weekly amount. The relative gap is about 0.46%,
+within the 1% allowance. The session gives credit and reads ₹1,095 back. If Leela says
+`1095 or maybe 1200` at that question, the conflicting amounts yield amber even though
+the first number matches. [Spoken precision tests](../tests/test_spoken_precision.py)
+
 ## 4. Session protocol and decisions
 
 `make_session(loan=SAMPLE_LOAN, lang="hi", recording=False, *, synthetic=False)` selects
@@ -157,13 +208,52 @@ queue insertion and provider answers.
 | `alone` | If alone, enter `private`. Someone nearby, a delay request or repeated uncertainty can skip the private question and flag `CALLBACK`. |
 | `private` | A recognised demand flags `HOLD_REVIEW` before the engine handles a refusal or stop in the same reply. A repeat request returns to `alone`. Otherwise a clear answer advances to the separate decision. |
 | `final_consent` | Decide, answer a question, read the terms again or recheck a hesitant reply. The usual `_decide` path logs the decision and says a closing recap. |
-| `done` | Append the sealed summary, attempt a receipt, emit the record and attempt queue insertion for a live test. |
+| `done` | Append the summary and end marker, attempt a receipt, prepare a record event and attempt queue insertion for a live test. |
 
-`_next` visits facts in teaching order. A fresh probe differs from a repair. Repeated unusable
-filler can skip a fact with a callback without consuming repair rounds. Three unusable replies in
-a bounded yes/no step can end the check or skip a private question. A recognised stop can finish
+### How a recheck works
+
+[`Session._next`](../app/flow.py) scans in teaching order after grading a reply. It skips
+green, exhausted (`unclear`) and unanswered facts. For the **first remaining fact**, a
+probe asks a new question. A repair explains a gap and asks for another answer.
+
+```mermaid
+flowchart TD
+    A{"Any fact left to check?"} -->|No| B["Ask about privacy"]
+    A -->|Yes| C{"Missing and never probed?"}
+    C -->|Yes| D["Ask once without using a repair"]
+    C -->|No| E{"Fewer than two repairs?"}
+    E -->|Yes| F["Count a repair and explain again"]
+    D --> G["Wait for the next reply"]
+    F --> G
+    E -->|No| H["Mark unclear and flag review"]
+    H -->|Skip that fact| A
+    classDef core fill:#093934,color:#fff7df,stroke:#51b8a8
+    classDef choice fill:#ffda94,color:#202317,stroke:#bf792c
+    class B,G core
+    class H choice
+```
+
+**Trace a correction.** On sample A in English, start with `Yes` and `Next`. Then use
+`I get 50000 in hand, 1590 deducted, 1095 every week, total 56940`.
+
+| Point in the session | Cash verdict | State after the turn | What the caller hears |
+|---|---|---|---|
+| First recall | `red`, ₹50,000 | `check` with `target=cash_in_hand` and `rounds["cash_in_hand"]=1` | Why the payout is lower, then a new cash question. |
+| Leela replies `48410` | `green`, ₹48,410 | `alone` with `target=None` | Acknowledgement and the privacy question. |
+| Later at close | First `red`, latest `green` | `done` | The outcome depends on the later replies. |
+
+The score moves from **4/5 to 5/5**. [`_fact`](../app/flow.py) keeps the first status and
+replaces the current verdict. The repair count stays at one. A later contradiction during
+another fact check can reopen a green result without resetting its budget.
+See [changed-answer tests](../tests/test_changed_answer.py).
+
+Three consecutive filler replies during `check` can skip a fact with a callback without
+consuming repair rounds. Three unusable replies in a bounded yes/no step can end the
+check or skip a private question. A recognised stop can finish
 as `stopped`. `abandon` can seal an interrupted active session as `incomplete` with a callback.
 An expired session or process loss can leave no record.
+
+### Privacy and the final choice
 
 A Hindi request for English amounts changes the spoken numbers. Repetition and assistance are
 separate from a decision. Strong demands for extra money and affordability concerns can raise a
@@ -193,7 +283,7 @@ decision rules use `consent_answer` plus context checks.
   number words. The same report detector also runs outside this question. Check the object
   of the request and look for a separate report alongside an ordinary payment or denial.
   A bare number, a question about a hypothetical fee or a count of documents alone does
-  not establish a demand. The examples are regression cases, not complete language coverage.
+  not establish a demand. The examples test known phrases. Novel phrasing can still fail.
 - In Hindi and English, a detected demand or missing private answer prevents `given`.
   A recognised open question about unpriced payment charges has the same effect. Keep the
   actual words in the restricted record, append `agreement_withheld` and issue `not_given`.
@@ -210,9 +300,14 @@ decision rules use `consent_answer` plus context checks.
 
 ### Answers
 
-`app/answer.py` tries fixed intents first. It covers the selected statement, including the
+[`app/answer.py`](../app/answer.py) tries fixed intents first. It covers the selected statement, including the
 insurance cost and stated cover where available. Multiplication questions can compare total
-payments with both sanction and cash received. `app/payment.py` recognises missing fees and catch-up terms across the guide, Hindi and English, including turns without a question mark. The session keeps that question for human review and withholds agreement. The Hindi and English session can retain a recognised unofficial payment report before acting on a stop, refusal or privacy change. At the final choice a recognised new listener or force stops the exchange without a recap. An explicit refusal stands. For some uncovered questions during explanation,
+payments with both sanction and cash received. [`app/payment.py`](../app/payment.py)
+recognises missing fees and catch-up terms across the guide, Hindi and English, including
+turns without a question mark. The session keeps such a question for human review and
+withholds agreement.
+
+For some uncovered questions during explanation,
 teach-back help or the decision, an enabled Hindi or English session can send the current
 question to Gemini. The prompt lists topic labels and omits the loan object. A four-thread pool
 bounds parallel requests. The caller waits at most three seconds. `_selected_answer` accepts
@@ -325,6 +420,19 @@ a structured result and a finished flag, followed by a spoken lesson. A stop or 
 returns no result. No raw transcript, signed proof or case is published outside the exercise.
 
 ## 6. HTTP, browser scope and live events
+
+**How the opening moves.** [The story](../web/story.js) uses the centre of the viewport to
+choose the active chapter. [The print](../web/story-field.js) uses a separate value between
+zero and one, the fraction of the distance travelled to the first chapter. Each animation
+frame eases toward that value and interpolates the centre, size, lighting and background.
+Keeping the ridge count fixed avoids a visible jump as the print gets smaller. Paused and
+reduced-motion views use the chapter endpoints. The SVG fallback moves a single drawing.
+
+**How the speakers differ.** [Stage](../web/stage.js) labels each turn. [The two layouts](../web/focus.css)
+place the borrower on the right in rose and Samjho on the left in cyan. Microphone activity
+can tint the outer ridges. The five inner bands follow the graded facts independently.
+The tab icon uses a local SVG and a three-size ICO fallback.
+
 
 `GET /healthz` reports process health. Its JSON remains `{"ok": true}`. A 40-digit hexadecimal
 `RAILWAY_GIT_COMMIT_SHA` adds the first 12 characters as `X-Samjho-Revision`. Otherwise the
@@ -462,17 +570,53 @@ is static. Long captions can pause a running example for reading.
 
 ## 9. Ledger, verification and receipts
 
-`Ledger.append` adds `seq`, millisecond-resolution `t`, `kind` and event data. The ledger can
+The **ledger** is the session's ordered event log. A **seal** is the final SHA-256 digest,
+a value calculated from every entry in order. A **receipt** signs selected fields and
+that seal so a verifier with the trusted public key can check the issuer's summary.
+
+```mermaid
+flowchart TD
+    A["Session events"] --> B["Link each ledger entry to the last hash"]
+    B --> C["Append summary and session end"]
+    C --> D["Full record and final seal"]
+    D --> E["Try to sign selected fields"]
+    E --> F["Record event with optional receipt"]
+    D -->|Live test| G["Copy for review"]
+    G --> H["Queue in process memory"]
+    G -.->|If enabled and verified| I["Encrypted local instruction"]
+    classDef core fill:#093934,color:#fff7df,stroke:#51b8a8
+    classDef choice fill:#ffda94,color:#202317,stroke:#bf792c
+    class D,F core
+    class I choice
+```
+
+The branches show how the worker uses the finished record. [`_finish`](../app/flow.py) prepares the
+`record` event before attempting the live review copy. It returns events to the transport
+after that attempt. A browser disconnect can therefore hide a result already in Review.
+The optional recovery write runs inside [`records.add`](../app/records.py) before insertion
+into the in-memory queue. The recovery file holds only the full seal, decision, step and
+channel. The [replay recorder](#11-recording-playback-and-privacy) is separate.
+
+| Session activity | Event sent to the browser | Entry in the ledger |
+|---|---|---|
+| Caller replies | `heard` | `heard`, including the active state and target in Hindi and English |
+| Session speaks | `say` | `said`, the line selected by the session. Playback can still fail. |
+| Cash changes after correction | `fact` with expected amount and round | Another `verdict`. The earlier entry stays intact. |
+| Report raises a hold | `case` with `HOLD_REVIEW` | `case`. A transport warning such as `VOICE_UNAVAILABLE` does not add a review case. |
+| Session closes | `state` set to `done`, then `record` | `summary` and `session_end`. The receipt sits outside the ledger. |
+
+[`Ledger.append`](../app/record.py) adds `seq`, millisecond-resolution `t`, `kind` and event data. The ledger can
 include `session_start`, `said`, `heard`, `answered`, `question_for_lender`, `verdict`, `case`,
 decision checks, `terms_read_back`, `consent`, `abandoned`, `summary` and `session_end`.
 A timestamp rounding to a whole second would lose its decimal in browser JSON, so every
 such value gets a 1 ms offset. Whole rupee values use integers.
 
-```
+```text
 canon(entry) = json.dumps(entry, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-h[0]         = "0" * 64
-h[i]         = sha256_hex( h[i-1] + canon(entry[i]) )   encoded as UTF-8
-seal         = h[last]
+head = "0" * 64
+for entry in entries:
+    head = sha256_hex(utf8(head + canon(entry)))
+seal = head
 ```
 
 `Session.summary` stores `session_id`, `loan_id`, `language`, five `facts` with status,
@@ -486,7 +630,14 @@ sealed copy. `POST /api/verify` accepts up to 500,000 bytes of a disposable full
 `valid`. This sends the copy to the server. It cannot issue a receipt. A consistent rewritten
 chain could pass if an attacker also replaced the seal.
 
-`Session._finish` attempts `receipts.issue` on its verified record with matching loan fields.
+| Change made to a copy | Check that detects it |
+|---|---|
+| Raise the displayed first score from 4 to 5 | The displayed fields differ from the last `summary` entry. |
+| Edit the recorded answer and leave the seal alone | Recomputing the chain yields a different seal. |
+| Rewrite entries, summary and seal consistently | The chain alone can pass. Match the full record against the original signed receipt under a trusted key. |
+| Change `review_needed` on a version 2 receipt | The Ed25519 signature fails even if the score and figures still match. |
+
+`Session._finish` attempts [`receipts.issue`](../app/receipts.py) on its verified record with matching loan fields.
 A signing error leaves the record available. A queue insertion error can likewise leave a valid
 record outside the queue. The receipt consists of `document` and a base64 Ed25519 `signature`.
 The domain prefix is `Samjho receipt v2` followed by a newline (v1 for legacy files).
@@ -610,7 +761,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **3,824 tests** and
+Run `python -m pytest -q` in the project environment for the **3,825 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

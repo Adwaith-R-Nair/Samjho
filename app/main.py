@@ -545,6 +545,11 @@ def index() -> FileResponse:
     return FileResponse(WEB_DIR / "story.html")
 
 
+@app.api_route("/favicon.ico", methods=["GET", "HEAD"], include_in_schema=False)
+def favicon() -> FileResponse:
+    return FileResponse(WEB_DIR / "print" / "samjho.ico", media_type="image/x-icon")
+
+
 @app.get("/classic")
 def classic() -> FileResponse:
     return FileResponse(WEB_DIR / "index.html")
@@ -559,7 +564,7 @@ class PublicAssets(StaticFiles):
         synthetic = file.as_posix() == "audio/her-teachback.m4a" or (
             file.parent == Path("spoken") and file.match("sample-*.mp3"))
         artwork = file.as_posix() in {
-            "print/call.webp", "print/cash.webp", "print/rain.webp",
+            "print/call.webp", "print/cash.webp", "print/rain.webp", "print/samjho.svg",
             "print/fraunces.woff2", "print/fraunces-italic.woff2", "print/dm-sans.woff2",
         }
         if not public_page and not synthetic and not artwork:

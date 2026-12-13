@@ -150,3 +150,57 @@ body.focus-mode::before {
   .focus-mode #decision { animation:impress .48s ease-out }
   @keyframes impress { from { transform:scale(.94); opacity:.45 } }
 }
+
+/* Keep the speaker visible even when a long reply wraps or speech is muted. */
+#running #dialogue article {
+  --speaker:var(--cyan);
+  --direction:90deg;
+  position:relative;
+  width:96%;
+  margin-inline:0 auto;
+  padding:clamp(9px,1.5vh,18px) clamp(12px,1.5vw,26px);
+  text-align:left;
+  border:1px solid color-mix(in srgb,var(--speaker) 21%,transparent);
+  border-radius:4px 22px 22px;
+  background:linear-gradient(var(--direction),color-mix(in srgb,var(--speaker) 11%,transparent),transparent 95%);
+}
+#running #dialogue article[data-speaker=heard] {
+  --speaker:var(--rose);
+  --direction:270deg;
+  margin-inline:auto 0;
+  border-radius:22px 4px 22px 22px;
+  text-align:right;
+}
+#running #dialogue article::before {
+  content:""; position:absolute; left:-1px; top:14px; height:calc(100% - 28px);
+  width:3px; border-radius:3px; background:var(--speaker);
+  box-shadow:0 0 14px color-mix(in srgb,var(--speaker) 56%,transparent);
+}
+#running #dialogue article[data-speaker=heard]::before { left:auto; right:-1px }
+#running #dialogue p:not(.gloss) { color:color-mix(in srgb,var(--ink) 74%,var(--speaker)); text-wrap:pretty }
+#running #dialogue .eyebrow {
+  color:var(--speaker); display:flex; gap:10px; align-items:center; justify-content:flex-start;
+}
+#running #dialogue .her { flex-direction:row-reverse }
+#running #dialogue .eyebrow::after { content:none }
+#running #dialogue .eyebrow::before {
+  content:""; display:block; width:22px; height:14px; opacity:1;
+  background:currentColor;
+  clip-path:polygon(0 35%,10% 35%,10% 65%,0 65%,0 35%,22% 35%,22% 16%,32% 16%,32% 84%,22% 84%,22% 35%,45% 35%,45% 0,55% 0,55% 100%,45% 100%,45% 35%,68% 35%,68% 18%,78% 18%,78% 82%,68% 82%,68% 35%,90% 35%,90% 30%,100% 30%,100% 70%,90% 70%,90% 35%);
+}
+#running #signal[data-speaker=her] { color:var(--rose) }
+#running #dialogue.dense article { padding-block:8px }
+#running #dialogue.dense article + article { margin-top:8px }
+#running #dialogue.compact .gloss { text-align:left }
+#voiceArt[data-tone]:not([data-tone=neutral])::before {
+  background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--tone) 16%,transparent),transparent);
+}
+@media(max-width:780px) {
+  #running #dialogue article { width:98%; padding:9px 12px }
+  #running #dialogue article + article { margin-top:8px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #running #dialogue article { animation:reply-in .38s cubic-bezier(.2,.72,.26,1) }
+  #running #dialogue article[data-speaker=heard] { --offset:10px }
+  @keyframes reply-in { from { opacity:0; transform:translate(var(--offset,-10px),4px) } }
+}

@@ -1,16 +1,26 @@
 # Can a clearer explanation help someone remember a fee?
 
-Samjho is a prototype for a lender's training and operations teams. This is a proposed test
-with invented terms. No lender has agreed to run it. The current app measures answers during
-the conversation. It cannot establish understanding tomorrow, freedom from pressure, identity
-or whether someone should receive a loan.
+Suppose a listener remembers a ₹1,000 fee but forgets ₹590 for insurance. Would she recall
+the full **₹1,590 deduction** if she heard the total first? Samjho lets a trainer rehearse
+that question today. Finding out what she remembers tomorrow takes a separate study.
+
+**Proposed pilot using fictional terms.** No lender has agreed to run it. The prototype
+cannot establish identity, freedom from pressure or whether someone should receive a loan.
+
+| Question | Where to check | What counts |
+|---|---|---|
+| Can someone finish on the device? | [Handset rehearsal](#handset-rehearsal) | Every attempt, including failed starts. Track help and receipt of a record separately. |
+| Which explanation is easier to recall immediately? | [Wording practice](#run-a-short-practice-round) | One version per fresh listener. Count missing replies too. |
+| Does the effect last? | [Proposed follow-up](#what-would-count-as-evidence) | Independent next-day recall, with permission and missing counts. |
+| How much effort does it take? | [Cost estimate](#what-it-costs) | Costs from all attempts divided by completed checks, including completed refusals. |
 
 ## Handset rehearsal
 
 Try the current build on the operator's own phone before inviting another listener. This checks
 the device and the conversation. A separate experiment below tests the wording.
 
-1. **Prepare.** Follow the [phone setup](../README.md) and [rehearsal checks](TESTING.md).
+1. **Prepare.** Use an operator setup with calling enabled. The public demo has dialling off.
+   Follow the [local setup](../README.md#run-locally) and [phone checks](TESTING.md#real-phone-rehearsal).
    Use a private space, a verified destination, fictional terms and recording off. Calls can cost
    money. On Stage select English and sample A. Open **Device rehearsal** and enable
    **Count attempts in this tab** before placing the call. Leave the projector off.
@@ -37,8 +47,10 @@ the notes. A volunteer role-play cannot establish outcomes for borrowers.
 | Independence | Unaided, assisted, failed and unknown outcomes, including refusals |
 | Reliability | Missed or clipped turns, incorrect choices, lost concerns and the first failure step |
 
-The tab counts attempts, marks, records and the slowest service reply. Check handset behaviour
-manually. If the call route is unavailable, label any browser microphone run separately.
+The [device tally](../web/rehearsal.js) counts mic and phone attempts, marks, records and
+the slowest reported reply by channel and language. A dropped call can produce an incomplete
+record. Mark how the attempt went even if the record arrived. Check handset behaviour manually.
+If the call route is unavailable, label any browser microphone run separately.
 
 ## One question for a branch
 
@@ -57,15 +69,34 @@ place during any comparison.
 
 ## Run a short practice round
 
-1. Open [Review](http://localhost:7860/lender). Expand **What to explain again**. Keep
+Use **sample A** throughout. In this exercise A and B label two [spoken explanations](../app/wording.py)
+of that same loan. For deductions, the order of the figures changes.
+
+```mermaid
+flowchart TD
+    one["One new listener"] --> select{"Play one at random"}
+    select --> a["A · Fee and insurance first"]
+    select --> b["B · Total first"]
+    a --> ask["How much is taken off at the start?"]
+    b --> ask
+    ask -->|₹1,590| right["Recalled"]
+    ask -->|Another answer| wrong["Missed"]
+    ask -->|Silence| missing["No response"]
+    classDef correct fill:#093934,color:#fff7df,stroke:#51b8a8
+    classDef attention fill:#ffda94,color:#202317,stroke:#bf792c
+    class right correct
+    class wrong,missing attention
+```
+
+1. Open [Review](https://samjho-production.up.railway.app/lender) or [local Review](http://localhost:7860/lender).
+   Expand **What to explain again**. Keep
    synthetic and live tests separate. Compare first misses with the number actually asked.
    A person who did not reach a question supplies no grade for it.
-2. Follow the suggested fact into **Test an explanation**. This always uses sample A,
-   independent of the selected case. The five comparisons each have an English and a Hindi
-   version. A and B here mean two explanations of the same fictional terms.
+2. Open **Test an explanation** → **Compare wording**. Choose **Deductions** for this
+   example. Each of the five facts has two versions in English and two in Hindi.
 3. Preview both versions privately. For example, one explanation of deductions adds ₹1,000
    and ₹590. The other gives ₹1,590 first and then breaks it down.
-4. For each willing new listener, turn the screen away and play **one** random version.
+4. For each willing new listener, turn the screen away and choose **Play one at random**.
    Ask the displayed question without hints. Mark recalled, missed or no response. For this
    exercise use the exact amount or the weekly frequency. These human marks are independent
    of the application's automated grading tolerances.
@@ -74,9 +105,12 @@ place during any comparison.
    No outcome, name or recording is sent to the server. Switching language or fact shows
    the corresponding separate counts.
 
-An immediate recall check can catch confusing wording. A few practice rounds cannot show
-that a script is better. The app does not test statistical significance or automatically
-change a real disclosure.
+**Read the counts for each version separately.** The [tally](../web/pilot.js) shows
+recalled answers out of all marked rounds, including missed answers and no response. Here, ₹1,600
+counts as a miss for deductions. The [conversation](PRD.md#how-to-read-a-score) would credit it
+as **Almost** and read back ₹1,590. Keep these measures separate. A few practice rounds
+cannot establish which script is better. The app makes no statistical test or automatic change
+to a disclosure.
 
 ## What would count as evidence
 
@@ -106,10 +140,14 @@ batch cost = carrier and speech costs + staff cost + other costs
 cost per completed check = batch cost / completed checks
 ```
 
-The optional example is fictional. With 100 starts, 80 completions, ₹400 in service costs,
-₹20 in other costs and 60 staff minutes at ₹300 per hour, the batch costs ₹720. That gives
-₹9 per completion. With the same costs and only 40 completions, it becomes ₹18. Zero
-completions leaves the cost per completion undefined.
+Choose **Load fictional example**. For 100 starts, ₹400 in service costs, ₹20 in other costs
+and 60 staff minutes at ₹300 per hour, the batch costs ₹720. Change only the completed count.
+
+| Completed checks | Calculation | Cost per completion |
+|---:|---|---:|
+| 80 | ₹720 ÷ 80 | ₹9 |
+| 40 | ₹720 ÷ 40 | ₹18 |
+| 0 | Division by zero | Undefined. The calculator requires at least one completion. |
 
 For a buying decision compare the same eligible batch against the branch's current staff
 time and costs, including rework. Confirm safe reachability and participation before

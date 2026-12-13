@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+  <link rel="icon" href="/static/print/samjho.svg" type="image/svg+xml" sizes="any">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#0d0b16">
@@ -24,9 +26,11 @@
     <symbol id="sound" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
   </svg>
   <div id="art" aria-hidden="true">
-    <img class="visible" data-still="call" src="/static/print/call.webp" alt="" fetchpriority="high">
-    <img data-still="cash" src="/static/print/cash.webp" alt="" fetchpriority="low">
-    <img data-still="rain" src="/static/print/rain.webp" alt="" fetchpriority="low">
+    <div class="plates">
+      <img class="visible" data-still="call" src="/static/print/call.webp" alt="" fetchpriority="high">
+      <img data-still="cash" src="/static/print/cash.webp" alt="" fetchpriority="low">
+      <img data-still="rain" src="/static/print/rain.webp" alt="" fetchpriority="low">
+    </div>
     <canvas id="field"></canvas>
     <svg id="fieldFallback" hidden></svg>
     <canvas id="weather" hidden></canvas>

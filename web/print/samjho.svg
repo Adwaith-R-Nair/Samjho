@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Samjho</title>
+  <rect width="32" height="32" rx="8" fill="#20143f"/>
+  <g fill="none" stroke-linecap="round" stroke-width="2.4">
+    <path stroke="#b39aff" d="M5 16C5 1 27 1 27 16c0 3-.4 6-1.6 8.7"/>
+    <path stroke="#decfff" d="M6.2 23c2-2.5 2.6-5 2.9-8a7 7 0 0 1 13.9 1c0 4.6-.9 8-2.9 11"/>
+    <path stroke="#a690ff" d="M10 25.5c2.3-3.3 3-6.7 3-9.5a3 3 0 1 1 6 0c0 4.3-1.5 8.5-3.5 11"/>
+    <path stroke="#70fff1" d="M16 16c0 1.7-.2 3.2-.7 4.9"/>
+  </g>
+</svg>

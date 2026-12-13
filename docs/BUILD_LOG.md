@@ -4,6 +4,8 @@ How Samjho was built during Round 2 and the finale of the Scaler x Wispr Flow "I
 in order, including what was decided, what was built, what broke, and how each problem was handled. Updated in the
 same commit as each feature or fix. Times are IST. Everything here happened; nothing is reconstructed or staged.
 
+[Current walkthrough](EXPLAINED.md) · [Architecture](ARCHITECTURE.md) · [Reproduce the checks](TESTING.md) · [Bug register](../bugs.md) · [Latest changes](#13-december-2026--a-continuous-print-and-a-visual-guide)
+
 ## Ground rules for the build
 - Round 2 code was written during its build window. The finale permits pre-event changes. The Round 1 idea and research existed before 27 Nov; no code did.
 - Built by voice: Adwaith dictates instructions to Claude Code with Wispr Flow (see FLOW_LOG.md).
@@ -1012,3 +1014,25 @@ The narrow canvas needed its own coordinate system to keep the pointers on the c
 Tested mixed grades and a correction, then checked that the private question removed the colours.
 The static print remains available without WebGL or with reduced motion. Added browser checks for
 the five pointers, first and current colours and switching motion off.
+
+## 13 December 2026 | A continuous print and a visual guide
+
+The cover switched straight to the small print at the chapter boundary. On phones the
+artwork could disappear during that change. Separated the visual progress from the chapter
+switch. The same ridges now travel with the scroll, including on the way back. A long
+Malayalam cover changed height when its language picker moved, so the cover keeps its
+height during the crossing. Motion preferences still take priority.
+
+Compared the two voices with the early demo. Rose borrower replies now sit on the right
+and cyan Samjho replies on the left. Stronger bands keep the five results distinct.
+Added a local fingerprint tab icon to all eight pages and limited the asset list to the
+new artwork. The public server still has telephone dialling and recording disabled.
+
+Reworked the documentation around Leela’s loan, including a five-question introduction,
+a ₹1 lakh statement and 20 Mermaid diagrams. Rendered all charts locally. Clarified that
+a yellow rounded answer can earn recall credit and that the receipt still uses exact rupees.
+The question classifier gets the question and topic instructions. The app keeps the statement.
+
+Verified the forward and reverse transition in Chrome, the mixed answers and privacy reset,
+and the three browser sizes with accessibility checks. The test run passed 3,825 Python
+tests with 13 dependency warnings, 71/71 evaluation checks and 20 Node tests.

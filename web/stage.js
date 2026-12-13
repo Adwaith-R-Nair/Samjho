@@ -286,7 +286,9 @@ function syncSignal() {
     if (now - last < 40) return;
     last = now;
     const voice = window.samjhoVoice;
-    const node = voice.analysers()?.[voice.micOpen() ? "her" : "samjho"];
+    const speaker = voice.micOpen() ? "her" : "samjho";
+    const node = voice.analysers()?.[speaker];
+    if ($("signal").dataset.speaker !== speaker) $("signal").dataset.speaker = speaker;
     if (!node) return;
     node.getByteFrequencyData(bins);
     let bars = "";

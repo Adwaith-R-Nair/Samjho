@@ -1,17 +1,70 @@
 # Samjho bug register
 
-Updated 13 December 2026. Evidence is synthetic unless the entry explicitly refers to earlier
-testing. The [build log](docs/BUILD_LOG.md) records the sequence of changes. The
-[test guide](docs/TESTING.md) explains how to reproduce the checks.
+**A borrower can get 5/5, refuse the loan and still need confidential review.** An earlier
+build lost a report of a ₹500 demand. The example below walks through the fix and the
+automated tests that guard against the same mistake.
+
+[Worked example](#follow-a-payment-report) · [Fixed issues B01 to B18](#fixed-and-covered) ·
+[Independent review B19 to B38](#independent-review-fixes) · [Open risks](#open-risks) ·
+[Test guide](docs/TESTING.md) · [Build history](docs/BUILD_LOG.md)
+
+Updated 13 December 2026. Evidence is synthetic unless an entry explicitly refers to earlier
+testing. A regression test repeats a known failure with a specified expected result. Passing
+that test leaves unfamiliar phrasing, devices and speakers to check separately.
+
+## Follow a payment report
+
+In sample B, ₹685 is a scheduled weekly payment. A request for ₹500 outside the terms needs
+different handling. At the private question the fictional caller says “The agent asked for
+five hundred rupees.” The earlier rule could miss the report because she never said “extra”.
+
+```mermaid
+flowchart TD
+    A["Sample B · Five facts correct and privacy confirmed"] --> B["Caller reports a separate ₹500 demand"]
+    B --> C["Keep one confidential review flag"]
+    C --> D{"What does the caller say next?"}
+    D -->|No| E["Record the refusal"]
+    D -->|Yes| F["Withhold agreement"]
+    E --> G["Keep the report private · No contact"]
+    F --> G
+    classDef keep fill:#093934,color:#fff7df,stroke:#51b8a8
+    classDef check fill:#ffda94,color:#202317,stroke:#bf792c
+    class E,F,G keep
+    class C,D check
+```
+
+The [payment tests](tests/test_private_demand_amount.py) check both outcomes. In either
+case the score stays 5/5, the receipt shows `review_needed` and the staff step is `protect`.
+The receipt omits the report. As a control, “The agent asked for 685 every week” alone
+must leave the confidential flag unset.
+
+```sh
+python -m pytest -q tests/test_private_demand_amount.py tests/test_handoff.py
+```
+
+## Find a failure by symptom
+
+| Symptom | Start here | Check the result |
+|---|---|---|
+| A hesitant or coached yes was accepted | B01, B06, B22, B37 and B38 | [Final choice tests](tests/test_choice_consistency.py) |
+| The right number counted for the wrong fact | B05, B19, B20 and B35 | [Fact context](tests/test_fact_context.py) and [spoken precision](tests/test_spoken_precision.py) |
+| Someone else heard a private question | B07, B22, B30 and B32 | [Interrupted turns](tests/test_voice_recovery.py) |
+| The browser loaded but typing failed | B09 and the hosted origin fix below | [Hosted checks](docs/TESTING.md#check-the-public-build) |
+| The microphone stayed on or the call went silent | B12, B13, B18, B32 and B33 | [Device checks](docs/TESTING.md#device-rehearsal) and [handset rehearsal](docs/TESTING.md#real-phone-rehearsal) |
+| A receipt and a review case disagreed | B03, B15, B16 and B31 | [Receipt checks](tests/test_review_receipts.py) and [recovery limits](docs/RECOVERY.md#read-the-result) |
 
 ## Fixed and covered
 
-- **Motion preference change.** While the payment scene was paused, a browser check read the previous canvas visibility before the motion preference event arrived. A CSS media query now hides the layer immediately, and the test separately waits for the JavaScript handler to stop drawing.
+### Browser and layout
 
-- **Story navigation.** At 320 pixels the header ran three pixels wide. Tab skipped the expanded mobile links. The first English selection also linked to the default Hindi stage. Reduced the small wordmark, moved focus into the open menu and synchronised the selected language on initial load and on changes. Checked the menu, Escape, three language choices and narrow screens.
-- **Late and missing story responses.** Added request cancellation, a retry and readable captions. With a delayed guide response, switching to a text ending keeps the old audio stopped. Blocking MP3 playback leaves the explanation and controls usable.
+| What went wrong | What changed | How to check |
+|---|---|---|
+| The paused payment scene could appear visible before the motion preference event arrived. | A CSS media query hides the layer immediately. The browser test separately waits for JavaScript to stop drawing. | [Toggle reduced motion](scripts/browser_smoke.cjs) while paused. |
+| At 320 pixels the header ran three pixels wide. Tab skipped expanded mobile links, and the first English selection opened Hindi. | Shrink the small wordmark, move focus into the open menu and synchronise language at startup and on changes. | Check the narrow menu, Tab, Escape and all three language choices. |
+| A delayed guide response or a missing MP3 disrupted the story. | Cancel stale requests, offer a retry and retain readable captions. | [Switch chapters during a delay](docs/TESTING.md#illustrated-story). Old audio stays stopped. Blocking playback leaves text and controls usable. |
+| Month cost and remaining funds crowded each other on small screens. | Stack the figures and show the first uncovered date. | Reach every month by keyboard. Checked in Chrome down to 320 pixels. |
 
-- **Narrow payment calendar.** Month cost and remaining funds crowded each other at small widths. The mobile layout now stacks the figures, shows the first uncovered date, and keeps every month reachable by keyboard. Checked in Chrome down to 320 pixels.
+### Session, privacy and voice
 
 | ID | What went wrong | Cause and fix | Regression evidence |
 |---|---|---|---|
@@ -65,15 +118,16 @@ testing. The [build log](docs/BUILD_LOG.md) records the sequence of changes. The
 |---|---|---|
 | A correct-looking transcript may misrepresent speech or pressure. | Recheck unclear answers, preserve refusal and keep human review independent. | Consented native-speaker, noise, device and dialect tests with independent labels. |
 | Browser and real phone paths may behave differently. | Synthetic 16 kHz runs and offline 8 kHz transport tests. | A consented end-to-end carrier rehearsal on the actual route and device. |
-| Records and temporary keys are process-local. | Explicitly label temporary keys and provide local verification. | Durable encrypted storage, role separation, retention policy and controlled key rotation. |
+| Full records and temporary keys are local to the running server. | Label temporary keys and provide local verification. [Optional recovery](docs/RECOVERY.md) saves a staff instruction only. | Durable encrypted storage, role separation, retention policy and controlled key rotation. |
 | Speech costs and network failures are external dependencies. | Limit concurrent workers, keep keyless paths and phone quotas. | Enforce provider spend caps, availability alerts and per-user controls at the deployment boundary. |
-| Seven dependency deprecation warnings during the current test suite. | Silero still loads and mocked worker tests run. | Validate a compatible upstream Pipecat upgrade. |
+| The current Python run reports 13 upstream warnings. | The [test results](docs/TESTING.md#choose-a-check) include these warnings. Silero still loads and simulated worker tests run. | Check the warnings against supported dependency versions and validate a compatible Pipecat upgrade. |
 
 ## An isolated word was unreliable in the spoken practice exercise
 
 The generated voice test reached the five-payment question but an isolated “Short” could
 repeat it. The prompt now offers distinct longer phrases. A missed reply must never be
-counted as correct. The test checks both predicted balances and every incoming audio turn.
+counted as correct. The [payment tests](tests/test_payment_month.py) check both predicted
+balances. The [speech rehearsal](docs/TESTING.md#apply-the-weekly-payment) checks the audio turns.
 
 ## Early speech, missing prompts and lost changes of mind
 
@@ -87,7 +141,8 @@ coaching or private payment could disappear on a later yes. Recheck the contradi
 fact and carry unresolved statements forward. An assertion caught an extra callback on
 a private threat. Keep the confidential hold. Another check found that “feels” matched
 the substring “fee”. The guide and fixed answer now match the complete word.
-See `tests/test_early_report.py`, `tests/test_changed_answer.py` and the handset tests.
+See [early reports](tests/test_early_report.py), [changed answers](tests/test_changed_answer.py),
+[handset playback](tests/test_handset_playout.py) and [hang-up](tests/test_handset_hangup.py).
 
 ## 13 December 2026 | A request for a sum during the private question
 
@@ -96,7 +151,7 @@ A later “no” was then treated as a denial of extra money and “yes” could
 The private question now checks direct requests for amounts alongside other reports.
 The initial filter also hid a second report after a denial and a threat beside a routine
 fee. Preserve these separately and retain a later refusal. Added positive and negative
-examples in `tests/test_private_demand_amount.py`. Unfamiliar speech can still be missed.
+examples in the [payment tests](tests/test_private_demand_amount.py). Unfamiliar speech can still be missed.
 
 ## 13 December 2026 | The page opened but the first reply failed
 
@@ -136,6 +191,9 @@ initial matches, five after the payout correction and a refusal. Recognition err
 - At ₹204 a month, Dip held about 29.014987 units. Rounding twice showed 29.02. The chart now
   receives 29.01 directly from the exact fraction. The rupee value was already correct.
 
+See [command recognition](tests/test_invest_commands.py), [SIP arithmetic](tests/test_sip_math.py)
+and [the worked example](docs/SIP.md).
+
 ## 13 December 2026 | A real number in the wrong role
 
 - A numeric allowlist could accept the sanctioned amount as the amount to repay. Both numbers
@@ -167,3 +225,12 @@ initial matches, five after the payout correction and a refusal. Recognition err
   multiplier at the end of the number. Test both sample statements with one rupee above and
   below each amount, in digits and words. See the [spoken checks](tests/test_spoken_precision.py),
   [Malayalam checks](tests/test_ml_precision.py) and [browser checks](scripts/browser_smoke.cjs).
+
+## 13 December · The shrinking fingerprint jumped at the first chapter
+
+The chapter switch changed the size and centre together. At smaller widths it could also
+hide the artwork while the cover was moving. The print now follows the fraction of the
+cover scrolled, in either direction. The number of ridges stays constant. Moving the language
+control preserves the cover height on long translations. The [browser test](scripts/browser_smoke.cjs)
+checks intermediate sizes, reversal and silent scrolling. Separate speaker colours and
+opposite alignment also make the conversation easier to follow.

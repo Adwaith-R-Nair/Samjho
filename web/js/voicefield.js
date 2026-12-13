@@ -22,6 +22,7 @@ uniform float uUnwind;
 uniform float uSeal;
 uniform float uDim;
 uniform float uRings;
+uniform float uStageInk;
 uniform float uIntro;
 uniform vec2 uAmp;
 uniform float uSpeaker;
@@ -188,6 +189,9 @@ void main(){
   vec3 voiceCol = mix(C_SAMJHO, C_HER, uSpeaker);
   vec3 waveCol = mix(C_THUMB * 0.8, voiceCol, clamp(0.3 + amp * 1.8 + uUnwind * 0.25 + conv * 0.4, 0.0, 1.0));
 
+  // Let the current voice colour the outer ridges. The centre stays violet
+  // and only the five graded bands carry the colours of the answer.
+  thumbCol = mix(thumbCol, voiceCol, uStageInk * smoothstep(.9, 1.3, r0) * min(1.0, amp * 2.8));
   float bThumb = ink * mix(1.0, pores, 0.4) * grain * thumbMask * (0.62 + amp * 0.5) * (1.0 - uDim * 0.35) * drawn;
   float bWave = waveMask * (0.4 + amp * 1.25 + conv * 0.35) * mix(1.0, 0.55, uRings);
   vec3 col = thumbCol * Lc * bThumb * (1.0 - m) + waveCol * Lc * bWave * m;
@@ -213,9 +217,12 @@ void main(){
     float g = exp(-dist * dist);
     float arc = smoothstep(1.72, 1.8, th0) * (1.0 - smoothstep(2.62, 2.7, th0));
     vec4 c = mix(uFact[i], uFirst[i], arc * step(0.01, uFirst[i].a));
-    float a = c.a * g * ringsOn;
+    // On stage, saturate the ridges through the width of a band. Preserve
+    // dark gaps between ridges, neighbouring bands and the first-answer arc.
+    float tint = mix(g, smoothstep(.075, .59, g), uStageInk);
+    float a = c.a * tint * ringsOn;
     col = mix(col, c.rgb * (Lc * 1.25 + 0.1) * (0.8 + c.a * 0.4), clamp(a, 0.0, 1.0));
-    col += c.rgb * a * 0.07;
+    col += c.rgb * a * (0.07 + uStageInk * (0.045 + 0.22 * Lc));
   }
   col += uRipCol * ripW * 0.9 * (1.0 - m);
 
@@ -411,7 +418,7 @@ void main(){
       }
       gl.useProgram(prog);
       this.loc = {};
-      ["uRes", "uTime", "uCenter", "uScale", "uCycles", "uUnwind", "uSeal", "uDim", "uRings", "uIntro", "uAmp", "uSpeaker", "uSpec", "uFact", "uFirst", "uRingR", "uSealR", "uPx",
+      ["uRes", "uTime", "uCenter", "uScale", "uCycles", "uUnwind", "uSeal", "uDim", "uRings", "uStageInk", "uIntro", "uAmp", "uSpeaker", "uSpec", "uFact", "uFirst", "uRingR", "uSealR", "uPx",
         "uWash", "uZoom", "uTravel", "uRot", "uDraw", "uTunnel", "uDepth", "uConverge", "uSealGlow", "uVel", "uTarget", "uMouse", "uRip", "uRipCol", "uTap"].forEach(
         (n) => (this.loc[n] = gl.getUniformLocation(prog, n)),
       );
@@ -568,6 +575,7 @@ void main(){
       gl.uniform1f(L.uSeal, this.u.seal);
       gl.uniform1f(L.uDim, this.u.dim);
       gl.uniform1f(L.uRings, this.u.rings);
+      gl.uniform1f(L.uStageInk, this.u.stageInk || 0);
       gl.uniform1f(L.uIntro, this.u.intro);
       gl.uniform2f(L.uAmp, this.reduced ? 0 : this.level.samjho, this.reduced ? 0 : this.level.her);
       gl.uniform1f(L.uSpeaker, this.speaker);

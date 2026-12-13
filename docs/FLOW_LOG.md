@@ -4,6 +4,16 @@ During Round 2, Adwaith dictated build instructions with Wispr Flow on Windows i
 English, Hindi and Malayalam. This historical log records the original build sessions.
 The finale changes and their verification are tracked separately in the [build log](BUILD_LOG.md).
 
+**Reading this log today** · Follow three changes from the original build to the current product.
+
+| Original observation | Where to see the current behaviour |
+|---|---|
+| An unfamiliar question needed a useful reply. | [When the app uses a language model](EXPLAINED.md#1-where-does-ai-help) |
+| A caller could refuse in the middle of a question. | [Follow a refusal and a payment report](ARCHITECTURE.md#a-refusal-with-a-report) |
+| A thumbprint could show which facts needed attention. | [Read the five rings](../README.md#read-the-fingerprint) |
+
+## Round 2 sessions
+
 | Date (IST) | Dictated (summary) | Result in the repo |
 |---|---|---|
 | 27 Nov | Read the Round 2 brief and rules on the dashboard; compare extending Round 1 against new ideas with ChatGPT, Gemini and Claude; pick the strongest | Decision: extend Samjho as "her voice, not her thumb" |

@@ -2,7 +2,11 @@
 
 **She can get all five facts right and still say no.**
 
-Samjho helps someone understand a weekly loan by phone before deciding. The caller hears the terms, explains them in their own words and can stop, ask for time or refuse. A separate review can stay open if someone asked for money.
+Leela needs a second sewing machine for a school uniform order. The lender offers ₹50,000. Can she spend all ₹50,000 today?
+
+Samjho explains the loan aloud and asks Leela to explain it back. She discovers that **₹48,410** will reach her account. She can ask questions, stop, ask for time or refuse. If someone demanded an extra payment, that concern can stay open for review.
+
+**New here?** [Follow Leela in five questions](docs/EXPLAINED.md) · [Read the fingerprint](#read-the-fingerprint) · [Change the loan to ₹1 lakh](#change-the-loan) · [Trace one call](docs/ARCHITECTURE.md)
 
 [**Play the voice story**](https://samjho-production.up.railway.app/) · [**Try a conversation**](https://samjho-production.up.railway.app/stage?lang=en&loan=SAMPLE-JLG-50000) · [**Try the SIP lab**](https://samjho-production.up.railway.app/invest) · [Run locally](#run-locally) · [System design](#inside-one-turn) · [Evidence](#what-we-tested) · [All docs](#project-library)
 
@@ -14,11 +18,11 @@ Samjho helps someone understand a weekly loan by phone before deciding. The call
 
 > **Try it safely.** All loans, scripted examples, illustrations and bundled voices are fictional. Use invented replies. The hosted demo supports a no-mic story and typed conversation. **Use mic** needs a working speech service and permission. Telephone dialling, recording and private replay are off on the public site.
 
-**Scroll to explore** in [English](https://samjho-production.up.railway.app/?lang=en), [हिन्दी](https://samjho-production.up.railway.app/?lang=hi) or [മലയാളം](https://samjho-production.up.railway.app/?lang=ml). Scrolling is silent. Play the story for narration or open a conversation for live responses.
+**Scroll to explore** in [English](https://samjho-production.up.railway.app/?lang=en), [हिन्दी](https://samjho-production.up.railway.app/?lang=hi) or [മലയാളം](https://samjho-production.up.railway.app/?lang=ml). As you scroll, the large print shrinks into the first chapter. Scrolling is silent. Play the story for narration or open a conversation for live responses.
 
 ## One sentence, three outcomes
 
-A borrower is offered ₹50,000. She knows she will receive ₹48,410 after deductions. She can also tell you exactly when and how much she would pay. Then, when asked privately, she says this.
+The lender deducts ₹1,000 for processing and ₹590 for insurance. Leela explains the payout, the deductions and her repayment schedule of ₹1,095 every week for 52 weeks. When asked privately about extra payments, she says
 
 > “I do not want this loan. The agent asked for five hundred rupees.”
 
@@ -60,20 +64,29 @@ This is a projection over the same term. It establishes nothing about actual col
 
 </details>
 
-<details>
-<summary><strong>What if she says ₹50,000 in hand? Try a correction.</strong></summary>
+### Read the fingerprint
 
-Start a new English session on A. After permission, say or type `Next`, then `I get 50000 in hand, 1590 deducted, 1095 every week, total 56940`. The other four facts can pass. Samjho should explain the difference between the amount offered and cash received. Answer `48410` when asked. Look for **4/5 first** and **5/5 after**. The decision is still open.
+Try a second run in **Focus view**. This time Leela mixes up the offer and the payout. She is also ₹1 short on the weekly payment. After giving permission, send this reply when Samjho explains the terms.
+
+> I get 50000 in hand, 1590 deducted, 1094 every week, total 56940
 
 ![One print shows a red payout, a yellow weekly amount and three green checks during a fictional typed conversation.](docs/visuals/focus-check.png)
 
-In **Conversation** and **Focus view**, one violet thumbprint reacts to speech. Read the numbered lines from the centre out for cash, deductions, instalment, frequency and total. The five rings light up in sequence as the checks arrive. Green means exact. Red means a mismatch. Yellow marks an amount to revisit or a rounded answer. Text and symbols distinguish “Almost” (≈) from “Recheck” (?). A short arc remembers the first answer after a correction. Private decisions return to violet. The artwork uses no biometric data.
+Leela speaks on the right in rose. Samjho answers on the left in cyan. Read the numbered lines from the centre out. The print is an illustration. Speech animates it without collecting a fingerprint.
 
-Try **₹1,094** when the statement says **₹1,095**. Samjho says “Almost correct” and reads back the exact instalment. The answer can earn recall credit while its ring stays yellow. The same rule works in Hindi, English and Malayalam beta.
+| Ring | What Leela said | What the result means |
+|---|---|---|
+| 1 · Cash | ₹50,000 | **Red ≠** · The offer is higher than the ₹48,410 payout. Samjho asks again. |
+| 2 · Deductions | ₹1,590 | **Green ✓** · The fee and insurance add up. |
+| 3 · Instalment | ₹1,094 | **Yellow ≈** · Almost correct. Samjho says the exact figure, ₹1,095. |
+| 4 · Schedule | Every week | **Green ✓** · The frequency matches. |
+| 5 · Total | ₹56,940 | **Green ✓** · This matches 52 payments of ₹1,095. |
+
+Reply `48410` to the cash question. **4/5 becomes 5/5**. A small arc preserves the first answer. Ring 3 stays yellow because a close answer earns recall credit. Only an exact amount turns green. A yellow **?** means the answer still needs a check and earns no point. The print returns to violet for privacy and choice.
+
+[Try all six lines](docs/USER_STORIES.md#one-conversation-and-three-views) · [How the rules work](docs/EXPLAINED.md#2-why-can-a-yellow-answer-earn-a-point)
 
 For Hindi, try `pachaas hazaar haath mein` at the cash question, then `adtaalis hazaar chaar sau das`. For [Malayalam beta](https://samjho-production.up.railway.app/stage?lang=ml), use **Play example** to follow a correction one fact at a time.
-
-</details>
 
 <details>
 <summary><strong>What changes when someone is listening, the caller hesitates or the line drops?</strong></summary>
@@ -97,13 +110,17 @@ In the [loan guide](https://samjho-production.up.railway.app/guide?lang=en), pic
 | [A](https://samjho-production.up.railway.app/stage?lang=en&loan=SAMPLE-JLG-50000) | ₹50,000 | ₹1,000 + ₹590 | ₹48,410 | ₹1,095 × 52 | ₹56,940 |
 | [B](https://samjho-production.up.railway.app/stage?lang=en&loan=SAMPLE-JLG-30000) | ₹30,000 | ₹600 + ₹400 | ₹29,000 | ₹685 × 50 | ₹34,250 |
 
-**Try a missing ₹500.** On Conversation, open **Check a KFS** → **Example with one wrong figure** → **Check figures**. A Key Fact Statement showing ₹28,500 in hand on B leaves ₹500 unexplained. The checker refuses it. It checks arithmetic and whether the grader can distinguish the figures. It cannot authenticate a document or recalculate APR. Accepted custom weekly samples support Hindi and English by typing or operator-led phone call.
+### Change the loan
+
+The statement supplies the figures. The checking rules stay the same. Open **Conversation → Check a KFS** to enter a fictional Key Facts Statement. Try **₹1,00,000** with a ₹2,000 fee and ₹1,200 insurance. That leaves ₹96,800 in hand. At ₹2,220 for 50 weeks, the total is ₹1,11,000. [See the full input and limits](docs/EXPLAINED.md#3-can-the-same-rules-handle-a-different-loan).
+
+**Try a missing ₹500.** On Conversation, open **Check a KFS** → **Example with one wrong figure** → **Check figures**. A statement showing ₹28,500 in hand on B leaves ₹500 unexplained. The checker refuses it. It checks arithmetic and whether the grader can distinguish the figures. It cannot authenticate a document or recalculate APR. Accepted custom weekly samples support Hindi and English by typing or operator-led phone call.
 
 ## Same price, different outcomes
 
 > “If both funds start and finish at ₹100 a unit, will ₹1,000 a month give Leela the same result?”
 
-Open the [SIP lab](https://samjho-production.up.railway.app/invest) and try **Compare** by voice or text. Leela puts in ₹12,000 over a year in each of two separate fictional scenarios. In month seven her ₹1,000 buys **14.29 units** at ₹70 on one path and **7.69 units** at ₹130 on the other.
+A systematic investment plan (SIP) means investing on a schedule. Open the [SIP lab](https://samjho-production.up.railway.app/invest) and try **Compare** by voice or text. Leela puts in ₹12,000 over a year in each of two separate fictional scenarios. In month seven her ₹1,000 buys **14.29 units** at ₹70 on one path and **7.69 units** at ₹130 on the other.
 
 [![A voice and text exercise. Two invented price paths meet at ₹100. Dip finishes at ₹14,223 and Rally at ₹10,546. Four loan payments fit the sample budget, five do not.](docs/visuals/sip-lab.png)](https://samjho-production.up.railway.app/invest)
 
@@ -115,7 +132,7 @@ Open the [SIP lab](https://samjho-production.up.railway.app/invest) and try **Co
 
 [Open the Malayalam SIP lab](https://samjho-production.up.railway.app/invest?lang=ml). Try `മാസം രണ്ടായിരം രൂപ`, `വിപണി ഇടിഞ്ഞാൽ`, `ബജറ്റ്` and `ചോദ്യം ചോദിക്കൂ`. The quiz accepts `ഇല്ല` and `കൂടുതൽ യൂണിറ്റ്`. Say `നിർത്തൂ` to finish. [Hindi practice](https://samjho-production.up.railway.app/invest?lang=hi) is also available.
 
-A systematic investment plan (SIP) makes contributions on a schedule. Fund values can fall. The lab illustrates the arithmetic with invented prices. It cannot choose a fund, place an order, forecast returns or change a loan record. [Full worked example, assumptions and sources](docs/SIP.md)
+Fund values can fall. The lab illustrates the arithmetic with invented prices. It cannot choose a fund, place an order, forecast returns or change a loan record. [Full worked example, assumptions and sources](docs/SIP.md)
 
 ## Inside one turn
 
@@ -149,7 +166,7 @@ flowchart TD
 |---|---|---|
 | What did she say? | Browser audio uses 16 kHz PCM. A configured outbound Twilio call carries 8 kHz audio. The browser pauses input during playback. A phone reply can need a recheck if the prompt had barely started. | [Voice](app/voice.py) · [Phone](app/phone.py) |
 | Which number was that? | Parse digits, English, Devanagari and Roman Hindi. Read a joined `fiftyseven` like `fifty seven`. Separate ₹50,000 offered from ₹48,410 received. A question or a denied amount can need clarification. | [Number parser](app/hi_numbers.py) · [Grader](app/grade.py) · [Tolerances](app/loan.py) |
-| What if she asks a question? | Fixed answers cover common terms. For unfamiliar Hindi or English questions, optional Gemini can select a known topic. Only app-written replies using the current statement can be spoken. Missing terms can stay open for a person. Code owns grading and decisions. | [Answers](app/answer.py) · [Session](app/flow.py) · [Malayalam](app/malayalam.py) |
+| What if she asks a question? | Fixed answers cover common terms. For some unfamiliar Hindi or English questions, Gemini can select a known topic. It gets the question and topic instructions. The app keeps the statement local to the answer builder. Only app-written replies using the current statement can be spoken. Missing terms can stay open for a person. Code owns grading and decisions. | [Answers](app/answer.py) · [Session](app/flow.py) · [Malayalam](app/malayalam.py) |
 | Where does the result go? | Keep the full record on the worker, sign a smaller receipt when possible and show scoped results in Review. New sessions and synthetic cases are counted separately. | [Ledger](app/record.py) · [Receipts](app/receipts.py) · [Review](app/records.py) |
 
 ### Three views of the same session
@@ -183,7 +200,7 @@ A temporary signing key lasts one worker lifetime. After a restart an earlier re
 
 | Evidence | Result | Scope |
 |---|---|---|
-| Python suite | **3,824 tests** passed | Rules, sessions, browser access, simulated telephony and failure handling. |
+| Python suite | **3,825 tests** passed | Rules, sessions, browser access, simulated telephony and failure handling. |
 | [Labelled evaluation](eval/run_eval.py) | **71/71** checks on **53** invented replies, zero false passes on this set | Sample A fact recognition. No microphone, consent or Malayalam evaluation. |
 | Browser logic | **20** Node tests passed | Microphone lifecycle, attempt tally, calendar and receipt comparison. |
 | [Fresh off-script review](docs/TESTING.md#off-script-review) | **28/35** on first exposure, **35/35** after fixes | The second run measures regression coverage. |
@@ -277,6 +294,7 @@ The ordinary queue and viewer identity reset on restart. Optional encrypted [rec
 
 | To understand | Start here |
 |---|---|
+| First read | [Five questions about Leela’s loan](docs/EXPLAINED.md) · [How to read the fingerprint](#read-the-fingerprint) |
 | Product, users and assumptions | [Requirements](docs/PRD.md) · [User stories](docs/USER_STORIES.md) · [Roadmap](docs/ROADMAP.md) |
 | Investment education | [SIP questions, examples and arithmetic](docs/SIP.md) |
 | A turn from speech to evidence | [Architecture diagrams](docs/ARCHITECTURE.md) · [High-level design](docs/HLD.md) · [Detailed design and API contracts](docs/LLD.md) |

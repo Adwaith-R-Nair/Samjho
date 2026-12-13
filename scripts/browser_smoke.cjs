@@ -48,6 +48,21 @@ async function exercise(browser, width, height) {
   }
   assert.equal(await id("clip").getAttribute("src"), null);
   assert(await page.evaluate(() => document.documentElement.scrollHeight > 2 * innerHeight));
+  // The same print travels with the first panel, in either direction. No autoplay.
+  await page.emulateMedia({ reducedMotion:"no-preference" });
+  const sizes = [];
+  for (const progress of [.25, .48, .56, .8, .35, 0]) {
+    await id("cash").evaluate((panel,t) => scrollTo(0, panel.offsetTop*t), progress);
+    await page.waitForFunction(t => {
+      const value = document.querySelector("#art").style.getPropertyValue("--journey");
+      return value && Math.abs(Number(value) - t*t*(3-2*t)) < .025;
+    }, progress);
+    sizes.push(await id("art").evaluate(art => parseFloat(art.style.getPropertyValue("--print-size"))));
+    assert(await id("clip").evaluate(clip => clip.paused));
+  }
+  assert(sizes[0] > sizes[1] && sizes[1] > sizes[2] && sizes[2] > sizes[3]);
+  assert(sizes[4] > sizes[1] && sizes[5] > sizes[0]);
+  await page.emulateMedia({ reducedMotion:"reduce" });
   await id("cash").evaluate(panel => panel.scrollIntoView({behavior:"instant"}));
   await wait("copy", "48,410");
   assert(await id("clip").evaluate(clip => clip.paused));
@@ -160,6 +175,11 @@ async function exercise(browser, width, height) {
   await answer("50000 in hand, 1590 fee, 1000 every week, 56940 total");
   const mixed = ["red", "green", "amber", "green", "green"];
   assert.deepEqual(await bands(), mixed);
+  const speakers = await page.locator("#dialogue article").evaluateAll(rows =>
+    rows.map(row => [row.dataset.speaker, getComputedStyle(row).textAlign, getComputedStyle(row.querySelector("p")).color]));
+  assert.equal(speakers[0][0], "heard");
+  assert.deepEqual(speakers.map(row => row[1]), ["right", "left"]);
+  assert.notEqual(speakers[0][2], speakers[1][2]);
   await click("focusView");
   assert.deepEqual(await bands(), mixed);
   assert.equal(await id("stillField").evaluate(svg =>

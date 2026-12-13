@@ -1,13 +1,51 @@
 # Testing and rehearsal
 
-Use synthetic loan details and made-up replies only. The ordinary test suite and evaluation need
-no external service. Test code isolates local credentials. Run commands from the repository root
-in a Python 3.11 environment with `requirements-dev.txt` installed.
+**Start with the offline checks.** Use fictional terms and invented replies. Run commands from
+the repository root in the [Python 3.11 environment](../README.md#run-locally) with
+`requirements-dev.txt` installed. The ordinary suite isolates local credentials.
+
+[Offline commands](#repeat-the-checks) · [Typed walkthrough](#local-demonstration-without-keys) ·
+[Chrome](#repeat-the-browser-checks) · [Hosted build](#check-the-public-build) ·
+[Generated speech](#live-synthetic-speech) · [Handset](#real-phone-rehearsal)
+
+## Choose a check
+
+Suppose a caller corrects ₹50,000 to ₹48,410 and then declines. Each path tests a different
+part of that experience. Choose the path for the claim you want to check.
+
+```mermaid
+flowchart TD
+    A["Does the rule handle the correction?"] --> B["Offline tests and typed session"]
+    B --> C{"What else needs checking?"}
+    C -->|Screen and controls| D["Chrome with simulated mic permission"]
+    C -->|Spoken replies| E{"Which audio path?"}
+    D --> F["Hosted page and typed reply"]
+    E -->|Generated voice| G["Browser socket and speech service"]
+    E -->|Own handset| H["Authorised carrier call"]
+    classDef local fill:#093934,color:#fff7df,stroke:#51b8a8
+    classDef paid fill:#ffda94,color:#202317,stroke:#bf792c
+    class B,D local
+    class G,H paid
+```
+
+The two speech paths cost money. A passing browser run cannot establish what someone heard
+on a handset. If speech fails and typing works, keep **both** results.
+
+| Check | Recorded result on 13 December | What it covers |
+|---|---|---|
+| [Python tests](../tests/) | 3,825 passed with 13 upstream warnings | Rules, sessions, HTTP, simulated providers and failure handling |
+| [Grader evaluation](../eval/run_eval.py) | 71/71 expectations across 53 invented replies, zero false passes | Sample A fact recognition. A single reply can cover several facts. |
+| [Node tests](#repeat-the-checks) | 20 passed | Mic cleanup, device tally, payment calendar and receipt comparison |
+| [Browser walkthrough](../scripts/browser_smoke.cjs) | Passed at 390×844, 1366×768 and 1440×900 | Selected interactions, keyboard navigation, layout and accessibility checks |
+
+The [build log](BUILD_LOG.md) dates the evidence. [Continuous integration](../.github/workflows/ci.yml)
+runs Python, evaluation, Node and a keyless Docker boot. The Chrome walkthrough and live speech
+checks run separately.
 
 ## Repeat the checks
 
 Run the Python suite, labelled grading examples, bundled audio inventory and dependency checks.
-The audio command checks filenames offline. Only its optional `--generate` mode can purchase speech.
+The audio command checks filenames offline. Its optional `--generate` mode uses paid speech credits.
 
 ```sh
 python -m pytest -q
@@ -17,10 +55,17 @@ python -m pip check
 python scripts/recovery_drill.py
 ```
 
-The separate evaluation checks 71 labelled fact expectations on 53 synthetic phrases for
-the first loan. It does not measure Malayalam, live transcription, consent safety or outcomes
-for borrowers. A new failure case should have a minimal synthetic regression test with a
-specified decision, grade or observable event. Do not put recordings or raw transcripts in tests.
+Read the output as well as the exit code.
+
+| Command | What to look for |
+|---|---|
+| `pytest` | Read the failure list and warnings. For a new failure, add a small invented example with an explicit grade, decision or event. Keep recordings and raw transcripts out of tests. |
+| `eval.run_eval` | Compare `correct` with `checks` and read every `MISS`. A false pass means the grader accepted a fact the label says to reject or recheck. That exits 1. Other misses can still exit 0. The [suite](../tests/test_eval.py) separately requires at least 50 phrases, zero false passes and at least 95% accuracy. |
+| `build_guide_audio.py` | Expect `0 clips missing` across 48 guide and 20 wording clips. Play a clip separately to check sound. |
+| `pip check` | Resolve any broken dependency requirements in the active environment. |
+| `recovery_drill.py` | Expect `NO` and `protect` together after a process exit. See the [recovery drill](RECOVERY.md#run-the-drill). |
+
+The grader evaluation excludes Malayalam, live transcription, consent safety and borrower outcomes.
 
 Optional tools used for the release review include Ruff, Pyright, pip-audit, pytest-cov,
 Playwright and axe-core. They are development tools and are unnecessary for running the app.
@@ -40,19 +85,40 @@ node --test tests/browser_voice.test.cjs tests/rehearsal.test.cjs tests/calendar
 python -m pytest -q tests/test_frequency_safety.py tests/test_amount_safety.py tests/test_private_safety.py tests/test_private_demand_amount.py tests/test_demo_promises.py tests/test_judge_scenarios.py
 ```
 
-The review started from the release at `67d778a`. A targeted 57-case development suite passed
-42 before fixes. A fresh reviewer then froze 35 different turns before trying the revised build.
-It passed 28 initially. Two clear agreements and one deferral needed clarification, one demand
-was missed, a denial triggered a false hold, privacy was lost on a repeat, and a conflicting term
-was overlooked. The last criterion checked an explicit duration conflict as well as frequency.
-After revisions both sets passed on three runs. Repeating deterministic tests does not provide
-independent samples. Treat exposed cases as regression checks. The public tests above cover the
-failure modes and controls. Neither set estimates a population error rate.
+| Case set | First run | After revisions |
+|---|---:|---:|
+| Targeted development set starting at `67d778a` | 42/57 | 57/57 |
+| Different turns frozen by a fresh reviewer before trying the revised build | 28/35 | 35/35 |
+
+The seven misses in the second set included two clear agreements and one deferral that needed
+clarification, one missed demand, one false hold after a denial, one loss of privacy on repeat
+and one overlooked conflict in the loan term. The last check covered duration and frequency.
+Both sets passed on three later runs. These repeats measure regression coverage. Neither set
+estimates a population error rate. The public tests above cover the [failure modes](../bugs.md#independent-review-fixes)
+and controls. Their test count differs from the original review sets.
 
 ## Local demonstration without keys
 
 Start `python -m uvicorn app.main:app --host 127.0.0.1 --port 7860` with no keys, calls off and
-recording off. Use localhost or the loopback address for WebCrypto. Only one server worker is supported.
+recording off. Use localhost or the loopback address for Web Crypto. Use one worker and keep
+the same hostname and browser. Confirm [service status](http://127.0.0.1:7860/api/status)
+shows `text.ready` true and `phone.ready`, `record.ready` and `replay.ready` false.
+
+### Check a correction and refusal
+
+Open [English sample A](http://127.0.0.1:7860/stage?lang=en&loan=SAMPLE-JLG-50000) and select
+**Type instead**. Send each reply at its prompt. This invented caller has privacy.
+
+| Prompt | Type | Expected result |
+|---|---|---|
+| Permission to begin | `Yes` | Samjho explains the loan. The decision is still open. |
+| After the explanation | `I get 50000 in hand, 1590 deducted, 1095 every week, total 56940` | 4/5. The offered amount differs from the payout. |
+| Cash in hand | `48410` | 5/5 after correction. The first score stays 4/5. |
+| Alone check | `Yes` | The private question follows. |
+| Separate payment | `The agent asked for five hundred rupees.` | A private report remains open. The caller can still refuse. |
+| Decision | `No` | Review shows **NO**. **Restrict the report** preserves the refusal and the private concern. |
+
+### Check the other screens
 
 | Step | Expected |
 |---|---|
@@ -114,6 +180,12 @@ coaching, slower playback, loan selection, review counts and cancellation of a p
 It uses a simulated microphone permission response. It cannot measure real audio quality.
 The manual checklist also covers network failures and the carrier route.
 
+The browser check includes keyboard and silent scroll navigation, the Malayalam story ending,
+the Malayalam SIP quiz, changing language and leaving the page while a mic request is pending.
+[Topic tests](../tests/test_question_topics.py) use a synthetic model response. They reject
+mislabelled figures, extra fields and unknown answers. [Precision tests](../tests/test_spoken_precision.py)
+exercise spoken rounding and the Monday recheck.
+
 ## Live synthetic speech
 
 These optional commands consume Sarvam credits. They generate only script inputs, start a local
@@ -138,12 +210,6 @@ The three [SIP](SIP.md) runs require a ₹2,000 contribution, a closing drop, bu
 two correct answers and a clean stop. They check for seven audio replies after the greeting and
 reject any transcript or loan record event. Privacy checks here cover the application event stream.
 
-The browser check includes keyboard and silent scroll navigation, the Malayalam story ending,
-the Malayalam SIP quiz, changing language and leaving the page while a mic request is pending.
-[Topic tests](../tests/test_question_topics.py) use a synthetic model response. They reject
-mislabelled figures, extra fields and unknown answers. [Precision tests](../tests/test_spoken_precision.py)
-exercise spoken rounding and the Monday recheck.
-
 ## Real phone rehearsal
 
 **Start with one call to your own handset.** This is a paid test of speech, carrier delivery
@@ -153,7 +219,7 @@ Use a separate, unscripted exercise to learn what a new listener understands.
 
 ### Before dialling
 
-1. Use one worker and the [phone configuration](../README.md). Confirm that the current public
+1. Use one worker and the [phone configuration](../README.md#run-locally). Confirm that the current public
    HTTPS address points to this worker, supports the Twilio WebSocket and serves `/healthz`.
    Check service balances and permission to call India. Set an access code and leave recording off.
    Keep the tunnel private and short-lived. Read the [access limits](SECURITY.md) before opening it.
@@ -221,6 +287,16 @@ a failed attempt survives a reload and clears on request. Offline phone tests us
 8 kHz frames, simulated services and a mock socket. They do not test a real carrier.
 
 ## Illustrated story
+
+- Scroll from the opening to **Cash in hand**, pause halfway and reverse. The same print
+  should shrink and grow smoothly without starting the voice. Try **Scroll to explore**.
+  On a narrow phone check that the amount stays clear of the cover controls.
+- Turn on reduced motion. The print should change directly with the chapter. Check the
+  same path without WebGL to see the illustrated fallback. Look for the Samjho tab icon.
+- In **Conversation**, use the mixed [typed example](USER_STORIES.md#one-conversation-and-three-views).
+  The borrower is labelled on the right in rose, Samjho on the left in cyan. Check the
+  five bands, correct cash in hand and watch the private question return to violet.
+
 
 The browser runner also checks keyboard entry, slower playback, seeking, pause and reduced motion, both payment predictions,
 language changes and the two signed endings. It simulates a lost request, missing audio and a delayed

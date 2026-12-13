@@ -105,6 +105,17 @@ def test_landing_and_locally_bundled_assets():
         assert response.content.startswith(b"RIFF" if asset.endswith("webp") else b"wOF2")
 
 
+def test_tab_icons_are_local_and_available_on_every_page():
+    client = TestClient(app)
+    for page in ("/", "/classic", "/stage", "/lab", "/lender", "/proof", "/guide", "/invest"):
+        html = client.get(page).text
+        assert 'rel="icon" href="/favicon.ico"' in html
+        assert 'rel="icon" href="/static/print/samjho.svg"' in html
+    assert client.get("/static/print/samjho.svg").headers["content-type"].startswith("image/svg+xml")
+    assert client.head("/favicon.ico").status_code == 200
+    assert client.get("/favicon.ico").content.startswith(bytes([0, 0, 1, 0, 3, 0]))
+
+
 def test_unlisted_assets_are_private(tmp_path):
     from fastapi import FastAPI
 
@@ -114,6 +125,6 @@ def test_unlisted_assets_are_private(tmp_path):
     directory.mkdir()
     instance = FastAPI()
     instance.mount("/static", PublicAssets(directory=tmp_path))
-    for name in ("note.webp", "private.woff2", "audio.mp3", "receipt.json"):
+    for name in ("note.webp", "private.woff2", "audio.mp3", "receipt.json", "other.svg", "other.ico"):
         (directory / name).write_bytes(b"data")
         assert TestClient(instance).get("/static/print/" + name).status_code == 404

@@ -1,47 +1,62 @@
 # Samjho high-level design
 
-Samjho checks what a person can explain about a synthetic loan, then records the decision separately.
-The lender still owns the disclosure, formal acknowledgement, grievance process and lending decision.
-See the [architecture diagrams](ARCHITECTURE.md), [product requirements](PRD.md),
-[user stories](USER_STORIES.md), [module contracts](LLD.md) and [roadmap](ROADMAP.md).
-The [issue log](../bugs.md) tracks problems and fixes.
+**Leela says yes three times. What does each yes mean?** The first lets Samjho explain a
+fictional loan. The second confirms she is alone. She says no when asked about a separate
+payment. Her third yes answers the loan decision question. Only this last reply can record
+agreement to the terms. Even then staff may need to review a missed fact.
+The lender still owns disclosure, formal acknowledgement, grievances and lending decisions.
+
+[System boundary](#1-system-boundary) · [Screens](#2-screens-and-responsibilities) · [Conversation](#3-conversation-and-grading) · [Channels](#4-from-input-to-output) · [Review](#5-record-receipt-and-review) · [Privacy](#6-privacy-and-operational-limits)
+
+See [one fictional call](ARCHITECTURE.md), [product requirements](PRD.md),
+[user stories](USER_STORIES.md), [module contracts](LLD.md), [roadmap](ROADMAP.md)
+and [issue log](../bugs.md).
 
 ## 1. System boundary
 
-One FastAPI worker serves HTML, JavaScript, HTTP and WebSocket routes on port 7860 by default.
-The loan guide, story, reply lab and SIP lab stay separate from the live test queue. The borrower
-can stop or decline even after answering all five checks correctly. The queue needs no database.
-Optional [local recovery](RECOVERY.md) saves encrypted handoff instructions in SQLite. There is
-no lender connection.
+One FastAPI worker, a single running server process, serves HTML and JavaScript on port
+7860 by default. HTTP carries typed requests. WebSockets keep connections open for speech
+and live updates. The review queue lives in memory. There is no lender connection.
 
 ### Channels and rules
 
+For live tests, follow the text or audio into the box. An operator can watch a phone call
+on a separate connection. The arrows show the path into the session. The table also covers
+responses and call setup. Dotted arrows mark optional transfers.
+
 ```mermaid
 flowchart TD
-    web["Stage or classic page"] --> http["FastAPI"]
-    practice["Story, guide or lab"] --> http
-    http -->|Browser mic| voice["Pipecat worker"]
-    http -->|Start or follow a call| desk["Call desk and watch hub"]
-    desk <--> twilio["Twilio"]
-    twilio <--> phone["Indian mobile"]
-    twilio <-->|Media stream| voice
-    voice -->|Call events| desk
-    voice <--> sarvam["Sarvam speech"]
-    http -->|Typed| engine["Session factory"]
-    voice -->|Transcript| engine
-    http --> practiceAPI["Guide or challenge handler"]
-    voice --> practiceAPI
-    practiceAPI -->|Synthetic challenges| engine
-    engine --> rules["Language-specific session"]
-    rules --> grader["Number parser and fact checks"]
-    rules -.-> gemini["Optional Gemini topic selection"]
-    voice -.-> disk["Opt-in local recording"]
+    Web["Browser"] <-->|Text and events| API
+    Web <-->|Mic audio| Voice
+    Phone["Mobile phone"] <--> Carrier["Twilio"]
+    Carrier <-->|Call audio| Voice
+    subgraph Server["One FastAPI worker"]
+        API["Routes and call controls"] -->|Typed reply| Session
+        Voice["Pipecat"] -->|Transcript| Session
+        Session["Session and grading rules"] --> Record["Sealed record"]
+        Record --> Queue["Review in memory"]
+    end
+    Voice <-->|Speech| Speech["Sarvam"]
+    Session -.->|Question| Topic["Gemini topic selection"]
+    Queue -.->|Instruction| Disk["Encrypted instruction in SQLite"]
+    classDef core fill:#093934,color:#fff7df,stroke:#51b8a8
+    classDef service fill:#ffda94,color:#202317,stroke:#bf792c
+    class Session,Record core
+    class Carrier,Speech,Topic service
 ```
 
-The diagram shows possible paths. The lab uses synthetic sessions and discards the records.
-The guide never enters the decision flow. The payment month exercise asks about four and five due dates with the same fictional budget. Its 48 prerecorded synthetic MP3s are local assets keyed
-by language and text digest. The queue also has a separate import of synthetic examples
-at startup. The optional recording path is for consented demo recording outside guide mode.
+| Boundary | What crosses it | What stays with Samjho |
+|---|---|---|
+| [Twilio](../app/phone.py) | The call desk requests a call to the mobile number. Twilio connects the phone audio stream. | The operator follows events through the watch hub. The browser that placed the call can request hang-up. |
+| [Sarvam](../app/voice.py) | Caller audio goes for transcription. Reply text goes for speech synthesis. | Pipecat coordinates each turn. The selected session checks the transcript and chooses the next prompt. |
+| [Gemini](../app/answer.py) | An eligible unfamiliar Hindi or English question and topic instructions. The question may include figures the caller said. | The app keeps the statement and renders a fixed answer for a valid topic. The model has no control over grades or decisions. |
+| [Local storage](RECOVERY.md) | Optional SQLite stores encrypted review instructions. A separate opt-in recorder can save audio and timed events from live voice tests. | The queue works without either feature. Neither store restores a running session. |
+
+[Practice modes](ARCHITECTURE.md#practice-stays-separate) have separate handlers.
+The reply lab discards its synthetic sessions. The guide and [systematic investment plan (SIP) lab](SIP.md) never enter the decision
+flow. The guide has 48 bundled synthetic MP3s keyed by language and a digest of the answer,
+including the exercise comparing four and five due dates on one budget. Startup loads
+synthetic examples into Review independently.
 
 ## 2. Screens and responsibilities
 
@@ -61,61 +76,74 @@ Speech moves the ridges. Each of five numbered checks colours its own band, with
 and symbols. The live UI compares the reported and expected amount. Rounded recall earns a
 yellow “Almost” and a spoken correction even when it counts toward the score. Exact answers
 are green, rechecks yellow and mismatches red. A private decision has no grade.
-The landing page scrolls through three chapters after its cover. Scrolling starts no sound.
+The cover print shrinks continuously as the first chapter comes into view. Reversing the
+scroll brings it back. Scrolling starts no sound. In Conversation the borrower appears on the
+right in rose and Samjho on the left in cyan. Names, symbols and positions remain readable
+without colour.
 The thumbprint is drawn from equations. It has no biometric input. Comparison pages use smaller SVG
 accents. Reduced motion keeps the exercises usable without the animation.
 
 ## 3. Conversation and grading
 
-`app/sessions.py` selects the implementation for typed, browser and phone tests. Channel code
-transcribes or transports text. Rules receive a loan, the current state and a reply. The rules
-determine the grade, next question and outcome. A language model cannot set a grade or decision.
+[The session factory](../app/sessions.py) picks the language rules for all three channels.
+The **state** identifies which question is open. In the Hindi and English path below,
+teach-back means asking Leela to explain the terms in her own words. A missed fact can
+lead to a shorter question. An unresolved fact can leave a review flag.
 
 ```mermaid
-stateDiagram-v2
-    [*] --> consent
-    consent --> explain: permission to begin
-    consent --> done: decline, later or unclear
-    explain --> teachback: ready or detailed reply
-    explain --> check: break into shorter questions
-    teachback --> check: grade stated facts
-    check --> check: prompt or re-explain and retry
-    check --> alone: checks complete or marked for review
-    alone --> private: safe to ask
-    alone --> final_consent: skip and flag callback
-    private --> alone: repeat requires privacy check
-    private --> done: explicit loan refusal
-    private --> final_consent: keep any review flags
-    final_consent --> final_consent: question, recap or recheck
-    final_consent --> done: record decision or no clear consent
-    done --> [*]
+flowchart TD
+    A["Permission to start"] -->|Yes| B["Explain the loan"]
+    B -->|Teach-back or guided questions| C["Check five facts"]
+    C -->|Gap| D["Ask or explain again"]
+    D --> C
+    C -->|Finished or flagged| E{"Alone?"}
+    E -->|Yes| F["Ask about separate payments"]
+    F -->|Repeat requested| E
+    F -->|Answered| G["Ask for a decision"]
+    E -->|Privacy uncertain| H["Skip and flag for review"]
+    H --> I["Allow refusal or delay only"]
+    G --> J["Close with the recorded outcome"]
+    I --> J
+    classDef core fill:#093934,color:#fff7df,stroke:#51b8a8
+    classDef choice fill:#ffda94,color:#202317,stroke:#bf792c
+    class C,J core
+    class E,G,I choice
 ```
 
-This diagram covers `app/flow.py` for Hindi and English. The opening `consent` asks permission
-to start. Only `final_consent` can record agreement to the terms. A refusal can arrive earlier.
-A stop request or abandonment can also end a session. A dropped active session can produce
-`incomplete` and a callback. Losing the process or expiring an idle text session can leave no
-finished record.
+**Early exits.** A decline or delay at the opening can end the exchange before teaching.
+An explicit loan refusal during teaching or the private question can close it immediately.
+A stop request can also end it. A detected drop can produce `incomplete` and a callback
+flag. Process loss or expiry of an idle text session can leave no finished record.
+See [the state table](LLD.md#4-session-protocol-and-decisions) for the detailed transitions.
 
-- **Facts.** `app/grade.py` assigns amounts to net cash, combined deductions, instalment, frequency
-  and total. `app/hi_numbers.py` handles digits, English, Hindi and mixed forms. The schedule must
-  match throughout the term. A quoted base for a fraction or a total before additional interest is insufficient. Amount tolerances are in `app/loan.py`. A conflicting or ambiguous amount can prompt
+| Question Leela is answering | What an accepted yes does | What still needs checking |
+|---|---|---|
+| May I start? | `consent` opens the explanation. | All five facts, privacy and choice. |
+| Are you alone? | `alone` opens the private question. | Separate payments and choice. |
+| Did someone ask for an additional payment? | `private` can raise `HOLD_REVIEW`. | A report requires confidential review and blocks agreement. |
+| Do you agree to these terms? | Only `final_consent` can produce `given`. | Staff checks remain independent of the decision. |
+
+- **Facts.** [The grader](../app/grade.py) assigns evidence to net cash, combined deductions, instalment, frequency
+  and total. [The parser](../app/hi_numbers.py) handles digits, English, Hindi and mixed forms. The schedule must
+  match throughout the term. A quoted base for a fraction or a total before additional interest is insufficient.
+  [Amount tolerances](LLD.md#3-number-parsing-assignment-and-grading) allow some rounding. A conflicting or ambiguous amount can prompt
   a recheck. Each fact gets up to two explanations after an attempt. Unresolved facts or repeated
   filler can trigger a callback. The system measures immediate replies within those tolerances.
 - **Questions.** Fixed answers come first. For some uncovered Hindi or English questions,
   `app/answer.py` can send the question to Gemini to select one of eight topics. A three-second
   timeout, unknown topic or unexpected format yields no answer from that route. Samjho renders
   the selected topic from the current statement. Topic selection can still be wrong. Direct fact checks use fixed replies. Open questions can remain for lender review.
-- **Choice.** The private question follows an alone check. A skipped check can leave a callback.
-  The private check recognises some amount-specific demands even without the word “extra”.
-  Recognised extra-money demands and affordability concerns create independent flags. The final
-  question accepts a standalone request for a recap of the active loan. It reads the terms and asks
-  again. Hindi and English also have a closing recap on ordinary final decisions. A privacy skip disables this recap. A recognised
-  refusal, delay, question, listening cue, coached or reluctant reply has its own handling.
-  A recognised coaching report can block agreement from the opening onward. Short unresolved statements can also leave the check for a person. This can increase referrals.
-  A positive record requires a personal choice, a completed private check with no demand
-  and no recognised unresolved charge or catch-up question. At the decision a report of speakerphone use or another listener can stop the exchange without a spoken recap. Repeating a sensitive prompt requires a new
-  privacy confirmation. Unfamiliar wording can still be misclassified.
+- **Privacy.** Repeating a sensitive question requires fresh confirmation that the caller is alone.
+  A skipped private check leaves a callback flag and disables the closing recap. A report of
+  speakerphone use or another listener at the decision can stop the exchange immediately.
+- **Choice.** On the ordinary path a recap request reads the terms and asks again. Hindi and
+  English also have a closing recap. Refusals, delays, questions, listening cues and reluctant
+  replies have separate handling. Agreement requires a personal choice, a completed private
+  check with no demand and no recognised unresolved charge or catch-up question.
+- **Concerns.** The private check can recognise a demand for a specific amount even without
+  the word “extra”. Demands and affordability concerns raise separate flags. A coaching report
+  can block agreement from the opening onward. Short unresolved statements can also leave
+  the check for a person. This can increase referrals. Unfamiliar wording can still be missed.
 - **Malayalam beta.** `app/malayalam.py` and `app/ml_numbers.py` use a narrower vocabulary,
   one fact at a time, the same numerical judge and a separate decision policy. Only the two sample
   loans are supported. Unresolved facts, privacy problems, coaching, a report or an unknown question
@@ -157,25 +185,45 @@ Browser voice and phone require configured services and are not interchangeable 
 
 ## 5. Record, receipt and review
 
+**When does a record need a person?** The receipt and Review both call
+[`needs_review`](../app/records.py) on the finished record. These checks use the latest
+grades. For example, ₹1,094 earns recall credit for a ₹1,095 payment even though the
+screen keeps the amount yellow. The filing check counts that credit.
+
 ```mermaid
 flowchart TD
-    record["SHA-256 ledger and sealed summary"] --> signing["Ed25519 receipt if available"]
-    record -->|Live test| queue["Process-local review queue"]
-    signing --> proof["Browser verifies signature"]
-    proof -->|Valid| quote["Compare weekly quote locally"]
-    queue --> review["Scoped summaries and counts"]
-    queue --> rehearsal["Read-only staff decision check"]
-    queue -.-> local["Optional encrypted handoff"]
-    local -.->|Match full seal| rehearsal
+    A{"Agreement recorded?"} -->|Yes| B{"All five earned recall credit?"}
+    A -->|No| R["Needs a person"]
+    B -->|No| R
+    B -->|Yes| C{"Any case or open question?"}
+    C -->|Yes| R
+    C -->|No| D["Clear for filing"]
+    classDef core fill:#093934,color:#fff7df,stroke:#51b8a8
+    classDef choice fill:#ffda94,color:#202317,stroke:#bf792c
+    class D core
+    class R choice
 ```
 
-1. **Record.** Each session appends events to a SHA-256 chain including a copy of the final summary.
+| Fictional English test | First → final | Choice | Review and suggested step |
+|---|---|---|---|
+| Leela corrects ₹50,000 in hand to ₹48,410. No other concern remains. | 4/5 → 5/5 | `given` | Clear. File the check. |
+| She still says ₹50,000 after both explanations and later agrees after the private check. | 4/5 → 4/5 | `given` | Needs a person. Clarify the payout. |
+| She cannot speak privately and replies yes after the skip. | 5/5 → 5/5 | `not_given` | Needs a person. The private check remains open. |
+| She refuses and reports a separate payment demand. | 5/5 → 5/5 | `declined` | Needs a person. Protect the report and respect the refusal. |
+
+These are illustrative paths through the rules. No row approves a loan or initiates contact.
+
+1. **Record.** Each entry in the [event log](LLD.md#9-ledger-verification-and-receipts) contributes
+   to a SHA-256 hash, a value calculated from that entry and the previous hash. The chain
+   includes a copy of the final summary. The last hash is the seal.
    The stage can upload a disposable copy for verification. The offline record checker also
    recomputes the chain and compares both summaries. Editing a word breaks the existing seal.
    Anyone able to rewrite the whole file can recompute a consistent chain.
-2. **Receipt.** At completion `app/receipts.py` can sign a compact summary using Ed25519.
-   It binds the mode, language, decision, both scores, review need at close and loan figures to the full record seal. The issuer and queue use the same rule. Legacy receipts omit the review status.
-   It omits the transcript, identity and reasons for review. A verified yes may still have unresolved
+2. **Receipt.** At completion [the issuer](../app/receipts.py) can sign a compact summary using
+   Ed25519, a digital signature scheme. It binds the mode, language, decision, both scores,
+   review status at close and loan figures to the full record seal. Legacy receipts omit the
+   review status. All receipts omit the transcript, identity and reasons for review.
+   A verified yes may still have unresolved
    questions or non-grievance follow-up. A signature establishes what the issuer signed under a trusted key.
    It cannot establish identity, transcription accuracy, an unpressured choice or legal consent.
 3. **Trust.** The server generates a temporary key per process unless configured. Retain the
@@ -220,8 +268,8 @@ write and a resulting receipt in addition to static files.
   records and live event streams can still contain the original text. Malayalam masks private
   replies and matched reports in text. Masking does not redact audio. Keep sensitive inputs out
   of the demo, including the classic page, downloads and projected screens.
-- Sarvam processes speech. Twilio handles dialling and phone audio. Google may receive a question
-  with loan facts on an enabled path. `app/voice_logging.py` suppresses provider diagnostics and
+- Sarvam processes speech. Twilio handles dialling and phone audio. The optional Google request
+  includes the question and topic instructions. It omits the loan object. `app/voice_logging.py` suppresses provider diagnostics and
   filters client details, query strings and voice exception traces in selected loggers.
   External services, proxy logs, browser storage and operator exports need separate controls.
 - Replay saving requires the recording switch and explicit permission. Reading requires direct

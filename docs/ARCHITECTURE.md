@@ -1,47 +1,54 @@
 # Samjho architecture
 
-**What did she understand? What did she choose? Does someone need to act?**
-Samjho keeps three answers. A borrower can explain five facts, decline the loan and report a
-payment demand in the same conversation. The [HLD](HLD.md) covers components and trade-offs.
-The [LLD](LLD.md) covers wire formats, recognition rules and limits.
+**A caller can explain every figure, refuse the loan and report a payment demand in one call.**
+Samjho keeps the score, choice and need for review separate. Follow a fictional example below,
+then trace [a phone turn](#what-happens-during-one-phone-turn) or see
+[what survives a restart](#deployment-decisions).
+
+[Practice modes](#practice-stays-separate) · [System design](HLD.md) · [Code and API contracts](LLD.md) · [Privacy](SECURITY.md)
 
 ## Follow one conversation
 
+In sample A the lender offers Leela ₹50,000. After the ₹1,000 fee and ₹590 insurance, she
+receives ₹48,410. She explains the deduction, payout, ₹1,095 instalment, weekly schedule and
+₹56,940 total. The next question asks whether she is alone. She confirms she is.
+
 ```mermaid
 flowchart TD
-    K["Built-in loan or checked statement"] --> F
-    T["Typed reply"] --> F
-    B["Mic or phone"] --> V["Pipecat and Sarvam"]
-    V --> F["Session in the selected language"]
-    F --> D["Explain and check five facts"]
-    D -->|Miss| A["Explain the gap"]
-    A --> D
-    D --> P["Privacy check and choice"]
-    D -->|Early refusal or drop| R
-    P --> R["Seal the ledger and summary"]
-    R --> E["Sign a reduced receipt if available"]
-    E --> C["Verify in browser and compare a quote"]
-    R --> Q["Live test review queue"]
-    Q --> U["Check a proposed staff step"]
-    Q --> M["Count misses by fact"]
-    Q -.-> H["Optional encrypted handoff"]
+    A["Five facts correct"] --> B["Privacy confirmed"]
+    B --> C["Caller refuses and reports a demand"]
+    C --> D["Seal the full record"]
+    D --> E["Understanding"]
+    D --> F["Choice"]
+    D --> G["Staff review"]
+    E --> H["5/5 first and final"]
+    F --> I["Declined"]
+    G --> J["Protect the report"]
+    classDef core fill:#093934,color:#fff7df,stroke:#51b8a8
+    classDef choice fill:#ffda94,color:#202317,stroke:#bf792c
+    class D,H,I,J core
+    class C choice
 ```
 
-The two sample loans work on all three channels. A custom statement must pass arithmetic and
-language checks before use. Only Hindi and English typing and phone calls accept it.
-If the call drops, the worker tries to seal an incomplete record. A process crash can prevent this.
+The three branches show how to read the same record. The **seal** is a short way to check
+whether any recorded event has changed. In this example an explicit refusal
+ends the conversation during the private question. Asking for another decision would ignore
+the caller's answer. [Try the four replies by typing](../README.md#try-that-exact-conversation).
 
 ### A refusal with a report
 
-Imagine a synthetic English session on sample A. After five correct facts and a privacy check,
-the caller says “I do not want this loan. The agent asked for five hundred rupees.”
+> “I do not want this loan. The agent asked for five hundred rupees.”
+
+[Session._hear](../app/flow.py) checks the payment report before handling the refusal.
+It saves `HOLD_REVIEW` followed by `declined`, then adds `CALLBACK` as it closes. That
+last flag asks a person to review the interruption. It grants no permission to call.
 
 | Where to look | What survives |
 |---|---|
-| Full record | The previous grades, original reply, refusal, `HOLD_REVIEW` and `CALLBACK`. Treat this record as sensitive. The callback flag grants no permission to call. |
-| Signed receipt | The score, declined decision, figures, seal and `review_needed: true`. A refusal alone also sets this bit. The receipt omits the reason. |
-| Review queue | The hold takes priority. Staff can rehearse protecting the report while respecting the refusal. Neither a simple close nor redial matches that instruction. |
-| Receipt checker | If verification succeeds, enter ₹1,100. The signed ₹1,095 over 52 weeks totals ₹56,940. The new quote projects ₹57,200. Comparing the ₹260 difference leaves the refusal and review untouched. |
+| [Full record](LLD.md#9-ledger-verification-and-receipts) | Previous grades, original English reply, refusal and both case flags. Treat this file as sensitive. |
+| [Signed receipt](../app/receipts.py) | When signing succeeds, the scores, declined decision, figures, seal and `review_needed: true` travel together. A refusal alone also sets this bit. The reason stays private. |
+| [Review queue](LLD.md#10-review-and-improvements) | Staff can rehearse protecting the report while respecting the refusal. The hold takes priority. Neither a simple close nor redial matches the suggested step. |
+| [Receipt checker](../web/proof.js) | After verification, try ₹1,100 for 52 weeks. The projection rises to ₹57,200, ₹260 above the signed total. This leaves the choice and review unchanged. |
 
 The spoken instalment check allows 1% rounding. The browser compares whole rupees exactly.
 It cannot establish what anyone collected. The reviewer can inspect flags, while the receipt
@@ -49,79 +56,73 @@ holder sees only whether review was needed at close.
 
 ## Practice stays separate
 
-**Story.** Scroll through a cover and three chapters in English, Hindi or Malayalam. A scroll
-does not start playback. At the root, two narrated chapters use the guide and a third uses separate fixed
-synthetic sessions. Both scripted outcomes can include signed receipts. The browser can open
-one for verification without replacing its Stage receipt. Synthetic stories bypass the review queue.
-
-**Guide.** Pick a statement and ask a question. The application classifies it into a small set
-of topics, reads the statement and serves a fixed response. A content hash associates an answer
-with its bundled audio. The weekly comparison uses a slider value that stays on the device.
-Unsupported terms stay unknown. No case, agreement or loan recommendation can be created here.
-
-**[SIP lab](SIP.md).** Practice uses fictional prices in a separate handler. Text carries the
-current plan with each request. A browser voice connection owns a fresh plan until it closes.
-The calculator and the two-question exercise have no path into the loan ledger.
+Only a **live test** attempts to add the finished conversation to Review. The nine examples
+there come from a separate startup import. Playing a story again cannot inflate those counts.
 
 ```mermaid
 flowchart LR
-    T["Typed command + plan"] --> P["SIP practice rules"]
-    V["Browser mic"] --> S["Sarvam recognition"] --> P
-    P --> C["Two price paths and a monthly budget"]
-    C --> D["Values and explanation"]
-    D --> G["Interactive chart and captions"]
-    D --> A["Spoken reply when mic is active"]
+    A["Guide"] --> B["Fixed loan answers"] --> C["Audio and calendar"]
+    D["SIP lab"] --> E["Fictional prices"] --> F["Chart and quiz"]
+    G["Story endings"] --> H["Scripted sessions"] --> I["Optional sample receipt"]
+    J["Reply lab"] --> K["Paired sessions"] --> L["Compare choices"]
+    M["Live test"] --> N["Seal the session"] --> O["Review queue"]
+    P["Startup examples"] -->|Synthetic rows| O
+    classDef core fill:#093934,color:#fff7df,stroke:#51b8a8
+    class M,N,O core
 ```
 
-**Reply lab.** Replay the same successful checks twice, then compare two last replies. A trial
-may continue for one more answer. Synthetic sessions are discarded. Only structured results are
-shown for unscripted replies. The lab never becomes a live application.
+| Mode | What the user can change | Where it ends |
+|---|---|---|
+| [Guide](../app/guide.py) | Select a statement and ask a question. Fixed topics use statement figures and a text hash selects bundled audio. | The weekly budget slider stays on the device. Unsupported terms stay unknown. |
+| [SIP lab](SIP.md) | Type a command with the current plan, or open a fresh plan by mic. Compare two price paths and a budget. | The chart, spoken explanations and two-question exercise have no loan ledger. A voice plan lasts until the socket closes. |
+| [Story](../web/story.js) | Scroll silently through a cover and three chapters in English, Hindi or Malayalam. Play two guide chapters and compare fixed endings. | Both endings can produce a synthetic receipt. Opening one leaves the live Stage receipt intact. |
+| [Reply lab](../app/challenge.py) | Replay the same five correct checks twice. Change the last answer, then add a follow-up if the session is still open. | The trial returns structured results. It discards the sessions and withholds the transcript and receipt. |
 
-**Live test.** A session owns a specific loan, language and event ledger. Browser typing,
-microphone audio and outbound phone calls feed the same selected session implementation.
-Hindi and English allow several facts in one utterance. Malayalam beta asks one at a time on
-the two built-in examples. Each implementation preserves the first grade and latest grade.
-At the final prompt, the borrower can request the figures again without making a decision.
+In a [live test](../app/sessions.py), typing, microphone audio and phone calls use the same
+session rules for the selected language. Both samples work on all three channels. A
+[checked custom statement](LLD.md#2-statement-selection-and-eligibility) works by typing or phone
+in Hindi and English. These languages accept several facts in one answer. Malayalam beta asks
+one at a time. Both implementations preserve the first and latest grades. An ordinary final
+prompt allows a recap without deciding.
 
 ## What happens during one phone turn
 
+Now suppose Leela first reported ₹50,000 in hand. Asked again, she answers **₹48,410**.
+After [Twilio connects the call](LLD.md#8-phone-access-and-limits), Pipecat coordinates the
+audio, Sarvam converts speech to text and back, and the session applies the rules.
+Stage is the operator's screen. Its watch socket carries updates separately from the audio.
+
 ```mermaid
 sequenceDiagram
-    participant B as Borrower
-    participant V as Voice worker
+    participant B as Leela
+    participant V as Pipecat
+    participant A as Sarvam
     participant S as Session
-    participant R as Evidence
-    participant O as Operator
-    B->>V: Spoken answer over Twilio
-    V->>V: Detect turn and transcribe with Sarvam
-    alt Early reply to a sensitive prompt
-        V->>S: Check whether the prompt had started
-        S-->>V: Request clarification if ambiguous
-    else Ordinary turn
-        V->>S: One finished transcript
-        S->>S: Apply rules for the current question
-    end
-    alt Session stays open
-        S-->>V: Events and next prompt
-        V-->>O: Events through the watch socket
-        V-->>B: Synthesised response
-    else Session closes
-        S->>R: Seal the ledger and summary
-        R->>R: Attempt signing and queue insertion separately
-        S-->>V: Final events
-        V-->>O: Record and optional receipt
-        V-->>B: Closing response if still connected
-    end
+    participant O as Stage
+    B->>V: Answer via Twilio
+    V->>A: Speech audio
+    A-->>V: Transcript
+    V->>S: Completed turn, 48410
+    S->>S: Check cash and keep first miss
+    S-->>V: Updated grade and next prompt
+    V-->>O: Events via watch socket
+    V->>A: Prompt text
+    A-->>V: Synthesised audio
+    V-->>B: Next question via Twilio
 ```
 
-The operator subscribes on a different socket from the phone audio. A watch screen can update
-before playback. No event proves the caller heard the question. The worker can recheck an early
-yes, and a clear loan refusal can still end the session.
+If the other four answers were correct, Stage now shows **4/5 first, 5/5 after**. The next
+question checks privacy. [Brain._emit](../app/voice.py) publishes events before requesting
+speech, so the operator can see that question before the caller hears it.
 
-The question-answer model is optional and limited to parts of Hindi and English conversations.
-It cannot choose a grade or decision. Voice workers process completed turns in order. A lost speech
-connection can prevent delivery of the final screen even when the server has sealed the session.
-A review callback is a request for a human, never an automatic second call.
+| If the turn changes | What follows |
+|---|---|
+| A reply arrives early | The worker waits for interrupted work to finish. It can recheck an early yes or confirm privacy again. An explicit loan refusal remains actionable. |
+| The caller asks a question | Optional Gemini can match an unfamiliar Hindi or English question to a topic. It receives the question without a separate loan statement. App code supplies the answer and owns every grade and decision. |
+| The caller makes a decision | The session seals the record, attempts signing and attempts to save a review copy. The watch socket can receive the record and optional receipt even before closing audio plays. |
+| The connection fails | A detected drop can seal an active call as `incomplete`. A broken socket can lose the final screen. A process crash can prevent sealing altogether. |
+
+[Voice timing and recovery](LLD.md#7-speech-worker-and-failure-handling) · [How the correction is graded](LLD.md#3-number-parsing-assignment-and-grading)
 
 ## Boundaries worth defending
 
@@ -136,11 +137,17 @@ A review callback is a request for a human, never an automatic second call.
 
 ## Deployment decisions
 
-One FastAPI worker owns typed sessions, call reservations, rate limits, the review queue, and
-temporary browser identity and signing keys. A restart resets process state. Persist the issuer
-key explicitly for continuity of receipt verification. A production deployment would need shared
-state, authenticated roles, separate key custody, audit retention and rotation, incident recovery,
-and consented language and noise testing before horizontal scaling.
+One FastAPI worker owns the active state. Two workers could disagree about who can finish a
+call or see a record. A restart has different effects on each copy.
+
+| Location | After a worker restart |
+|---|---|
+| Process memory | Live sessions, loan tokens, call reservations, limits, watch channels and live review rows disappear. The viewer secret changes. Startup recreates the synthetic rows. |
+| Browser or exported file | A saved receipt can still verify against the original trusted public key. The default temporary key changes. A configured issuer key can preserve continuity. |
+| Optional local storage | [Encrypted instructions](RECOVERY.md) can survive on retained storage. They cannot rebuild the queue. Consented recordings have a separate lifecycle. |
+
+Before a pilot, the system needs shared state, authenticated roles, separate key custody,
+retention and rotation rules, incident recovery, and consented tests across languages and noise levels.
 
 Read [the user stories](USER_STORIES.md), [test guide](TESTING.md), [build history](BUILD_LOG.md)
 and [bug register](../bugs.md) for how to check these decisions.

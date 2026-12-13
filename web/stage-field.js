@@ -7,8 +7,8 @@ const stageInk = (() => {
   const host = canvas.parentElement;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const art = document.getElementById("voiceArt");
-  const yellow = [1,.80,.24];
-  const rgb = {red:[1,.48,.42], amber:yellow, almost:yellow, unclear:yellow, green:[.38,.89,.64]};
+  const yellow = [1,.73,.075];
+  const rgb = {red:[1,.235,.21], amber:yellow, almost:yellow, unclear:yellow, green:[.12,.98,.53]};
   const radii = window.VoiceField?.RING_R || [.30, .44, .58, .72, .86];
 
   // Trace one continuous spiral, splitting the path at the boundaries of the
@@ -83,6 +83,7 @@ const stageInk = (() => {
       // Keep the same fine lines as the full-screen print within a smaller panel.
       // Local coordinates also let each leader land exactly on its own ring.
       const scale = this.live ? Math.min(w / 2.65, h / 2.55) : Math.min(w / 3.25, h / 3.5);
+      this.u.stageInk = this.live ? 1 : 0;
       this.ratio = this.live ? 1 : innerWidth / w;
       const zoom = this.ratio;
       Object.assign(this.u, {

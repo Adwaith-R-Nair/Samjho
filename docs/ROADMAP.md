@@ -1,8 +1,13 @@
 # Samjho roadmap
 
-**13 December 2026.** V2 is a prototype operating on synthetic statements. The immediate priority
-is a complete rehearsal on a physical phone. The strongest next product question is whether a
-person can check a later payment request safely, on their own initiative, using only their voice.
+**13 December 2026.** A caller remembers ₹1,095 a week and hears a new quote of ₹1,100.
+Today a reviewer can compare the two amounts in a browser. Could the caller check that
+₹5 difference privately, by voice, on an ordinary phone?
+
+V2 uses fictional statements. The next step is to rehearse the current conversation on a
+physical phone. Caller-initiated checks and a lender pilot are proposals.
+
+[Current scope](#what-runs-now) · [Phone rehearsal](#first-try-the-current-build-on-a-phone) · [Proposed voice check](#proposed-next-product-steps) · [Pilot decisions](#decisions-before-a-lender-pilot) · [Engineering backlog](#engineering-and-service-backlog) · [Release checks](#test-and-release-gates)
 
 ## What runs now
 
@@ -32,15 +37,40 @@ part of that journey.
 
 ## Proposed next product steps
 
-1. **Let the caller check a later quote.** Today an operator can compare ₹1,100 with ₹1,095
-   in a browser. Prototype a caller-initiated voice check on synthetic terms. Ask the caller to
-   confirm the amount heard, then explain the ₹5 difference per week and the ₹260 difference
-   over 52 weeks. Test an exact match, a misheard number and a changed payment schedule.
-   An unknown schedule needs a person. Avoid projecting an unsupported total.
-2. **Follow a concern to resolution.** Give an independent reviewer a restricted case, a deadline
+### Could the caller check a later quote?
+
+The [current receipt checker](../web/proof.js) verifies a digital signature, then compares
+whole rupees using the original number of weeks. The diagram shows a **proposed voice
+exercise**. It assumes an invented statement, a trusted verification key and a private call.
+The caller can stop at any point.
+
+```mermaid
+flowchart TD
+    start["Caller asks to check a quote"] --> safe{"Safe to share verified terms?"}
+    safe -->|No or unsure| stop["Stop before disclosing any terms"]
+    safe -->|Yes| confirm["Read back the quoted amount for confirmation"]
+    confirm --> schedule{"Amount confirmed and schedule unchanged?"}
+    schedule -->|No or unsure| person["Leave the total open for a person"]
+    schedule -->|Yes| compare["Explain the weekly and full-term difference"]
+    classDef action fill:#093934,color:#fff7df,stroke:#51b8a8
+    classDef attention fill:#ffda94,color:#202317,stroke:#bf792c
+    class compare action
+    class stop,person attention
+```
+
+| Test on [sample A](PRD.md#where-does-the-money-go) | Expected explanation in the proposed exercise |
+|---|---|
+| ₹1,095 for 52 weeks | The weekly amount and total of ₹56,940 match. |
+| ₹1,100 for 52 weeks | ₹5 more each week would add ₹260, bringing the total to ₹57,200. A projection cannot show what was collected. |
+| Unconfirmed amount, new frequency or different term | Withhold the projection. The original 52 weeks may no longer apply. |
+| Shared phone without privacy, wrong recipient or unverified statement | Stop without disclosing the loan. |
+
+### What else needs testing?
+
+1. **Follow a concern to resolution.** Give an independent reviewer a restricted case, a deadline
    and a way to record the outcome separately from the original choice. Test whether the caller
    can safely learn what happened. Keep a refusal closed. Never redial automatically.
-3. **Improve the explanation upstream.** Use repeated first misses to pick one confusing sentence.
+2. **Improve the original explanation.** Use repeated first misses to pick one confusing sentence.
    Test another version with fresh listeners. Measure delayed recall, mistakes and reviewer effort
    before adopting it. The current practice tool measures immediate recall only.
 
@@ -53,13 +83,13 @@ Always offer a safe way to stop.
 
 | Stage | Work to complete | Evidence needed before expansion |
 |---|---|---|
-| 1. Choose a partner | Seek one NBFC-MFI branch and one weekly product. Involve operations, training, grievance handling and privacy leads. Map the existing explanation and acknowledgement. | A documented baseline, an agreed review owner, eligible volume and a safe alternative when speech or privacy is unavailable. |
+| 1. Choose a partner | Seek one branch of a non-banking microfinance lender (NBFC-MFI) and one weekly product. Involve operations, training, grievance handling and privacy leads. Map the existing explanation and acknowledgement. | A documented baseline, an agreed review owner, eligible volume and a safe alternative when speech or privacy is unavailable. |
 | 2. Rehearse with invented cases | Validate the exact statement fields, local number words, regional accents, low-quality calls and ambiguous decisions. Include coached replies, cost concerns and interrupted sessions. | Independent human labels by language and channel. Investigate every unsafe acceptance or missed report. Repeat tests after each change. |
 | 3. Establish safeguards | Agree data flows and permitted vendors. Add staff identity, case permissions, a confidential grievance route, secure storage, deletion, signing-key custody and incident response. | Test who can see reports, how a person withdraws permission, how to stop a call, what survives a restart and how old signatures verify. |
 | 4. Run alongside existing checks | With partner clearance and participant permission, keep the lender's normal process in place. Include people who decline, stop or need another channel. | Measure who was offered the check, who started, who finished and who could recall each term later. Report missing data and review workload. |
 | 5. Test one change | Use first misses to pick one explanation to rewrite. Compare it with the current wording on fresh, comparable sessions using independent follow-up. | Show numerators and denominators, uncertainty, adverse cases and any difference in delayed recall. A rise after prompting in the same session cannot establish the change worked. |
 
-Before expanding, compare cost per completed check with the partner's current process. Include
+Before expanding, compare [cost per completed check](PILOT.md#what-it-costs) with the partner's current process. Include
 unsuccessful calls, speech minutes, provider charges, training and reviewer time. Test a per-check
 price with the buyer separately. Avoid payment linked to acceptance. Neither pricing nor willingness
 to pay has been established.
@@ -70,8 +100,9 @@ to pay has been established.
   follow-up separately, track acknowledgement and closure, and honour requests for privacy or time.
   Keep unresolved questions visible even when the final reply was positive.
 - **Telephony.** Evaluate a local provider and caller identification. Retest echo, noisy links,
-  interruptions and provider outages. Browser barge-in requires echo handling. Measure end-to-end
-  p95 and abandoned turns on each channel before making a latency promise.
+  interruptions and provider outages. Letting a caller interrupt browser speech requires echo
+  handling. Measure the 95th percentile of reply time and count abandoned turns on each channel
+  before making a latency promise.
 - **Take-home summary.** Investigate whether a person wants a private copy in their language.
   Require a safe destination and separate permission before sending anything. There is no SMS delivery.
 - **Statements.** Agree a versioned input and authenticated source with the lender before connecting
@@ -85,11 +116,13 @@ to pay has been established.
 
 ## Test and release gates
 
-The Python suite has **3,824 tests**. Run `python -m pytest -q` and `python -m eval.run_eval` in the
-project environment. The current text evaluation has 53 synthetic phrases and 71 checks for the
-first sample. A false green fails it. Maintain separate holdouts for new languages and noisy speech.
-Run the [browser and Node checks](TESTING.md) separately, including both weekly comparisons.
-No private recordings or real borrower details belong in the repository or demonstration.
+| Check | What it establishes |
+|---|---|
+| `python -m pytest -q` in the project environment | The Python suite covers **3,825 tests**. Simulated phone calls still need a separate handset rehearsal. |
+| `python -m eval.run_eval` | 71 fact checks on 53 written examples for sample A. Giving credit to a wrong answer fails the evaluation. Keep separate unseen examples for new languages and noisy speech. |
+| [Browser and Node checks](TESTING.md) | Check both loan comparisons. Verify changing a receipt copy hides the calculation until the original verifies again. |
+
+Use only invented data in the repository and demonstration. Keep private recordings out.
 
 The [build log](BUILD_LOG.md) records the earlier work from 27 to 30 November. Round 2 introduced
 the no-key app, Hindi number parsing, deterministic grading, typed sessions, browser speech,

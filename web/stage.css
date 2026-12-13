@@ -185,7 +185,7 @@ li span { display:block }
   body:not(.focus-mode) .split:has(#running:not([hidden])) { grid-template-columns:minmax(0,1.85fr) minmax(345px,1fr) }
   body:not(.focus-mode) #running #dialogue p:not(.gloss) { font-size:clamp(1.15rem,1.69vw,1.9rem) }
   body:not(.focus-mode) #running #dialogue.compact p:not(.gloss) { font-size:1.08rem }
-  body:not(.focus-mode) #running #dialogue article:last-child { margin:0; padding:0; border:0 }
+  body:not(.focus-mode) #running #dialogue article:last-child { margin-bottom:0 }
 }
 @media(max-width:1050px) {
   body:not(.focus-mode) #running { grid-template-columns:100%; grid-template-rows:auto 1fr auto; gap:10px }

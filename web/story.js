@@ -341,6 +341,10 @@ function compare([base, other], selected) {
 // Keep real sections in the document, with one player and one active financial example.
 // Reserve an expanded chapter's height while it scrolls off screen on a narrow phone.
 function mount(number, mode) {
+  // Moving the language selector into the chapter can shorten a tall translated cover.
+  // Hold its height during the crossing so the scroll threshold cannot move underneath us.
+  if (!current && number) panels[0].style.minHeight = panels[0].offsetHeight + "px";
+  if (!number) panels[0].style.minHeight = "";
   if (number !== current && current) {
     const old = panels[current];
     old.style.minHeight = "max(100svh," + old.offsetHeight + "px)";
@@ -444,7 +448,15 @@ async function openScene(number, options = {}, mode = "play") {
 $("back").onclick = () => cover("click");
 $("playStory").onclick = () => openScene(1);
 for (const [i,node] of chapters.entries()) node.onclick = e => {e.preventDefault();openScene(i+1,{}, "silent");};
-$("scrollCue").onclick = e => {e.preventDefault();openScene(1,{}, "silent");};
+$("scrollCue").onclick = e => {
+  e.preventDefault();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.body.classList.contains("frozen")) {
+    openScene(1,{}, "silent");
+    return;
+  }
+  // Let the normal scroll listener choose the scene, including if interrupted.
+  window.scrollTo({top:panels[1].offsetTop, behavior:"smooth"});
+};
 function syncLanguage() {
   for (const [id,path] of [["live","stage"],["guide","guide"],["lab","lab"]]) {
     $(id).href = "/" + path + "?lang=" + lang();
@@ -472,7 +484,7 @@ function followScroll() {
     else cover("scroll");
   }
   // On a phone a long explanation can scroll up over the art. Quiet it as text arrives.
-  const distance = scrollY - panels[target].offsetTop;
+  const distance = scrollY <= panels[1].offsetTop ? 0 : scrollY - panels[target].offsetTop;
   document.body.style.setProperty("--scene-fade",String(Math.max(0,1-Math.abs(distance)/140)));
 }
 addEventListener("scroll", () => {
