@@ -120,6 +120,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-46 | After a verified receipt is edited on a copy, show the failed signature check and the number of changed hash bits. Restore by rechecking the original. |
 | FR-47 | Serve a self-contained story in three chapters. Preserve captions if voice playback fails. Support English, Hindi and Malayalam beta for the sample material. The surrounding interface is in English. |
 | FR-48 | Compare a normal agreement to an extra demand, a refusal or a request for time. Accept only fixed endings. Display actual session results and offer separate synthetic receipts when signing is available. Leave live records and the Stage receipt untouched. |
+| FR-49 | Compare an invented weekly payment with the exact verified receipt. Project the difference across the same number of weeks. Clear the comparison on a new check, failure or edit. Never change the signed choice or review outcome. |
 
 ## 5. Quality goals and evidence
 

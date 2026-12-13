@@ -446,6 +446,12 @@ summary from the same sealed session. Only the issuer attests to the mode label.
   receipt up to 16 KiB. It checks the fields, rejects a supplied key in the file and verifies
   using the server's public key and Web Crypto. The receipt stays in the browser. The edit demonstration draws four rings of 64 strokes per SHA-256 digest, computed locally over the exact original and edited Ed25519 messages. Longer strokes encode ones. The browser counts differing bits. Verification uses the signature independently of this illustration. An edit exercise
   changes a disposable copy. A mismatch or unavailable check leaves the summary hidden.
+- After successful verification, the staff exercise compares a reported whole-rupee weekly amount
+  with the signed amount. Its projection uses the signed number of weeks. The difference is the
+  projected total less the signed total. No recall tolerance applies. The input accepts digits or
+  Indian digit grouping and an optional rupee sign. No amount is saved, signed or sent. A new check,
+  leaving the page or editing a copy clears the input. This is a comparison, with no access role or
+  permission to collect, contact or approve. Legacy receipts still lack review status.
 - Archive a trusted public key independently before a key change. The offline checker can verify
   the signature and optionally require a valid full record with the same seal. Neither check can
   establish what a caller actually understood, whether the transcript was accurate or whether

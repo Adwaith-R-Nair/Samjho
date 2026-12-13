@@ -23,6 +23,30 @@ h1 { font-size:clamp(2.8rem,4.65vw,4.3rem); text-wrap:balance; margin:18px 0 }
 .controls .actions { gap:10px }
 .controls button,.preview .button { min-height:46px }
 .controls .small { margin-top:7px }
+#comparison {
+  width:100%;
+  min-width:0;
+  padding:14px 16px;
+  border:1px solid var(--rule);
+  border-left:3px solid var(--violet);
+  border-radius:12px;
+  background:var(--panel);
+}
+.comparisonHead { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:3px 9px }
+.comparisonHead h2 { color:var(--violet) }
+#signedPayment { font-size:.87rem; font-weight:600 }
+#comparison label { display:block; margin:7px 0 5px; font-size:.9rem }
+.comparisonInput { display:flex; flex-wrap:wrap; gap:8px }
+#reportedWeekly { flex:1 1 128px; width:0; background:var(--page); padding-inline:12px; border-color:var(--quiet) }
+#reportedWeekly::placeholder { color:var(--quiet); opacity:1 }
+#reportedWeekly[aria-invalid="true"] { border-color:var(--bad) }
+#tryMore { flex:0 1 auto; padding-inline:12px }
+#comparisonResult { font-size:.9rem; overflow-wrap:anywhere }
+#comparisonResult strong { display:block; color:var(--warn); font-size:1.06rem; text-wrap:balance }
+#comparisonResult[data-result="match"] strong { color:var(--violet) }
+#comparisonResult[data-result="invalid"] strong { color:var(--bad) }
+#comparisonResult:not([data-result=""]) { border-top:1px solid var(--rule); padding-top:9px; margin-top:12px }
+#comparisonNote { font-size:.8rem }
 .files { width:100% }
 .controls:has(> :not([hidden],noscript,.files)) .files { padding-top:20px; border-top:1px solid var(--rule) }
 #choose { display:inline-flex; align-items:center; gap:10px }

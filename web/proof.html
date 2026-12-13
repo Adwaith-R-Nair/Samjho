@@ -29,6 +29,23 @@
       </section>
       <div class="controls">
         <noscript>Turn on JavaScript to check signatures here, or use the offline verifier.</noscript>
+        <section id="comparison" aria-labelledby="comparisonTitle" hidden>
+          <div class="comparisonHead">
+            <h2 class="eyebrow" id="comparisonTitle">Staff check</h2>
+            <span id="signedPayment"></span>
+          </div>
+          <label for="reportedWeekly">Reported weekly amount (₹)</label>
+          <div class="comparisonInput">
+            <input type="text" inputmode="numeric" autocomplete="off" spellcheck="false"
+                   id="reportedWeekly" aria-describedby="comparisonNote" placeholder="Whole rupees">
+            <button class="accent" type="button" id="tryMore">Try ₹5 more</button>
+          </div>
+          <div id="comparisonResult" role="status" aria-atomic="true">
+            <strong id="difference"></strong>
+            <span id="projection"></span>
+          </div>
+          <p class="small" id="comparisonNote">Local estimate only. Her choice and review stay unchanged.</p>
+        </section>
         <div class="actions" id="verifiedActions" hidden>
           <button id="saveReceipt" class="primary" type="button">Save receipt</button>
           <button id="printReceipt" type="button">Print</button>

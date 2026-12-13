@@ -874,3 +874,14 @@ The staff checks passed 19/19. The integrated Python suite has 3,152 tests.
 - The first chapter explains deductions. The next asks about four and five payments using the existing guide arithmetic and audio. A waveform comes from the matching clip. Its playback clock also drives falling rain and dust, with a still version for reduced motion. The last chapter runs a baseline and one alternative through the ordinary session code. It accepts only a language and a fixed ending. There are no live queue writes. A report of extra money plus the same agreement yielded private review in all three languages.
 - During inspection at 320 pixels the header overflowed by three pixels. Reduced its width. Keyboard checks caught links skipped when opening the menu. A review also caught the English opener linking to a Hindi stage. Corrected both and carried the language through to the guide and lab.
 - Verified the twelve fixed scripts, unavailable signing, unchanged Stage receipt, rejection of extra fields, independent signature verification and an independently computed hash difference. A follow-up test exposed a timing issue when changing reduced motion while paused. Added a CSS guard and checked both the visual layer and the asynchronous event. The three-size browser run passed, including interrupted loading, missing audio, retry and selected accessibility rules. An initial full working-tree run passed 3,175 Python tests and 16 Node tests. The 60-case adversarial suite had zero wrong passes, wrong failures or stalls. These runs used synthetic material. No physical phone call or user study was conducted.
+
+## 13 December 2026 | Compare a weekly payment with a signed receipt
+
+- A learner can round ₹1,095 to ₹1,100 during teach-back. A reviewer needs to see the exact ₹5
+  difference and what it would mean over all 52 weeks. Added a local comparison on verified receipts.
+  It never alters the original, creates a new choice or claims a collection took place.
+- Added four browser-script tests with a temporary issuer. Checked matching, lower, higher and
+  malformed amounts, different term lengths, older receipts, edits and failed verification.
+- Checked fresh typed sessions using fictional terms on both samples in Chrome at 1366, 390 and
+  320 pixels. A refusal and an extra demand stayed separate. The review exercise blocked redial
+  and simple closure while preserving confidential review. No live speech or calls in this test.

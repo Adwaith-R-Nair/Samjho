@@ -23,6 +23,9 @@ Playwright and axe-core. They are development tools and are unnecessary for runn
 For a coverage run install pytest-cov separately and use
 `python -m pytest -q --cov=app --cov-report=term-missing`.
 
+Run `node --test tests/receipt-comparison.test.cjs` to check whole-rupee amounts, both sample terms,
+a legacy receipt and removal of the comparison after an edit or a failed check.
+
 ## Off-script review
 
 ```sh

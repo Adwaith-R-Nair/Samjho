@@ -250,6 +250,14 @@ review queue and disappear on reload. This measures immediate recall only.
 including refusals. The fictional example is editable. No provider prices or customer results
 are assumed. [Pilot method](docs/PILOT.md) covers buyer questions and delayed recall.
 
+### Does the weekly amount still match?
+
+On the verified receipt, compare what someone reports with the signed weekly figure. Try **₹5 more**.
+For sample A that means ₹1,100 instead of ₹1,095, a ₹260 difference if repeated across the same
+52 weeks. Spoken recall allows rounding. This comparison is exact. It runs in the browser and
+leaves the signed decision and review status untouched. It cannot verify collection, approve a
+loan or enforce a contract. Use invented amounts only.
+
 ### Verify a receipt offline
 
 New receipts sign the review status at close. This is separate from the choice and is never a lending decision. Older receipts verify with review status unavailable. The command prints verification on standard output and the verified status on standard error.

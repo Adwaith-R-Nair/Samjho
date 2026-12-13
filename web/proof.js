@@ -3,6 +3,7 @@
 
 const $ = id => document.getElementById(id);
 const MAX_BYTES = 16 * 1024;
+const MAX_FIGURE = 99_999_999;
 const encoder = new TextEncoder();
 const choices = {
   given: "Agreed", declined: "Declined", deferred: "Deferred", later: "Later",
@@ -40,7 +41,7 @@ function parseReceipt(text) {
       || typeof doc.decision !== "string" || !Object.hasOwn(choices, doc.decision)
       || typeof doc.seal !== "string" || !/^[a-f0-9]{64}$/.test(doc.seal)
       || ![doc.before, doc.after].every(n => Number.isInteger(n) && n >= 0 && n <= 5)
-      || !figures.every(k => Number.isSafeInteger(doc[k]) && doc[k] > 0 && doc[k] <= 99999999)
+      || !figures.every(k => Number.isSafeInteger(doc[k]) && doc[k] > 0 && doc[k] <= MAX_FIGURE)
       || doc.cash + doc.fee + doc.insurance !== doc.sanctioned || doc.weekly * doc.weeks !== doc.total) {
     throw new Error();
   }
@@ -138,10 +139,59 @@ let original = null;
 let issuer = null;
 let fromStage = false;
 
+// Compare an unsigned report against the immutable weekly figure. No recall tolerance applies.
+function compareWeekly(doc, input) {
+  const raw = input.trim().replace(/^₹\s*/, "");
+  const digits = raw.replaceAll(",", "");
+  const amount = Number(digits);
+  const total = amount * doc.weeks;
+  if (!/^[1-9]\d{0,7}$/.test(digits) || !Number.isSafeInteger(total) ||
+      (raw !== digits && "₹" + raw !== money.format(amount))) {
+    return ["invalid", "Enter a positive amount in whole rupees.", "Use up to eight digits, for example 1095."];
+  }
+  const delta = amount - doc.weekly;
+  const direction = delta > 0 ? "more" : "less";
+  const weekly = money.format(Math.abs(delta));
+  const difference = money.format(Math.abs(total - doc.total));
+  const calculation = `${money.format(amount)} × ${doc.weeks} weeks = ${money.format(total)}`;
+  if (!delta) return ["match", "Exact weekly match", calculation];
+  return ["changed", `${weekly} ${direction} per week · ${difference} ${direction} in total`,
+    `${calculation}. Changed terms need a fresh choice.`];
+}
+
+function comparePayment() {
+  const input = $("reportedWeekly");
+  const active = original && $("proof").dataset.state === "valid";
+  const [status, headline, detail] = active && input.value
+    ? compareWeekly(original.document, input.value) : ["", "", ""];
+  input.setAttribute("aria-invalid", String(status === "invalid"));
+  $("comparisonResult").dataset.result = status;
+  $("difference").textContent = headline;
+  $("projection").textContent = detail;
+}
+
+function clearComparison() {
+  $("reportedWeekly").value = "";
+  comparePayment();
+}
+
+$("reportedWeekly").oninput = comparePayment;
+$("tryMore").onclick = () => {
+  if (!original || $("proof").dataset.state !== "valid") return;
+  $("reportedWeekly").value = String(original.document.weekly + 5);
+  comparePayment();
+};
+window.addEventListener("pagehide", clearComparison);
+
 function state(name, title, description, label = "", hint = "") {
   const valid = name === "valid";
   const busy = name === "checking" || name === "reading";
   $("proof").dataset.state = name;
+  clearComparison();
+  $("comparison").hidden = !valid;
+  $("signedPayment").textContent = valid
+    ? "Signed " + money.format(original.document.weekly) + " × " + original.document.weeks + " weeks" : "";
+  $("tryMore").hidden = !valid || original.document.weekly + 5 > MAX_FIGURE;
   $("impressions").hidden = true;
   $("ticket").hidden = !valid;
   $("placeholder").hidden = valid;
@@ -289,6 +339,7 @@ function theme(light) {
 }
 $("theme").onclick = () => theme(!document.documentElement.classList.contains("light"));
 document.addEventListener("keydown", event => {
+  if (event.target === $("reportedWeekly")) return;
   if (event.key.toLowerCase() === "t" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.repeat) {
     $("theme").click();
   }
