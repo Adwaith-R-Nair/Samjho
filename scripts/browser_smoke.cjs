@@ -165,6 +165,14 @@ async function exercise(browser, width, height) {
   assert.equal(await id("stillField").evaluate(svg =>
     new Set([...svg.querySelectorAll("[data-check]")].map(p => getComputedStyle(p).stroke)).size), 3);
   await checkScreen();
+  const shader = width === 1366 && await page.evaluate(() => Boolean(window.samjhoField?.ok));
+  if (shader) {
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    await wait("printLeaders");
+    assert.deepEqual(await page.locator("#printLeaders text").allTextContents(), ["1","2","3","4","5"]);
+    assert.deepEqual(await page.locator("#printLeaders g").evaluateAll(nodes =>
+      nodes.map(n => n.classList[0])), mixed);
+  }
   await answer("48409");
   await wait("dialogue", "Almost correct. You receive Rs 48,410.");
   assert.deepEqual(await bands(), ["almost", "green", "amber", "green", "green"]);
@@ -173,6 +181,16 @@ async function exercise(browser, width, height) {
   await wait("inkCaption", "₹48,410");
   assert.deepEqual(await bands(), ["almost", "green", "green", "green", "green"]);
   await wait("factSeals", "Almost");
+  if (shader) {
+    await page.waitForFunction(() => {
+      const field = window.samjhoField;
+      return field.facts[0].a === 1 && field.facts[0].g > field.first[0].g &&
+        field.facts[2].a === 1 && field.facts[2].r < field.first[2].r;
+    });
+    await page.emulateMedia({reducedMotion:"reduce"});
+    await wait("stillField");
+    assert(await id("printLeaders").isHidden());
+  }
   await page.keyboard.press("Escape");
   await wait("score", "5 / 5");
   await wait("checks", "Almost");

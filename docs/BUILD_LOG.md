@@ -999,3 +999,16 @@ Passed 3,824 Python tests with 13 existing dependency warnings, 71/71 evaluation
 tests and all 60 challenge cases. Chrome passed the full flow and accessibility checks at 390,
 1366 and 1440 pixels. Checked full motion, reduced motion and the fallback. These runs used
 synthetic input. They do not measure speech recognition on a handset.
+
+## 13 December 2026 | Restore the original conversation print
+
+Compared the submission video with the stage. The newer panel had wider solid bands, continuous
+rotation and no pointers. Restored the original spiral geometry, violet centre, five numbered
+lines, separate flashes and first-answer arcs in Conversation and Focus. The animation uses
+the existing WebGL renderer and browser frame clock. The stage needs no external animation
+library. The introductory story, grades and loan decision stay unchanged.
+
+The narrow canvas needed its own coordinate system to keep the pointers on the correct ridges.
+Tested mixed grades and a correction, then checked that the private question removed the colours.
+The static print remains available without WebGL or with reduced motion. Added browser checks for
+the five pointers, first and current colours and switching motion off.

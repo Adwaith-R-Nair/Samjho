@@ -71,7 +71,7 @@ nav [aria-current] { color:var(--ink); box-shadow:inset 0 -2px var(--violet) }
 .imprint canvas { opacity:0; mix-blend-mode:screen; filter:brightness(1.5) saturate(1.35) }
 .imprint svg { transform:rotate(18deg); opacity:.8 }
 .imprint.ready canvas { opacity:1 }
-.imprint.ready svg { display:none }
+.imprint.ready svg,#printLeaders { display:none }
 .light .imprint canvas { mix-blend-mode:multiply; filter:invert(1) hue-rotate(180deg) saturate(1.6) }
 #start #soundprint { width:48% }
 #start h1 { font-size:clamp(2.5rem,4.25vw,4rem) }
@@ -138,18 +138,41 @@ li span { display:block }
 }
 #voiceArt .imprint {
   position:relative; inset:auto; width:116%; max-height:none; height:clamp(200px,26vw,38svh);
-  mask-image:radial-gradient(ellipse closest-side,#000 73%,transparent 100%); color:var(--violet);
+  mask-image:linear-gradient(90deg,transparent,#000 14% 81%,transparent 96%),
+    linear-gradient(transparent,#000 10% 90%,transparent);
+  color:var(--violet); container-type:inline-size;
 }
 #voiceArt .imprint::before { background:none }
 /* Keep every ridge independent. Only the label follows the priority check. */
-#voiceArt .imprint canvas { filter:saturate(1.28) }
+#voiceArt .imprint canvas { mix-blend-mode:normal; filter:none }
+#voiceArt .imprint.ready #printLeaders {
+  display:block; transform:none; fill:currentColor; pointer-events:none;
+}
+#voiceArt #printLeaders .grey { color:var(--quiet) }
+#printLeaders path { fill:none; stroke:currentColor; stroke-width:.8; opacity:.42 }
+#printLeaders text {
+  font:600 11px var(--body); text-anchor:middle;
+  paint-order:stroke; stroke:var(--page); stroke-width:2.6;
+}
+@container (max-width:300px) {
+  #printLeaders text { display:none }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #printLeaders .lit path { stroke-dasharray:1; animation:trace 1.1s cubic-bezier(.16,1,.3,1) }
+  #printLeaders .lit circle { animation:locate .9s cubic-bezier(.16,1,.3,1) }
+  @keyframes trace {
+    from { stroke-dashoffset:1; stroke-width:1.5; opacity:1 }
+    to { stroke-dashoffset:0 }
+  }
+  @keyframes locate { from { r:6px } }
+}
 #voiceArt .imprint svg { opacity:1 }
 #stillField [data-check] { stroke-width:2.6 }
 #stillField [data-check="green"] { stroke:var(--pass) }
 #stillField [data-check="red"] { stroke:var(--bad) }
 #stillField :is([data-check="amber"],[data-check="almost"],[data-check="unclear"]) { stroke:var(--warn) }
 #stillField [data-check="grey"] { stroke-width:1.5 }
-.light #voiceArt .imprint canvas { filter:invert(1) hue-rotate(180deg) saturate(1.85) }
+.light #voiceArt .imprint canvas { mix-blend-mode:multiply; filter:invert(1) hue-rotate(180deg) saturate(1.6) }
 #inkCaption {
   display:flex; justify-content:center; align-items:center; gap:.55em; font-weight:600;
   font-size:.91rem; line-height:1.3; text-wrap:balance; text-align:center; min-height:2.6em;

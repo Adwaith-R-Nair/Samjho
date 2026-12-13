@@ -556,14 +556,14 @@ void main(){
       const gl = this.gl;
       if (!gl || !this._ready()) return;
       const L = this.loc;
-      const d = this.canvas.width / innerWidth;
+      const d = this.canvas.width / (this.u.viewportWidth || innerWidth);
       gl.uniform2f(L.uRes, this.canvas.width, this.canvas.height);
       gl.uniform1f(L.uTime, this.reduced ? 14.0 : (now - this.t0) / 1000);
       gl.uniform2f(L.uCenter, this.u.cx * d, this.u.cy * d);
       gl.uniform1f(L.uScale, this.u.scale * d);
       gl.uniform1f(L.uPx, d);
       // Ridge spacing ~7.5 CSS px on a laptop, ~6 px on a phone-sized print.
-      gl.uniform1f(L.uCycles, Math.max(16, Math.min(46, this.u.scale / (this.u.scale < 160 ? 6.2 : 7.4))));
+      gl.uniform1f(L.uCycles, this.u.cycles || Math.max(16, Math.min(46, this.u.scale / (this.u.scale < 160 ? 6.2 : 7.4))));
       gl.uniform1f(L.uUnwind, this.u.unwind);
       gl.uniform1f(L.uSeal, this.u.seal);
       gl.uniform1f(L.uDim, this.u.dim);

@@ -67,7 +67,7 @@ Start a new English session on A. After permission, say or type `Next`, then `I 
 
 ![One print shows a red payout, a yellow weekly amount and three green checks during a fictional typed conversation.](docs/visuals/focus-check.png)
 
-In **Conversation** and **Focus view**, one violet thumbprint reacts to speech. Read its five rings from the centre out for cash, deductions, instalment, frequency and total. Green means exact. Red means a mismatch. Yellow marks an amount to revisit or a rounded answer. Text and symbols distinguish “Almost” (≈) from “Recheck” (?). A short arc remembers the first answer after a correction. Private decisions return to violet. The artwork uses no biometric data.
+In **Conversation** and **Focus view**, one violet thumbprint reacts to speech. Read the numbered lines from the centre out for cash, deductions, instalment, frequency and total. The five rings light up in sequence as the checks arrive. Green means exact. Red means a mismatch. Yellow marks an amount to revisit or a rounded answer. Text and symbols distinguish “Almost” (≈) from “Recheck” (?). A short arc remembers the first answer after a correction. Private decisions return to violet. The artwork uses no biometric data.
 
 Try **₹1,094** when the statement says **₹1,095**. Samjho says “Almost correct” and reads back the exact instalment. The answer can earn recall credit while its ring stays yellow. The same rule works in Hindi, English and Malayalam beta.
 

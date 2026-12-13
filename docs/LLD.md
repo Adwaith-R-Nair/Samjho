@@ -264,7 +264,11 @@ weekly instalment from the fictional budget. [Worked calculations](SIP.md)
 The story has a motion toggle, four native scroll sections, and explicit audio start. Both views
 provide a static fallback. The stage reads the existing audio analyser and structured grades.
 The five concentric bands run from cash at the centre to total at the edge.
-The shader keeps the first answer in a short arc. The static SVG tracks each current check.
+The stage sizes its copy of the WebGL shader in local pixels. Five numbered lines
+end at points computed from the same ring geometry as the original conversation.
+A short arc keeps the first answer. A staggered pulse follows each changed check.
+One animation loop handles speech and feedback without delaying the transcript or audio.
+Reduced motion uses a static SVG tracking each current check and cancels pending pulses.
 Colour is accompanied by text. Private questions and choices use neutral artwork. The guide
 and labs use smaller prints. No extra microphone stream or recording is needed.
 

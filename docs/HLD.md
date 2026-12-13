@@ -57,7 +57,7 @@ at startup. The optional recording path is for consented demo recording outside 
 | `/lender` | Review first and final grades, separate decisions and case flags. Verify stored records, print a summary and inspect aggregated first misses. | Session summaries have masked contact information. Aggregate counts omit speech and identity. No case is assigned or sent. |
 
 The story opening and conversation share a violet fingerprint animation with an SVG fallback.
-It responds to speech levels. Each of the five checks colours its own band, with matching text
+Speech moves the ridges. Each of five numbered checks colours its own band, with matching text
 and symbols. The live UI compares the reported and expected amount. Rounded recall earns a
 yellow “Almost” and a spoken correction even when it counts toward the score. Exact answers
 are green, rechecks yellow and mismatches red. A private decision has no grade.

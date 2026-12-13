@@ -145,7 +145,7 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-48 | Compare a normal agreement to an extra demand, a refusal or a request for time. Accept only fixed endings. Display actual session results and offer separate synthetic receipts when signing is available. Leave live records and the Stage receipt untouched. |
 | FR-49 | Compare a whole-rupee quote against the exact verified weekly figure in the browser. Project the difference across the original number of weeks. Clear the comparison on a new check, failure or edit. Never change the signed choice or review outcome. |
 | FR-50 | Scroll the story silently in English, Hindi and Malayalam. Provide explicit narration, reduced motion, a fallback for disabled graphics and keyboard controls. |
-| FR-51 | Use one violet print with independent rings, text and symbols. Reserve full green for exact answers. Even ₹1 off, say “Almost correct” and the statement amount for accepted rounding. Use yellow for these and for rechecks. A mismatch is red. Keep the decision neutral. |
+| FR-51 | Use one violet print with five individually lit rings, text and symbols. Reserve full green for exact answers. Even ₹1 off, say “Almost correct” and the statement amount for accepted rounding. Use yellow for these and for rechecks. A mismatch is red. Keep the decision neutral. |
 
 ### Mutual fund practice
 
