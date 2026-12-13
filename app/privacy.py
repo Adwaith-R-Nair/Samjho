@@ -147,7 +147,7 @@ class APIPrivacy:
             await JSONResponse({"detail": "Use this site's own page."}, 403)(scope, receive, protect)
             return
         # The record verifier and statement checker enforce their own streaming limits.
-        bounded = scope["path"].startswith(("/api/call", "/api/text/", "/api/challenge", "/api/guide"))
+        bounded = scope["path"].startswith(("/api/call", "/api/text/", "/api/challenge", "/api/guide", "/api/invest"))
         size = 0
 
         async def limited_receive():

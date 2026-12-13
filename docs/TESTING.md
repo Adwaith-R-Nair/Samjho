@@ -56,6 +56,7 @@ recording off. Use localhost or the loopback address for WebCrypto. Only one ser
 
 | Step | Expected |
 |---|---|
+| Open the [SIP lab](http://127.0.0.1:7860/invest) without speech keys. Compare, apply the 20% drop, check the budget, then try the quiz. | Verify ₹14,223 and ₹10,546 change to ₹11,378 and ₹8,436. Four repayments leave ₹620. Five are ₹475 short. Yes to guaranteed profit prompts a retry. A wrong or ambiguous answer cannot complete practice. |
 | Open [Guide](http://127.0.0.1:7860/guide). Play the first explanation at slow speed. Switch to sample B and Malayalam. | The text and audio change together. All 48 guide clips can play without a speech account. The microphone button reflects service availability. |
 | Compare ₹800 in one week. Ask about a missed payment. | A is ₹295 short. B has ₹115 left. No late charge is invented. |
 | Open [Stage](http://127.0.0.1:7860/stage) and check the incorrect statement. | Report a ₹500 discrepancy. No usable token returned. Correct and accept, then confirm the stage uses the new figures. |
@@ -123,12 +124,18 @@ audio WebSocket. They do not call a telephone, test a physical microphone or req
 python -m scripts.pilot_smoke malayalam --live
 python -m scripts.pilot_smoke guide --live
 python -m scripts.pilot_smoke lab --live
+python -m scripts.pilot_smoke invest --live
+python -m scripts.pilot_smoke invest-hi --live
 ```
 
 A successful Malayalam run requires a clean close, returned audio, a correction from 4/5 to 5/5,
 a refusal and a verified receipt matching the sealed record. The English guide expects compare,
 missed payment and stop. The English lab expects a recheck and then refusal. The checks report timing from socket startup to first audio, the slowest reply after input audio, turn counts, state path, grades, closure and receipt checks when available. They omit transcripts. Use `node --test tests/browser_voice.test.cjs` for six offline mic lifecycle checks. Report failed runs
 alongside passes. Synthetic voices do not establish pronunciation quality or human comprehension.
+
+The two [SIP](SIP.md) runs require a ₹2,000 contribution, a closing drop, budget, risk question,
+two correct answers and a clean stop. They check for seven audio replies after the greeting and
+reject any transcript or loan record event. Privacy checks here cover the application event stream.
 
 ## Real phone rehearsal
 

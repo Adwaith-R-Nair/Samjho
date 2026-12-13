@@ -5,14 +5,20 @@
 }
 .focus-mode #focusView svg { transform:rotate(45deg) }
 body.focus-mode {
-  background-color:var(--page);
+  background:
+    radial-gradient(ellipse 55% 35vh at 50% 15%,var(--glow),transparent),
+    radial-gradient(ellipse 50% 75% at 0 55%,var(--glow),transparent),
+    var(--page);
 }
 body.focus-mode::before {
-  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
-  background:url("/static/print/rain.webp") 70% 60% / cover no-repeat;
-  opacity:.2; mask-image:linear-gradient(to bottom,#0004,#0007 55%,#000);
+  content:""; position:fixed; inset:0; pointer-events:none;
+  background:repeating-radial-gradient(ellipse 31% 67% at 102% 52%,var(--violet) 0 1px,transparent 2px 11px);
+  opacity:.12; mask-image:linear-gradient(to right,transparent 71%,#000);
 }
-.light body.focus-mode::before { opacity:.08 }
+.focus-mode main { position:relative }
+.light body.focus-mode::before { opacity:.06 }
+.focus-mode .stamp { border-radius:50%; background:radial-gradient(closest-side,var(--glow),transparent) }
+.focus-mode .green .stamp { box-shadow:0 0 28px color-mix(in srgb,var(--pass) 12%,transparent) }
 .focus-mode :is(.navbar,.facts,#rehearsal,footer) { display:none }
 .focus-mode main {
   min-height:100vh; min-height:100svh; display:flex; flex-direction:column;

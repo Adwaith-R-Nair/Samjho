@@ -6,7 +6,9 @@
   <meta name="referrer" content="no-referrer">
   <title>Samjho | Check a receipt</title>
   <link rel="stylesheet" href="/static/stage.css">
+  <link rel="stylesheet" href="/static/ink.css">
   <link rel="stylesheet" href="/static/proof.css">
+  <script defer src="/static/ink.js"></script>
   <script defer src="/static/proof.js"></script>
 </head>
 <body>
@@ -23,7 +25,7 @@
   <main id="proof" data-state="empty">
     <div class="inspector">
       <section class="summary" aria-live="polite" aria-atomic="true">
-        <p class="eyebrow"><span class="signal"></span> Receipt check</p>
+        <p class="eyebrow"><span class="signal"></span> Receipt check<svg aria-hidden="true" class="ink" viewBox="0 0 320 90"></svg></p>
         <h1 id="checkTitle" tabindex="-1">Check a receipt</h1>
         <p id="explanation">Open a signed Samjho receipt to check the loan figures and the recorded decision in this browser.</p>
       </section>

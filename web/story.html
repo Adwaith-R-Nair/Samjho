@@ -4,13 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#052421">
+  <meta name="theme-color" content="#0d0b16">
   <title>Samjho | Her voice. Her choice.</title>
   <meta name="description" content="Hear a sample loan, count the payments and compare two endings. Samjho checks what she understood and records her choice separately.">
   <link rel="preload" as="image" href="/static/print/call.webp">
   <link rel="stylesheet" href="/static/story.css">
   <script defer src="/static/story.js"></script>
   <script defer src="/static/weather.js"></script>
+  <script defer src="/static/js/voicefield.js"></script>
+  <script defer src="/static/story-field.js"></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -22,6 +24,8 @@
     <symbol id="sound" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2zM15 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
   </svg>
   <div id="art" aria-hidden="true">
+    <canvas id="field"></canvas>
+    <svg id="fieldFallback" hidden></svg>
     <img class="visible" data-still="call" src="/static/print/call.webp" alt="" fetchpriority="high">
     <img data-still="cash" src="/static/print/cash.webp" alt="" fetchpriority="low">
     <img data-still="rain" src="/static/print/rain.webp" alt="" fetchpriority="low">
@@ -33,9 +37,11 @@
     </a>
     <nav id="nav" aria-label="Samjho">
       <a id="guide" href="/guide">Loan guide</a>
+      <a href="/invest">SIP lab</a>
       <a id="lab" href="/lab">Try a reply</a>
       <a href="/lender">Review</a>
       <a href="/proof">Verify receipt</a>
+      <a class="compactClassic" href="/classic#start">Classic view</a>
     </nav>
     <a class="live" href="/stage" id="live">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4q1-1 4-1l2.1 5-2.3 2.2a17 17 0 0 0 6 6l2.2-2.3 5 2.1q0 3-1 4C16 24 0 8 4 4z"/></svg>
@@ -75,7 +81,7 @@
               <input type="range" min="0" max="100" value="0" step="0.1" id="seek" aria-label="Seek in explanation">
             </div>
             <span id="time"></span>
-            <button id="slow" aria-pressed="false" aria-label="Slower playback">1×</button>
+            <button id="slow" aria-pressed="false" aria-label="Slower playback, 1×">1×</button>
           </div>
           <audio id="clip" preload="none"></audio>
           <p id="caption"></p>
@@ -95,6 +101,7 @@
       <button data-scene="3"><img src="/static/print/call.webp" alt=""><span><small>03</small>Two endings</span></button>
     </nav>
     <a id="classic" href="/classic#start">Classic view</a>
+    <button id="motion" class="round" aria-label="Pause animation" title="Pause animation" hidden><svg aria-hidden="true"><use href="#bars"/></svg></button>
     <button id="screen" class="round" aria-label="Full screen" title="Full screen" hidden><svg aria-hidden="true"><use href="#expand"/></svg></button>
   </footer>
 </body>

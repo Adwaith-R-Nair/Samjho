@@ -16,6 +16,7 @@
 .inspector,.preview,.controls,.trust,.summary { min-width:0 }
 .inspector { display:grid; gap:24px }
 .summary .eyebrow { color:var(--state); display:flex; gap:12px; align-items:center }
+.eyebrow .ink { width:clamp(72px,8vw,100px); margin-block:-3px }
 .signal { height:10px; width:10px; border-radius:50%; background:currentColor }
 h1 { font-size:clamp(2.8rem,4.65vw,4.3rem); text-wrap:balance; margin:18px 0 }
 #explanation { max-width:40ch; color:var(--quiet); font-size:1.08rem; line-height:1.55 }
@@ -30,7 +31,7 @@ h1 { font-size:clamp(2.8rem,4.65vw,4.3rem); text-wrap:balance; margin:18px 0 }
   border:1px solid var(--rule);
   border-left:3px solid var(--violet);
   border-radius:12px;
-  background:var(--panel);
+  background:linear-gradient(123deg,var(--soft),var(--panel) 60%);
 }
 .comparisonHead { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:3px 9px }
 .comparisonHead h2 { color:var(--violet) }
@@ -66,7 +67,7 @@ h1 { font-size:clamp(2.8rem,4.65vw,4.3rem); text-wrap:balance; margin:18px 0 }
   text-align:center;
   border:1px dashed var(--rule);
   border-radius:14px;
-  background:var(--panel);
+  background:radial-gradient(ellipse at 50% 30%,var(--soft),var(--panel) 65%);
   padding:34px 24px;
 }
 .paperIcon {
@@ -97,17 +98,17 @@ h1 { font-size:clamp(2.8rem,4.65vw,4.3rem); text-wrap:balance; margin:18px 0 }
 }
 
 #ticket {
-  --sheet:#fffbf2;
-  --text:#102b26;
-  --label:#564f5d;
-  --stroke:#cfc9c0;
+  --sheet:#fbf9ff;
+  --text:#211839;
+  --label:#534967;
+  --stroke:#d5cde1;
   --green:#116452;
   --inset:clamp(25px,3vw,42px);
   position:relative;
   background:var(--sheet);
   color:var(--text);
   border-radius:7px 7px 0 0;
-  box-shadow:0 15px 38px #05051325,0 1px 3px #0505131a;
+  box-shadow:0 20px 52px #05051333,0 0 56px color-mix(in srgb,var(--violet) 9%,transparent);
 }
 #ticket::after {
   position:absolute;

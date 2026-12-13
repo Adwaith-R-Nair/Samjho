@@ -931,3 +931,27 @@ Release checks passed with 3,299 Python tests, 13 upstream warnings, 71/71 fact 
 and 20 Node tests. The 60-case synthetic challenge had no wrong passes, wrong failures
 or stalls. The browser suite passed at 390, 1366 and 1440 pixels. Rendered all six
 Mermaid diagrams and checked 195 relative links and image references in the public docs.
+
+## 13 December 2026 | Let Leela test an investment by voice
+
+The mentor asked for analysis beyond explaining terms. Added a separate English and Hindi SIP
+exercise with two invented mutual fund paths. A learner can change the monthly amount, inspect
+a purchase, drop the closing price and check cash after four or five weekly loan payments.
+A two-question check revisits missed risk and unit concepts. A request for a recommendation
+gets a boundary and a worked fictional budget. No fund feeds, orders, scoring or lender records.
+
+Restored the violet WebGL fingerprint on the story and stage, with a fallback and reduced motion.
+Updated guide, reply lab, receipt and review pages and refreshed all five README screenshots.
+Added a [worked example](SIP.md), diagrams, automated browser steps and repeatable speech checks.
+
+Generated speech revealed split commands, joined words and mixed Hindi and English unit labels.
+The initial sequences did not complete the quiz. Added narrowly matched variants and retested.
+Fixed repeat after a changed amount, leaving the quiz without ending practice, a stale mic state
+after navigation and double rounding on the unit display. See [bugs and fixes](../bugs.md).
+
+Release checks passed with 3,548 Python tests including 249 new SIP checks, 13 existing warnings,
+71/71 loan evaluation checks and 20 Node tests. Browser checks passed at 390, 1366 and 1440
+pixels. The SIP page also fit 320 pixels. Each language completed a generated seven-turn live
+speech check over the browser audio transport. These runs did not test people, a room microphone
+or a telephone. The 60-case loan challenge had no wrong passes, wrong failures or stalls.
+Rendered seven Mermaid diagrams and checked 209 local links and images across 16 documents.

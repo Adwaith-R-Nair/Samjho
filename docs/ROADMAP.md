@@ -10,6 +10,7 @@ person can check a later payment request safely, on their own initiative, using 
 |---|---|---|
 | Conversation | `/stage` offers typing, browser mic and phone, a second sample loan, a checked weekly statement form, subtitles and per-fact explanations. `/` opens a three-chapter synthetic voice story. `/classic` retains the original interface. | Custom synthetic terms support Hindi and English typing or phone only. No scanned statements, document authentication or lender link. |
 | Loan guide | `/guide` explains the samples, compares weekly payments against local weekly and monthly budgets and answers by text or configured mic. The 48 guide MP3s including the four versus five payment exercise have speed control and play offline with a local server. | A practice session has no decision, queue row or record. The slider only subtracts the weekly payment. |
+| [SIP lab](SIP.md) | English and Hindi voice or text, two fictional price paths, a loss scenario, a quiz and a budget with four or five loan payments. | Browser only. No real investments, products, returns forecast or advice. |
 | Lender rehearsal | Compare 20 spoken alternatives across five facts and two languages. Tally one random version per listener and estimate batch costs locally. | No confirmed partner, durable outcome tracking or retention measurement. See the [pilot method](PILOT.md). |
 | Languages | Hindi and English support a free teach-back. Malayalam beta asks for one fact at a time using a limited number vocabulary and stricter agreement rule. | Test real audio and local phrasing independently before expanding each language. |
 | Decision | Recognise questions, hesitation and safety concerns. Read the active terms again on a standalone request before a decision. `/lab` compares two endings with identical correct answers. | The lab is synthetic. Recognising some phrases cannot identify all pressure, ambiguous speech or transcription errors. |
@@ -84,7 +85,7 @@ to pay has been established.
 
 ## Test and release gates
 
-The Python suite has **3,299 tests**. Run `python -m pytest -q` and `python -m eval.run_eval` in the
+The Python suite has **3,548 tests**. Run `python -m pytest -q` and `python -m eval.run_eval` in the
 project environment. The current text evaluation has 53 synthetic phrases and 71 checks for the
 first sample. A false green fails it. Maintain separate holdouts for new languages and noisy speech.
 Run the [browser and Node checks](TESTING.md) separately, including both weekly comparisons.

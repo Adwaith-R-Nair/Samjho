@@ -4,9 +4,9 @@
 
 Samjho helps someone understand a weekly loan by phone before deciding. The caller hears the terms, explains them in their own words and can stop, ask for time or refuse. A separate review can stay open if someone asked for money.
 
-[**Play the voice story**](https://samjho-production.up.railway.app/) · [**Try a conversation**](https://samjho-production.up.railway.app/stage?lang=en&loan=SAMPLE-JLG-50000) · [Run locally](#run-locally) · [System design](#inside-one-turn) · [Evidence](#what-we-tested) · [All docs](#project-library)
+[**Play the voice story**](https://samjho-production.up.railway.app/) · [**Try a conversation**](https://samjho-production.up.railway.app/stage?lang=en&loan=SAMPLE-JLG-50000) · [**Try the SIP lab**](https://samjho-production.up.railway.app/invest) · [Run locally](#run-locally) · [System design](#inside-one-turn) · [Evidence](#what-we-tested) · [All docs](#project-library)
 
-[![Samjho opening screen. A fictional caller holds a phone at sunset. The story covers cash in hand, a fifth payment and two possible endings.](docs/visuals/voice-story.png)](https://samjho-production.up.railway.app/)
+[![Samjho opening screen. A violet fingerprint beside Her voice. Her choice. The story covers cash in hand, a fifth payment and two possible endings.](docs/visuals/voice-story.png)](https://samjho-production.up.railway.app/)
 
 *Finalist · Scaler × Wispr Flow, India Runs on Voice · Bengaluru · 13 December 2026*
 
@@ -91,6 +91,22 @@ In the [loan guide](https://samjho-production.up.railway.app/guide?lang=en), pic
 
 **Try a missing ₹500.** On Conversation, open **Check a KFS** → **Example with one wrong figure** → **Check figures**. A Key Fact Statement showing ₹28,500 in hand on B leaves ₹500 unexplained. The checker refuses it. It checks arithmetic and whether the grader can distinguish the figures. It cannot authenticate a document or recalculate APR. Accepted custom weekly samples support Hindi and English by typing or operator-led phone call.
 
+## Same price, different outcomes
+
+> “If both funds start and finish at ₹100 a unit, will ₹1,000 a month give Leela the same result?”
+
+Open the [SIP lab](https://samjho-production.up.railway.app/invest) and try **Compare** by voice or text. Leela puts in ₹12,000 over a year in each of two separate fictional scenarios. In month seven her ₹1,000 buys **14.29 units** at ₹70 on one path and **7.69 units** at ₹130 on the other.
+
+[![A voice and text exercise. Two invented price paths meet at ₹100. Dip finishes at ₹14,223 and Rally at ₹10,546. Four loan payments fit the sample budget, five do not.](docs/visuals/sip-lab.png)](https://samjho-production.up.railway.app/invest)
+
+| Say this in English | Or try Hindi | Watch what changes |
+|---|---|---|
+| `Market crash` | `गिरावट दिखाओ` | Both fall to ₹80 after the last purchase. Both lose money, finishing at ₹11,378 and ₹8,436. |
+| `Check my budget` | `बजट बताओ` | In a new example with ₹6,000 after essentials, the SIP and four instalments leave ₹620. A fifth creates a ₹475 shortfall. |
+| `Quiz me` | `सवाल पूछो` | Say yes to guaranteed profit. Hear the correction, then explain what a lower price buys. |
+
+A systematic investment plan (SIP) makes contributions on a schedule. Fund values can fall. The lab illustrates the arithmetic with invented prices. It cannot choose a fund, place an order, forecast returns or change a loan record. [Full worked example, assumptions and sources](docs/SIP.md)
+
 ## Inside one turn
 
 A caller can say several facts in one breath. For Hindi and English, Samjho uses the current question, nearby words and the sample statement to decide what each number means. It preserves both the first answer and the latest result. Malayalam beta asks one fact at a time and requires explicit agreement beyond a bare yes.
@@ -157,14 +173,15 @@ A temporary signing key lasts one worker lifetime. After a restart an earlier re
 
 | Evidence | Result | Scope |
 |---|---|---|
-| Python suite | **3,299 tests** passed | Rules, sessions, browser access, simulated telephony and failure handling. |
+| Python suite | **3,548 tests** passed | Rules, sessions, browser access, simulated telephony and failure handling. |
 | [Labelled evaluation](eval/run_eval.py) | **71/71** checks on **53** invented replies, zero false passes on this set | Sample A fact recognition. No microphone, consent or Malayalam evaluation. |
 | Browser logic | **20** Node tests passed | Microphone lifecycle, attempt tally, calendar and receipt comparison. |
 | [Fresh off-script review](docs/TESTING.md#off-script-review) | **28/35** on first exposure, **35/35** after fixes | The second run measures regression coverage. |
 | November handset role-plays | **15 calls**, four Indian mobiles, 61 minutes. Median reply **1.35 s** over 38 turns on 30 November. | Earlier prototype, volunteers using fictional terms. One participant moved from **2/5 to 5/5** and refused. |
+| SIP speech | Generated English and Hindi prompts completed seven turns each after fixes. | Two scripted browser audio runs. No room microphone, telephone or human outcomes. |
 | V2 speech | Generated Malayalam audio completed a correction and refusal. Other attempts exposed split amounts and lost connections. | Synthetic speech over the browser transport. Physical phones and unfamiliar listeners require separate trials. |
 
-[CI runs](https://github.com/Adwaith-R-Nair/Samjho/actions/workflows/ci.yml) cover the Python suite, evaluation and a keyless Docker boot. See the [reproduction steps](docs/TESTING.md), [failure history](bugs.md) and [build log](docs/BUILD_LOG.md). No lender partnership, borrower outcome study or verified cost saving is claimed.
+[CI runs](https://github.com/Adwaith-R-Nair/Samjho/actions/workflows/ci.yml) cover Python and Node tests, evaluation and a keyless Docker boot including a SIP calculation. See the [reproduction steps](docs/TESTING.md), [failure history](bugs.md) and [build log](docs/BUILD_LOG.md). No lender partnership, borrower outcome study or verified cost saving is claimed.
 
 ## Who would use this?
 
@@ -251,6 +268,7 @@ The ordinary queue and viewer identity reset on restart. Optional encrypted [rec
 | To understand | Start here |
 |---|---|
 | Product, users and assumptions | [Requirements](docs/PRD.md) · [User stories](docs/USER_STORIES.md) · [Roadmap](docs/ROADMAP.md) |
+| Investment education | [SIP questions, examples and arithmetic](docs/SIP.md) |
 | A turn from speech to evidence | [Architecture diagrams](docs/ARCHITECTURE.md) · [High-level design](docs/HLD.md) · [Detailed design and API contracts](docs/LLD.md) |
 | Reproduction and field testing | [Testing](docs/TESTING.md) · [Pilot method](docs/PILOT.md) · [Recovery drill](docs/RECOVERY.md) |
 | Handling sensitive data | [Security boundaries](docs/SECURITY.md) · [Session file rules](replays/README.md) |

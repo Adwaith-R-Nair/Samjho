@@ -32,6 +32,7 @@ from app.config import load_settings
 from app import examples, loans, phone, privacy, receipts, recording, records
 from app.flow import Session
 from app.guide import CLIPS, TOPICS, Guide, clip_name, figures
+from app.invest import InvestRequest, SipPractice
 from app.loan import (
     KFS_REFUSED,
     LIMIT_REFUSED,
@@ -268,6 +269,17 @@ def guide_page() -> FileResponse:
     return FileResponse(WEB_DIR / "guide.html")
 
 
+@app.get("/invest")
+def invest_page() -> FileResponse:
+    return FileResponse(WEB_DIR / "invest.html")
+
+
+@app.post("/api/invest")
+def invest_session(body: InvestRequest) -> dict:
+    session = SipPractice(body.lang, body.plan())
+    return {"events": session.hear(body.question) if body.question.strip() else session.start()}
+
+
 @app.get("/api/guide")
 def guide_loans() -> dict:
     return {"examples": [figures(loan) for loan in LOANS.values()]}
@@ -395,11 +407,12 @@ def handoff(session_id: str, body: HandoffIn, request: Request, response: Respon
 
 @app.websocket("/ws/browser")
 async def ws_browser(websocket: WebSocket, lang: str = "hi", record: int = 0, loan: str = "",
-                     guide: int = 0, lab: int = 0) -> None:
+                     guide: int = 0, lab: int = 0, invest: int = 0) -> None:
     """Browser voice: PCM16 16 kHz audio both ways, UI events as JSON. See app/voice.py."""
     # A page on another site must not open voice sessions here: WebSockets skip CORS, and four idle tabs from
     # anywhere would lock everyone out of browser voice (code review, 30 Nov).
     if (not privacy.same_origin(websocket) or (loan and loan not in LOANS)
+            or invest not in (0, 1) or (invest and (loan or guide or lab or record or lang not in ("en", "hi")))
             or guide not in (0, 1) or lab not in (0, 1) or (lab and (guide or loan))
             or ((guide or lab) and (record or lang not in ("hi", "en", "ml")))):
         await websocket.close(code=1008)
@@ -419,6 +432,9 @@ async def ws_browser(websocket: WebSocket, lang: str = "hi", record: int = 0, lo
         run_browser_session,  # imported here so text mode starts without loading Pipecat
     )
 
+    if invest:
+        await run_browser_session(websocket, lang, key, viewer=viewer, invest=True)
+        return
     await run_browser_session(websocket, lang, key, record=record == 1 and settings.recording_enabled,
                               viewer=viewer, loan=LOANS.get(loan, SAMPLE_LOAN), guide=guide == 1, lab=lab == 1)
 

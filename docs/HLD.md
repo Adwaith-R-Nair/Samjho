@@ -9,7 +9,7 @@ The [issue log](../bugs.md) tracks problems and fixes.
 ## 1. System boundary
 
 One FastAPI worker serves HTML, JavaScript, HTTP and WebSocket routes on port 7860 by default.
-The practice guide, story and decision lab stay separate from the live test queue. The borrower
+The loan guide, story, reply lab and SIP lab stay separate from the live test queue. The borrower
 can stop or decline even after answering all five checks correctly. The queue needs no database.
 Optional [local recovery](RECOVERY.md) saves encrypted handoff instructions in SQLite. There is
 no lender connection.
@@ -51,9 +51,14 @@ at startup. The optional recording path is for consented demo recording outside 
 | `/classic` | Classic landing and test interface with typing, browser mic, phone and local playback when available. The WebGL print has an SVG fallback. | Its animations load third-party scripts. Use the stage for a locally served presentation. |
 | `/stage` | Live test by typing, mic or phone. Focus view projects the current exchange and five checks. Exit for the detailed first and latest checks. Both views can open a receipt. | Masking helps during projection. The operator still receives session events and can download a sensitive record. Use synthetic input only. |
 | `/guide` | Compare weekly budgets and explore dated payments across two adjacent months. Ask about deductions, cost, timing or a missed payment. Play available synthetic explanations at normal or slower speed, or use the mic for a live question. | Fixed answers only. No underwriting, loan decision, signed receipt or queue entry. |
+| `/invest` | Run a monthly SIP against two invented fund prices, simulate a final 20% drop, check a monthly budget with four or five instalments and answer two questions. | English or Hindi, by text or browser mic. No fund selection, market feed, orders, advice, recording, receipts or review rows. |
 | `/lab` | Replay a successful five-fact check twice. Compare an affirmative reference with a chosen last reply and optionally one follow-up. | Synthetic and independent of the stage. Typed trials need the app server but no provider key. Mic trials use Sarvam. A second reply runs only while the engine is waiting. |
 | `/proof` | Check a receipt from this tab or a JSON file with Web Crypto. After verification, compare a reported instalment exactly over the signed term in the browser. A disposable edit also shows how the hash of the signed message changed. | File contents stay in this browser. A server public key is required for this check. |
 | `/lender` | Review first and final grades, separate decisions and case flags. Verify stored records, print a summary and inspect aggregated first misses. | Session summaries have masked contact information. Aggregate counts omit speech and identity. No case is assigned or sent. |
+
+The story opening and conversation share a violet fingerprint animation with an SVG fallback.
+It represents sound and activity. It has no biometric input. Comparison pages use smaller SVG
+accents. Reduced motion keeps the exercises usable without the animation.
 
 ## 3. Conversation and grading
 
@@ -118,7 +123,7 @@ finished record.
 |---|---|
 | Loan | Two synthetic weekly examples work across all three channels. The checked statement form supports Hindi and English typing and phone calls. `app/loans.py` stores up to 50 accepted statements in memory. A token selects the checked fields. Unsupported or inconsistent terms get reasons before use. The check neither authenticates a lender document nor recalculates APR. |
 | Typed reply | The server checks a signed viewer cookie and session ID, serialises turns for that session and passes the entire accepted reply to `hear`. An input over 500 characters is rejected. No speech key is needed. |
-| Browser mic | `web/voice.js` and an AudioWorklet send 16 kHz mono PCM to `/ws/browser`. To control echo, the browser sends silence while waiting for audio, during playback and for a short tail. Speech during these periods can be lost. The guide and reply lab use their own handlers with `guide=1` or `lab=1`. |
+| Browser mic | `web/voice.js` and an AudioWorklet send 16 kHz mono PCM to `/ws/browser`. To control echo, the browser sends silence while waiting for audio, during playback and for a short tail. Speech during these periods can be lost. The guide, reply lab and SIP lab have separate handlers selected by `guide=1`, `lab=1` or `invest=1`. |
 | Phone | `app/phone.py` checks readiness, permission, number, access code when configured, and call limits. Twilio connects an 8 kHz stream using a one-time token bound to the call. A watch ID and original viewer cookie allow following or ending that call. The requesting browser receives events separately from Twilio audio. |
 | Examples | Nine synthetic scenarios support the Hindi and English presentation. Malayalam has a separate walkthrough. Scripted examples use fixed answers and run without provider keys. The review queue seeds the nine standard examples independently. |
 

@@ -121,3 +121,17 @@ Split an exact tens and unit pair into the same two tokens produced by the space
 Leave other words intact and retain the source span. Added ten parser checks plus one full
 [session regression](tests/test_hi_numbers.py). The same synthetic transcript now yields four
 initial matches, five after the payout correction and a refusal. Recognition errors remain possible.
+
+## 13 December 2026 | When a voice command gets split
+
+- Generated English speech put a full stop after “Invest” and joined “Quiz me”. A Hindi answer
+  came back as “ज़्यादा unit”. These legitimate variations triggered clarification. Normalised
+  pauses after known command words, joined labels and specific mixed-script answers. Kept strict
+  checks for decimal amounts, contradictions and ambiguous answers. Both seven-turn generated
+  audio sequences then completed. [Reproduction](docs/TESTING.md#live-synthetic-speech)
+- Asking to repeat could announce the default contribution after changing it. Voice now repeats
+  the last generated reply, and text redisplays the answer. Exiting the quiz keeps practice open.
+- Returning to a cached page could leave typing disabled after closing a mic. Page exit now
+  sets the ended status. A browser test simulates leaving before mic permission arrives.
+- At ₹204 a month, Dip held about 29.014987 units. Rounding twice showed 29.02. The chart now
+  receives 29.01 directly from the exact fraction. The rupee value was already correct.

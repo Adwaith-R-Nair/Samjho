@@ -19,9 +19,10 @@ entries and temporary signing keys are local to that process.
 | Speech and calls | `app/voice.py`, `app/browser_serializer.py`, `app/voice_failure.py`, `app/voice_logging.py`, `app/phone.py`, `app/limits.py` | Audio, error handling, event delivery and bounded dialling |
 | Evidence | `app/record.py`, `app/receipts.py`, `app/recording.py` | Event ledger, signature and separately authorised replay files |
 | Review | `app/records.py`, `app/insights.py`, `app/recovery.py` | In-memory record copies, scoped summaries, per-fact counts and optional recovery of encrypted instructions |
+| SIP lab | `app/invest.py`, `app/sip_math.py`, `web/invest.js`, `web/sip-chart.js` | Separate practice commands, exact purchase arithmetic and an interactive chart |
 | Practice | `app/payment_month.py`, `app/wording.py`, `web/calendar.js`, `web/pilot.js` | Payment questions, dated budgets and two wordings per fact |
 | Browser checks | `web/rehearsal.js`, `web/proof.js` | Device attempt counts, receipt verification and exact weekly comparisons |
-| Web | `web/` | Illustrated story at `/`, classic page at `/classic` and separate stage, guide, lab, proof and lender screens. Shared scripts include `desk.js` and `voice.js`. |
+| Web | `web/` | Illustrated story at `/`, classic page at `/classic` and separate stage, guide, reply lab, SIP lab, proof and lender screens. Shared scripts include `desk.js` and `voice.js`. |
 | Verification | `scripts/verify_record.py`, `scripts/verify_receipt.py`, `eval/`, `tests/` | Offline checks, labelled phrases and automated tests |
 
 ## 2. Statement selection and eligibility
@@ -227,12 +228,30 @@ multi-fact parser do not run here. The walkthrough tests the scripted path only.
 
 | Endpoint | Contract |
 |---|---|
+| `GET /invest` | SIP practice page. Optional `lang=hi` selects Hindi replies. |
+| `POST /api/invest` | Strict JSON. Optional `lang` (en, hi), integer `amount` (100 to 10,000), integer `budget` (0 to 50,000), boolean `shock`, `quiz` (risk, units or null) and `question` up to 300 characters. Returns `invest` and `say` events. |
 | `GET /api/wording` | Public sample A only. Two fixed scripts per fact per language (English and Hindi) with the URL of each available generated clip. No records or incoming data. |
 | `GET /api/guide` | `examples` with both loans, including fee, insurance, stated APR and total above cash. |
 | `POST /api/guide` | `lang`, sample `loan` and a nonblank `question` of 1 to 300 characters. A fresh `Guide` returns `guide` and `say` events plus an optional `audio` URL. |
 | `GET /api/example/{name}` | Scripted `turns` labelled `SYNTHETIC`. Nine scenarios for Hindi or English. For Malayalam use `GET /api/example/malayalam?lang=ml`. |
 | `POST /api/challenge/story` | Only `lang` and `ending` (`agree`, `pressure`, `decline`, `later`). Reject extra fields. Return a fixed line, optional lead, score, decision, flags and an optional synthetic receipt. |
 | `POST /api/challenge` | `lang` in `hi`, `en` or `ml` and `replies` with one or two nonblank strings of 1 to 300 characters each. Returns `reference_line`, `reference`, `trial` and `lang`. |
+
+The SIP client resends only its current fictional plan and typed command. Defaults are ₹1,000,
+₹6,000, no final drop and no quiz. A fresh English or Hindi mic session starts at those defaults.
+The server emits the intent, current plan, computed model and finish flag, then a fixed reply.
+A voice repeat uses the previous generated reply. The page can redisplay a typed answer locally.
+Only an unambiguous whole amount in an accepted command changes a number. A quiz is practice
+state under the client's control. It confers no authority.
+
+For each of two 12-month paths, the least common multiple of the unit prices is a shared
+denominator. Integer addition accumulates the units. The closing price is ₹100 or ₹80 after
+purchase twelve. Each displayed value is rounded independently from the unrounded position.
+The four and five payment balances subtract one SIP and the selected count times sample A's
+weekly instalment from the fictional budget. [Worked calculations](SIP.md)
+
+`web/story-field.js` and `web/stage-field.js` reuse the procedural fingerprint renderer.
+The story has a motion toggle, and both views provide a static fallback.
 
 `web/story.js` reads the first sample by ID. The first two scenes fetch fixed guide answers
 and draw the seek bar from each local MP3. If decoding fails the native slider stays available.
@@ -300,7 +319,7 @@ rejects cross-origin browser POSTs when an Origin is supplied. Browser and watch
 the origin too. If Host exactly matches `RAILWAY_PUBLIC_DOMAIN` ignoring case, the expected
 browser origin is HTTPS even when the final hop is HTTP or WS. This also sets Secure on new
 viewer cookies. Other hosts use the transport scheme visible to the worker. Non-browser
-clients may omit Origin. Body limits for text, guide, lab and call paths
+clients may omit Origin. Body limits for text, guide, both labs and call paths
 are 16 KiB. The statement and full-record routes enforce streaming limits separately.
 
 `samjho_viewer` contains a random token and HMAC-SHA256 signature. It is HttpOnly, SameSite Strict
@@ -312,7 +331,7 @@ viewer ID. This scopes a browser session. Shared tabs or a shared browser can sh
 | `POST /api/text/start` | Optional `lang` and `loan`. Set or reuse a viewer and return `session_id`, `events` and public `loan`. |
 | `POST /api/text/say` | `session_id` and `text` of at most 500 characters. Reject a longer reply whole. Return `events` and `done`. |
 | `POST /api/text/end` | `session_id`. Call `abandon` and return `events` and `done`. |
-| `WebSocket /ws/browser` | `lang` and an optional sample `loan`. Practice modes use either `guide=1` or `lab=1`, never both. The lab takes no loan selector. Both reject recording. Ordinary sessions accept `record=1` only with recording enabled. |
+| `WebSocket /ws/browser` | `lang` and an optional sample `loan`. Select at most one of `guide=1`, `lab=1` or `invest=1`. Neither lab takes a loan selector. Practice rejects recording. SIP voice accepts English or Hindi only. Ordinary sessions accept `record=1` only with recording enabled. |
 | `POST /api/call` | `phone`, `consent: true`, optional `lang`, `loan`, `k` and `record`. Return `ok`, `watch_id`, shortened `call_id` and masked `to`. |
 | `/ws/watch?id=…` | Follow the matching call with the initiating viewer cookie. The ID alone grants no watch or hang-up permission. |
 | `POST /api/call/end` | `watch_id` plus the initiating viewer cookie. Request hang-up, returning `ok` or 404 for an unavailable call. |
@@ -572,7 +591,7 @@ A correction following a prompt does not establish that the prompt caused it.
 
 ## 12. Verification and limits of evidence
 
-Run `python -m pytest -q` in the project environment for the **3,299 tests** and
+Run `python -m pytest -q` in the project environment for the **3,548 tests** and
 `python -m eval.run_eval` for the separate text evaluation. The latter reads labelled JSONL,
 grades against the first sample and compares the expected facts. The current set contains
 53 synthetic phrases, 71 expected checks, 71 correct, zero false passes and zero false failures.

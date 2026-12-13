@@ -83,6 +83,7 @@ from app.browser_serializer import WIRE_RATE, BrowserSerializer
 from app.challenge import VoiceChallenge
 from app.flow import Session
 from app.guide import Guide
+from app.invest import SipPractice
 from app.loan import SAMPLE_LOAN, Loan
 from app.recording import Recorder
 from app.sessions import make_session
@@ -175,7 +176,7 @@ class _PhoneSocket:
 class StateSpeechTimeout(SpeechTimeoutUserTurnStopStrategy):
     """Speech-timeout turn end whose timeout follows the Session state, read when each pause begins."""
 
-    def __init__(self, session: Session | Guide | VoiceChallenge) -> None:
+    def __init__(self, session: Session | Guide | VoiceChallenge | SipPractice) -> None:
         self._session = session
         super().__init__(user_speech_timeout=NUMBER_TIMEOUT)
 
@@ -266,7 +267,7 @@ class Brain(FrameProcessor):
 
     def __init__(
         self,
-        session: Session | Guide | VoiceChallenge,
+        session: Session | Guide | VoiceChallenge | SipPractice,
         publish: Publish | None = None,
         recorder: Recorder | None = None,
         idle_secs: float | None = None,
@@ -497,7 +498,7 @@ class Brain(FrameProcessor):
 
 def build_worker(
     websocket: WebSocket,
-    session: Session | Guide | VoiceChallenge,
+    session: Session | Guide | VoiceChallenge | SipPractice,
     profile: Profile,
     serializer: FrameSerializer,
     api_key: str,
@@ -633,7 +634,7 @@ async def save_recording(recorder: Recorder | None) -> None:
 
 async def run_browser_session(websocket: WebSocket, lang: str, api_key: str, record: bool = False,
                               *, viewer: str = "", loan: Loan = SAMPLE_LOAN, guide: bool = False,
-                              lab: bool = False) -> None:
+                              lab: bool = False, invest: bool = False) -> None:
     """Runs one spoken session on an accepted WebSocket until it ends or the browser leaves.
 
     record=True only when the person speaking ticked the consent box to be saved as a demo replay.
@@ -645,7 +646,10 @@ async def run_browser_session(websocket: WebSocket, lang: str, api_key: str, rec
         return
     _active += 1
     try:
-        if guide or lab:
+        if invest:
+            session = SipPractice(lang)
+            recorder = None
+        elif guide or lab:
             session = VoiceChallenge(lang) if lab else Guide(loan, lang)
             recorder = None
         else:

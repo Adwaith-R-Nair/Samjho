@@ -10,7 +10,7 @@ The [LLD](LLD.md) lists the channels and data structures.
 |---|---|---|
 | Typed and transcribed answers | Running session and its operator. Sarvam processes live speech. Selected unexpected Hindi or English questions and loan facts may reach Gemini if configured. | The full record can include raw words. Typed turns expire after 30 minutes of inactivity. A separate in-memory queue retains up to 500 full records including synthetic examples. Reviewers see summaries, including flags. |
 | Typed sample statement | The server parses the fields and returns a lookup token for an accepted example. | Up to 50 checked statements stay in memory. Treat the token as sensitive. It can select the loan across browsers on that worker. Use fictional statements only. |
-| Guide and lab | Typed questions reach the server. Mic speech goes to Sarvam. The budget slider stays local. | No review entry. A two-turn exercise temporarily keeps the first reply. Standard guide audio is pre-generated from sample text. |
+| Guide and reply lab | Typed questions reach the server. Mic speech goes to Sarvam. The budget slider stays local. | No review entry. A two-turn exercise temporarily keeps the first reply. Standard guide audio is pre-generated from sample text. |
 | Real calls | The operator and Twilio receive the destination. Twilio carries call audio. Review can include the last four digits. | Call reservations and cooldowns are process-local. A browser can reconnect to its call history for up to one hour from opening. Provider retention must be reviewed separately. |
 | Optional recording | The machine hosting the demo, if recording was explicitly enabled and requested. | Recorded audio is not redacted. Keep recording off. No public replay endpoint is enabled. A separate demo directory is required even on loopback. |
 | Wording rehearsal and cost calculator | Anyone looking at the open tab. | Sample A clips only. Do not enter personal details. Aggregate counts and cost estimates stay on the page. Reload before sharing the computer. |
@@ -83,3 +83,17 @@ to recognise HTTPS on that exact host after TLS termination. The same rule cover
 and viewer cookies. The application does not infer its public hostname from forwarded headers.
 Configure any other reverse proxy explicitly and trust only its known network addresses.
 Keep the worker inaccessible from outside the proxy where possible.
+
+## Mutual fund exercise
+
+Use invented amounts. In the SIP lab, the browser sends the fictional plan and typed command
+to the server. This differs from the loan calendar, where a slider stays local. The SIP endpoint
+rejects unknown fields, non-integer amounts, unsupported ranges, unsupported languages and large
+requests. The reply contains model values and predefined wording. Never rely on pattern matching
+to remove every possible secret. Use the exercise without personal details.
+
+Speech goes through Sarvam. Investment practice cannot be combined with a recording request,
+another practice mode or a selected loan. The application creates no practice transcript,
+consent receipt, review entry or trade. The server treats the supplied quiz position as
+untrusted practice data. Neither the result nor a supplied plan is evidence of eligibility.
+External educational links open only on request and suppress the referrer.

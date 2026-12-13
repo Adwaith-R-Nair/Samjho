@@ -319,6 +319,42 @@ async function exercise(browser, width, height) {
   await click("wordMode");
   await page.locator("#pilot summary").click();
 
+  await go("/invest");
+  await wait("dipValue","14,223");
+  await wait("rallyValue","10,546");
+  await wait("five","475 short");
+  await checkScreen();
+  const cursor = page.locator("#chart [role=slider]");
+  await cursor.press("End");
+  assert.equal(await cursor.getAttribute("aria-valuenow"), "13");
+  await click("crash");
+  await wait("dipValue","11,378");
+  await wait("rallyValue","8,436");
+  await click("quiz");
+  await wait("topic","Quick check");
+  await click("yes");
+  await wait("topic","Try again");
+  await click("no");
+  await wait("yes","More units");
+  await click("yes");
+  await wait("topic","Practice complete");
+  await id("question").fill("Invest 2000 a month");
+  await id("question").press("Enter");
+  await wait("four","380 short");
+  await id("question").fill("Explain NAV");
+  await id("question").press("Enter");
+  await wait("response","Net asset value");
+  await id("question").fill("Repeat");
+  await id("question").press("Enter");
+  await wait("response","Net asset value");
+  assert.equal(await id("amount").inputValue(), "2000");
+  await click("reset");
+  await wait("dipValue","14,223");
+  assert.equal(await cursor.getAttribute("aria-valuenow"), "7");
+  await id("language").selectOption("hi");
+  await wait("translation","rupees");
+  await checkScreen();
+
   if (width === 390) {
     // Simulate permission arriving after cancellation. Never request a real mic.
     await page.route("**/api/status", async route => {
@@ -326,6 +362,17 @@ async function exercise(browser, width, height) {
       json.voice.ready = true;
       await route.fulfill({ json });
     });
+    await go("/invest");
+    await page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = () => new Promise(r => { window.allowMic = r; });
+    });
+    await click("talk");
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent("pagehide", {persisted: true}));
+      window.allowMic({ getTracks: () => [{ stop() { window.trackStopped = true; } }] });
+    });
+    await page.waitForFunction(() => window.trackStopped && !window.samjhoVoice.active() &&
+      !document.querySelector("#question").disabled && document.querySelector("#voiceEnd").hidden);
     await go("/guide");
     await page.evaluate(() => {
       navigator.mediaDevices.getUserMedia = () => new Promise(r => { window.allowMic = r; });

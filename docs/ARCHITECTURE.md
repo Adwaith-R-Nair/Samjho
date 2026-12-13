@@ -58,6 +58,20 @@ of topics, reads the statement and serves a fixed response. A content hash assoc
 with its bundled audio. The weekly comparison uses a slider value that stays on the device.
 Unsupported terms stay unknown. No case, agreement or loan recommendation can be created here.
 
+**[SIP lab](SIP.md).** Practice uses fictional prices in a separate handler. Text carries the
+current plan with each request. A browser voice connection owns a fresh plan until it closes.
+The calculator and the two-question exercise have no path into the loan ledger.
+
+```mermaid
+flowchart LR
+    T["Typed command + plan"] --> P["SIP practice rules"]
+    V["Browser mic"] --> S["Sarvam recognition"] --> P
+    P --> C["Two price paths and a monthly budget"]
+    C --> D["Values and explanation"]
+    D --> G["Interactive chart and captions"]
+    D --> A["Spoken reply when mic is active"]
+```
+
 **Reply lab.** Replay the same successful checks twice, then compare two last replies. A trial
 may continue for one more answer. Synthetic sessions are discarded. Only structured results are
 shown for unscripted replies. The lab never becomes a live application.

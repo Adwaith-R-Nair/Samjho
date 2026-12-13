@@ -124,7 +124,7 @@
     }
     if (ev.type === "say") expectAudio();
     if (ev.type === "record" || (ev.type === "guide" && ev.intent === "stop") ||
-        (ev.type === "challenge" && ev.finished)) finished = true;
+        ((ev.type === "challenge" || ev.type === "invest") && ev.finished)) finished = true;
     if (ev.type === "case" && ["KEY_NOT_SET","BUSY","VOICE_UNAVAILABLE"].includes(ev.case)) {
       // The page unlocks typed controls when the status changes and the mic
       // is inactive. A broken service may never deliver a socket close.
@@ -201,7 +201,7 @@
     const proto = location.protocol === "https:" ? "wss" : "ws";
     const params = new URLSearchParams({lang,record:record ? "1" : "0"});
     if (loan) params.set("loan",loan);
-    if (practice === "guide" || practice === "lab") params.set(practice,"1");
+    if (["guide","lab","invest"].includes(practice)) params.set(practice,"1");
     ws = new WebSocket(`${proto}://${location.host}/ws/browser?${params}`);
     const socket = ws;
     recording(record);

@@ -73,6 +73,7 @@ $("seek").oninput = () => {
 $("slow").onclick = () => {
   slow = !slow;
   $("slow").textContent = slow ? "0.8×" : "1×";
+  $("slow").setAttribute("aria-label", "Slower playback, " + $("slow").textContent);
   $("slow").setAttribute("aria-pressed", String(slow));
   clip.playbackRate = slow ? .8 : 1;
 };

@@ -4,19 +4,22 @@ main { width:min(92%,1240px) }
 .toolbar { padding:16px 0 8px }
 .toolbar label { display:flex; align-items:center }
 .toolbar select { min-width:9rem }
-h1 { font-size:clamp(2.3rem,4.6vw,4rem); margin:0 0 10px }
+.labHeading { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 0 10px }
+.labHeading .ink { width:clamp(115px,16vw,230px) }
+h1 { font-size:clamp(2.2rem,4.12vw,3.74rem); margin:0 }
 .lead { color:var(--quiet); font-size:1.06rem; margin-bottom:22px }
 .lead strong { color:var(--ink); font-weight:500 }
 #problem { display:flex; align-items:center; gap:14px; justify-content:space-between; color:var(--bad) }
 #comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
 #loading { grid-column:1/-1; align-self:center; text-align:center; padding:70px 0; color:var(--quiet) }
 article { min-width:0; padding:24px 30px; overflow-wrap:anywhere }
-#trial { border-left:1px solid var(--rule); background:var(--soft); border-radius:0 17px 17px 0 }
+#reference { background:linear-gradient(145deg,color-mix(in srgb,var(--cyan) 6%,transparent),transparent 64%); border-radius:17px 0 0 17px }
+#trial { border-left:1px solid var(--rule); background:linear-gradient(145deg,var(--soft),color-mix(in srgb,var(--rose) 5%,var(--panel))); border-radius:0 17px 17px 0 }
 article .source { justify-content:space-between; gap:4px; font-size:.86rem }
 article h2 { font-weight:600; font-size:inherit; letter-spacing:.08em; text-transform:uppercase; color:var(--quiet) }
 .score { color:var(--pass); font-weight:600; white-space:nowrap }
 .score::before { content:"✓"; margin-right:5px }
-.verdict { font:normal clamp(2.25rem,3.7vw,3.15rem)/1.12 Georgia,serif; color:var(--cyan); margin:6px 0 10px }
+.verdict { font:450 clamp(2.25rem,3.7vw,3.15rem)/1.12 var(--display); letter-spacing:-.033em; color:var(--cyan); margin:6px 0 10px }
 #trial .verdict { color:var(--rose) }
 .line { font-size:1.14rem; font-weight:600; margin-bottom:15px }
 .custom { color:var(--quiet); font-size:.9rem; font-weight:400; font-style:italic }
@@ -54,6 +57,7 @@ footer { font-size:.84rem }
   footer { padding:12px 0 }
 }
 @media(max-width:1030px) {
+  .labHeading .ink { display:none }
   #presets { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .controls { grid-template-columns:1fr }
   #follow { flex-wrap:wrap }
@@ -67,7 +71,7 @@ footer { font-size:.84rem }
   .source { gap:7px }
   .source strong { font-size:.68rem; letter-spacing:.055em }
   .source .dot,.source strong + span { display:none }
-  h1 { font-size:clamp(2rem,9.4vw,2.7rem) }
+  h1 { font-size:clamp(2rem,9.4vw,2.7rem); text-wrap:balance }
   .lead { font-size:.97rem; margin-bottom:16px }
   article { padding:14px }
   article .source { align-items:flex-start; flex-direction:column; font-size:.78rem }

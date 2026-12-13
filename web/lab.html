@@ -6,7 +6,9 @@
   <meta name="referrer" content="no-referrer">
   <title>Samjho | Try a reply</title>
   <link rel="stylesheet" href="/static/stage.css">
+  <link rel="stylesheet" href="/static/ink.css">
   <link rel="stylesheet" href="/static/lab.css">
+  <script defer src="/static/ink.js"></script>
   <script defer src="/static/desk.js"></script>
   <script defer src="/static/voice.js"></script>
   <script defer src="/static/lab.js"></script>
@@ -28,7 +30,10 @@
         </select>
       </label>
     </div>
-    <h1>Same five facts. <em>Different decisions.</em></h1>
+    <div class="labHeading">
+      <h1>Same five facts. <em>Different decisions.</em></h1>
+      <svg aria-hidden="true" class="ink" viewBox="0 0 320 90"></svg>
+    </div>
     <p class="lead">She explained the loan correctly. Change her answer to <strong>“Do you want this loan?”</strong></p>
     <noscript>Turn on JavaScript to run the two synthetic conversations.</noscript>
     <div id="problem" hidden>
@@ -64,7 +69,7 @@
       <p class="small" id="privacy">Use made-up replies only. Each test runs the call rules without placing a call or saving to the review queue.</p>
       <div id="presets" role="group" aria-label="Compare a sample reply"></div>
     </section>
-    <footer><span>Phrase rules can miss unfamiliar wording. Every test uses the same sample loan.</span><a href="/stage">Try a full conversation</a></footer>
+    <footer><span>Phrase rules can miss unfamiliar wording. Every test uses the same sample loan.</span><div class="actions"><a href="/invest">SIP lab</a><a href="/stage">Try a full conversation</a></div></footer>
   </main>
 </body>
 </html>

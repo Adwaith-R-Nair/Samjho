@@ -145,6 +145,15 @@ session is the reference flow. Malayalam has the narrower scope in FR-31.
 | FR-48 | Compare a normal agreement to an extra demand, a refusal or a request for time. Accept only fixed endings. Display actual session results and offer separate synthetic receipts when signing is available. Leave live records and the Stage receipt untouched. |
 | FR-49 | Compare a whole-rupee quote against the exact verified weekly figure in the browser. Project the difference across the original number of weeks. Clear the comparison on a new check, failure or edit. Never change the signed choice or review outcome. |
 
+### Mutual fund practice
+
+A learner can try an invented monthly investment by voice or keyboard, inspect the units bought
+each month and lower the closing price. Show both gains and losses against total contributions.
+Let the learner try the cash-flow example and answer a risk question again after a mistake.
+An unsupported amount must leave the calculation unchanged. Asking which fund to buy should
+return the practice limits and a fictional example. This exercise does not assess suitability
+or write to the loan record. See [SIP lab](SIP.md).
+
 ## 5. Quality goals and evidence
 
 | ID | Goal | Current evidence or limit |

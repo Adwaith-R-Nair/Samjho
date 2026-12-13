@@ -1,0 +1,80 @@
+.sipChart {
+  container-type:inline-size;
+  min-width:0;
+  font-variant-numeric:tabular-nums;
+}
+.sipChart .dip { color:var(--cyan) }
+.sipChart .rally { color:var(--rose) }
+.sipChartHead,.sipLegend,.sipModes,.sipReadout,.sipDetails {
+  display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap
+}
+.sipLegend { font-size:.88rem; gap:18px; font-weight:600 }
+.sipHint { font-size:.77rem; color:var(--quiet) }
+.sipLegend span { display:flex; align-items:center; gap:7px }
+.sipLegend span::before,.sipPlot i,.sipCursor i {
+  content:""; width:8px; height:8px; border-radius:50%; background:currentColor;
+}
+.sipLegend .rally::before,.sipPlot i.rally,.sipCursor i.rally {
+  border-radius:1px; rotate:45deg;
+}
+.sipModes { gap:0; padding:3px; background:var(--page); border:1px solid var(--rule); border-radius:30px }
+.sipModes button { min-height:36px; border:0; color:var(--quiet); border-radius:24px; background:transparent; font-size:.82rem; padding:5px 13px }
+.sipModes button[aria-pressed=true] { color:var(--violet); background:var(--soft) }
+.sipModes button:focus-visible { position:relative; z-index:1 }
+.sipFrame {
+  position:relative; height:180px; font-size:.77rem; color:var(--quiet);
+  touch-action:pan-y; cursor:crosshair; user-select:none; border-radius:6px;
+}
+.sipPlot,.sipAxis {
+  position:absolute; inset:20px 18px 36px var(--y-width);
+  pointer-events:none;
+}
+.sipPlot { z-index:1 }
+.sipPlot polygon { fill:currentColor; opacity:.073 }
+.sipPlot svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; fill:none }
+.sipPlot polyline {
+  fill:none; stroke:currentColor; stroke-width:2.3; stroke-linejoin:round;
+  vector-effect:non-scaling-stroke;
+}
+.sipPlot .closing { stroke-dasharray:4 4 }
+.sipPlot i,.sipCursor i { position:absolute; display:block; translate:-50% -50% }
+.sipPlot i { width:7px; height:7px; box-shadow:0 0 0 1px var(--panel) }
+.sipPlot i.rally { width:5px; height:5px }
+.sipTick { position:absolute; width:100%; border-top:1px solid var(--rule) }
+.sipTick span { position:absolute; right:calc(100% + 10px); top:0; translate:0 -50%; white-space:nowrap }
+.sipMonth { position:absolute; top:calc(100% + 9px); translate:-50% 0 }
+.sipMonth.current { font-weight:700; color:var(--violet); border-bottom:2px solid }
+.sipCursor {
+  position:absolute; inset-block:0; width:1px; background:var(--violet); opacity:.96;
+  pointer-events:none; z-index:2;
+}
+.sipCursor i {
+  width:13px; height:13px; border:2px solid var(--panel);
+  box-shadow:0 0 0 1px currentColor, 0 0 16px currentColor;
+}
+.sipCursor i.rally { width:9px; height:9px; box-shadow:0 0 0 1px currentColor, 0 0 11px currentColor }
+.sipReadout {
+  background:var(--soft); border-radius:10px; font-size:.8rem;
+  padding:10px 13px; line-height:1.45; gap:4px 16px;
+}
+.sipPeriod { font-weight:550; color:var(--ink) }
+.sipDetails { gap:3px 18px }
+.sipDetails span { display:flex; gap:6px; white-space:nowrap }
+.sipDetails b { font-weight:650 }
+@container (max-width:570px) {
+  .sipHint { display:none }
+  .sipDetails { width:100% }
+  .sipMonth.minor { display:none }
+}
+@container (max-width:430px) {
+  .sipChartHead { gap:5px }
+  .sipLegend { font-size:.79rem; gap:10px }
+  .sipLegend span { gap:4px }
+  .sipModes button { font-size:.78rem; padding-inline:9px }
+  .sipReadout { padding:9px 11px }
+  .sipDetails { flex-direction:column; align-items:stretch }
+  .sipDetails span { justify-content:space-between }
+}
+@media (forced-colors:active) {
+  .sipPlot i,.sipCursor,.sipCursor i,.sipLegend span::before { background:CanvasText }
+}

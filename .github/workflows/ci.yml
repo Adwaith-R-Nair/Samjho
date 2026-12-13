@@ -16,6 +16,10 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
       - run: python -m eval.run_eval
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test tests/*.test.cjs
 
   fresh-clone-boot:
     # What a judge does: clone, docker compose up with no keys, open the main screen.
@@ -35,9 +39,11 @@ jobs:
         run: |
           curl -fsS http://localhost:7860/ | grep -q "Samjho"
           curl -fsS http://localhost:7860/api/status | grep -q "SARVAM_API_KEY not set"
-          for route in stage guide proof lender lab; do
+          for route in stage guide invest proof lender lab; do
             curl -fsS "http://localhost:7860/$route" | grep -q Samjho
           done
+          curl -fsS -H 'Content-Type: application/json' -H 'Origin: http://localhost:7860' \
+            -d '{"question":"Market crash"}' http://localhost:7860/api/invest | grep -q '"value":11378'
           curl -fsS "http://localhost:7860/api/example/malayalam?lang=ml" | grep -q declined
       - if: always()
         run: docker compose down

@@ -20,6 +20,15 @@ describe results from a borrower study. The [PRD](PRD.md) defines scope. The
 | B10 | I want to find the month when an extra instalment comes due. | Open Payment calendar, move the first date and jump to a later month. The first uncovered day should match the running total for that month. [Date checks](../tests/calendar.test.cjs) |
 | B11 | I want to refuse and report an extra demand in the same breath. | At the English private question say “I do not want this loan. The agent demanded 500 from me.” Verify both the refusal and a separate hold. The signed summary shows that review is needed and omits the reason. [Private amount checks](../tests/test_private_demand_amount.py) |
 
+## Learner exploring a monthly investment
+
+- I can ask in English or Hindi why the same ₹12,000 invested over a year has two different
+  outcomes. I can inspect month seven by keyboard or touch, then try a drop after purchase twelve.
+- I can ask what happens in a month with a fifth loan payment. With ₹6,000 after essentials
+  and ₹1,000 set aside, I see ₹620 left turn into a ₹475 gap.
+- If I assume profit is guaranteed, I can hear why that fails and retry. I can leave without
+  a transaction or loan decision. [Example and checks](SIP.md)
+
 ## Operator and reviewer
 
 | ID | What I need | How to check it |

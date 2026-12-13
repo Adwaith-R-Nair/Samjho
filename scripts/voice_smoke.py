@@ -76,7 +76,9 @@ async def wait_for_server(port: int, proc: subprocess.Popen) -> None:
 
 
 async def converse(port: int, texts: list[str], utterances: list[bytes], record: bool = False,
-                   *, lang: str = "hi", guide: bool = False, lab: bool = False) -> dict:
+                   *, lang: str = "hi", guide: bool = False, lab: bool = False, invest: bool = False) -> dict:
+    if invest and (record or guide or lab or lang not in ("en", "hi")):
+        raise ValueError("SIP practice needs a separate, unrecorded English or Hindi session")
     events: list[dict] = []
     bot_audio = bytearray()
     st = {"last_audio": 0.0, "speech_end": None, "client_latency": [], "audio_after_record": 0,
@@ -84,6 +86,8 @@ async def converse(port: int, texts: list[str], utterances: list[bytes], record:
     outbox: asyncio.Queue[bytes] = asyncio.Queue()
 
     url = f"ws://127.0.0.1:{port}/ws/browser?lang={lang}&record={int(record)}&guide={int(guide)}&lab={int(lab)}"
+    if invest:
+        url += "&invest=1"
     started = time.monotonic()
     async with websockets.connect(url, max_size=None) as ws:
 
@@ -120,8 +124,9 @@ async def converse(port: int, texts: list[str], utterances: list[bytes], record:
                     else:
                         ev = json.loads(msg)
                         events.append(ev)
-                        show = ev.get("text") or ev.get("state") or ev.get("fact") or ev.get("ms") or ev.get("case") or ""
-                        print(f"  <- {ev['type']}: {str(show)[:90]}")
+                        if not invest:
+                            show = ev.get("text") or ev.get("state") or ev.get("fact") or ev.get("ms") or ev.get("case") or ""
+                            print(f"  <- {ev['type']}: {str(show)[:90]}")
                 st["closed"] = "clean"
             except websockets.ConnectionClosed:
                 st["closed"] = "error"
@@ -148,7 +153,8 @@ async def converse(port: int, texts: list[str], utterances: list[bytes], record:
             for text, pcm in zip(texts, utterances):
                 if not ready or spk_task.done() or mic_task.done():
                     break
-                print(f"-> user: {text} ({len(pcm) / 2 / RATE:.2f} s of speech)")
+                if not invest:
+                    print(f"-> user: {text} ({len(pcm) / 2 / RATE:.2f} s of speech)")
                 st["attempted_turns"] += 1
                 st["last_audio"] = 0.0
                 for k in range(0, len(pcm), CHUNK):

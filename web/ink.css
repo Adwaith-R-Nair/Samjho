@@ -1,0 +1,22 @@
+/* The same decorative mark follows the two voices through the practice tools. */
+.ink {
+  display:block;
+  pointer-events:none;
+  flex:none;
+  fill:none;
+  stroke-linecap:round;
+  width:clamp(92px,15vw,260px);
+  height:auto;
+  background:radial-gradient(ellipse,color-mix(in srgb,var(--violet) 10%,transparent),transparent 69%);
+}
+.ink:not(.whorl) { mask-image:linear-gradient(90deg,transparent,#000 16% 84%,transparent) }
+.ink.whorl { transform:rotate(19deg) }
+@media(prefers-reduced-motion:no-preference) {
+  .ink path { stroke-dasharray:100 101; animation:drawInk 1.35s cubic-bezier(.2,.65,.3,1) both }
+  .ink path:nth-child(3n+1) { animation-delay:.1s }
+  .ink path:nth-child(3n+2) { animation-delay:.2s }
+  @keyframes drawInk { from { stroke-dashoffset:100 } to { stroke-dashoffset:0 } }
+}
+@media print, (forced-colors:active) {
+  svg.ink { display:none!important }
+}

@@ -12,11 +12,13 @@
   <script defer src="/static/loans.js"></script>
   <script defer src="/static/rehearsal.js"></script>
   <script defer src="/static/stage.js"></script>
+  <script defer src="/static/js/voicefield.js"></script>
+  <script defer src="/static/stage-field.js"></script>
 </head>
 <body>
   <header class="navbar">
     <a class="brand" href="/"><span lang="hi">समझो</span> Samjho</a>
-    <nav aria-label="Samjho"><a aria-current="page" href="/stage">Conversation</a><a href="/guide">Loan guide</a><a href="/lab">Try a reply</a><a href="/lender">Review</a></nav>
+    <nav aria-label="Samjho"><a aria-current="page" href="/stage">Conversation</a><a href="/guide">Loan guide</a><a href="/lab">Try a reply</a><a href="/lender">Review</a><a href="/invest">SIP lab</a></nav>
     <button id="theme" class="subtle" title="Switch contrast (T)">Light mode</button>
   </header>
   <main>
@@ -45,6 +47,10 @@
     <div class="split">
       <section class="story" aria-label="Conversation">
         <div id="start">
+          <div class="imprint" aria-hidden="true">
+            <canvas id="stageField"></canvas>
+            <svg id="stillField" viewBox="-125 -140 250 280" fill="none" stroke="currentColor" stroke-width="1.5"></svg>
+          </div>
           <svg id="soundprint" aria-hidden="true" viewBox="0 0 720 146" preserveAspectRatio="none"></svg>
           <p class="eyebrow" id="scope">Loan teach-back &nbsp; / &nbsp; Hindi, English, Malayalam</p>
           <h1>Can she explain<br>the <em>loan?</em></h1>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Samjho | SIP lab</title>
+  <link rel="stylesheet" href="/static/stage.css">
+  <link rel="stylesheet" href="/static/ink.css">
+  <link rel="stylesheet" href="/static/invest.css">
+  <link rel="stylesheet" href="/static/sip-chart.css">
+  <script defer src="/static/desk.js"></script>
+  <script defer src="/static/ink.js"></script>
+  <script defer src="/static/voice.js"></script>
+  <script defer src="/static/sip-chart.js"></script>
+  <script defer src="/static/invest.js"></script>
+</head>
+<body>
+<header class="navbar">
+  <a class="brand" href="/"><span lang="hi">समझो</span> Samjho</a>
+  <nav aria-label="Samjho">
+    <a href="/stage">Conversation</a><a href="/guide">Loan guide</a><a aria-current="page" href="/invest">SIP lab</a>
+    <a href="/lab">Try a reply</a><a href="/lender">Review</a>
+  </nav>
+  <button id="theme">Light mode</button>
+</header>
+<main>
+  <div class="toolbar">
+    <div class="source"><span class="dot"></span><strong>Mutual fund practice</strong> Fictional prices · No trades or advice</div>
+    <label>Ask in <select id="language"><option value="en">English</option><option value="hi" lang="hi">हिन्दी</option></select></label>
+  </div>
+  <noscript>Enable JavaScript for this interactive experiment.</noscript>
+  <div class="labGrid">
+    <section class="board controls" aria-labelledby="intro">
+      <div class="source"><span class="eyebrow">01 / Monthly SIP</span><svg class="ink" aria-hidden="true" viewBox="0 0 320 90"></svg></div>
+      <h1 id="intro">Same start.<br><em>Different endings.</em></h1>
+      <p>Both funds start and finish at ₹100 per unit. Put in the same sum every month. Would you get the same result?</p>
+      <div class="spoken">
+        <div class="actions">
+          <button id="talk" class="primary" disabled>Try by voice</button><button class="danger" id="voiceEnd" hidden>End mic</button>
+          <span id="status" role="status">Checking mic service…</span><span id="recNote" hidden>Recording</span>
+        </div>
+        <p id="privacy" class="small">Voice starts a fresh ₹1,000 example. Sarvam processes speech. Use fictional figures only.</p>
+      </div>
+      <form id="command">
+        <label for="question">Or type a question</label>
+        <div class="askLine"><input type="text" id="question" autocomplete="off" placeholder="Invest 2000 a month" maxlength="300" required aria-describedby="privacy"><button>Ask</button></div>
+      </form>
+      <div id="shortcuts" class="actions" aria-label="Practice questions">
+        <button type="button" data-query="What is a SIP">What is a SIP?</button>
+        <button type="button" data-query="What is NAV">Explain NAV</button>
+        <button type="button" data-query="Check budget">Check budget</button>
+        <button type="button" id="quiz" data-query="Quiz me">Quiz me</button>
+      </div>
+      <div id="answerBox" role="status" aria-live="polite" aria-atomic="true">
+        <span class="eyebrow" id="topic">Samjho</span>
+        <p id="response">Loading the two examples…</p><p class="small" id="translation" hidden></p>
+        <div class="actions" id="answers" hidden><button id="yes"></button><button id="no"></button><button id="skipQuiz">Exit quiz</button></div>
+      </div>
+      <p class="alert" id="error" role="alert" hidden></p>
+      <button id="retry" hidden>Reload example</button>
+    </section>
+    <section class="board market" aria-labelledby="marketHeading">
+      <div class="marketTop"><h2 id="marketHeading">12 monthly purchases</h2><button id="reset">Reset all</button></div>
+      <div class="editRow">
+        <form id="setAmount">
+          <label for="amount">SIP per month (₹)</label>
+          <div class="pair"><input type="number" id="amount" min="100" max="10000" step="1" required value="1000" autocomplete="off"><button>Apply</button></div>
+        </form>
+        <div class="contrib"><span>Contributed per path</span><strong id="paid">…</strong></div>
+      </div>
+      <div id="chart"></div>
+      <div class="totals" aria-live="polite" aria-atomic="true">
+        <div class="dip"><h3>Dip <span id="dipHeld"></span></h3><strong id="dipValue"></strong> <span id="dipDelta"></span></div>
+        <div class="rally"><h3>Rally <span id="rallyHeld"></span></h3><strong id="rallyValue"></strong> <span id="rallyDelta"></span></div>
+      </div>
+      <div class="shockBar">
+        <p id="endText"></p>
+        <button type="button" id="crash" aria-pressed="false">Drop both by 20%</button>
+      </div>
+    </section>
+  </div>
+  <section class="board runway" aria-labelledby="runwayTitle">
+    <div>
+      <span class="eyebrow">02 / Leela’s cash flow</span>
+      <h2 id="runwayTitle">Can the same month cover both?</h2>
+      <p class="small">Imagine sample A is active. Subtract one SIP and each weekly payment from the amount after essentials. No carryover or fund withdrawals.</p>
+    </div>
+    <form id="setBudget">
+      <label for="budget">After essentials (₹)</label>
+      <div class="pair"><input type="number" id="budget" min="0" max="50000" step="1" required value="6000" autocomplete="off"><button>Apply</button></div>
+    </form>
+    <div id="cashflow" aria-live="polite" aria-atomic="true">
+      <div><h3>Four payments</h3><span id="fourMath"></span><strong id="four"></strong></div>
+      <div><h3>Five payments</h3><span id="fiveMath"></span><strong id="five"></strong></div>
+    </div>
+  </section>
+  <details id="method">
+    <summary>How the example works and what it leaves out</summary>
+    <p>A systematic investment plan (SIP) puts a fixed sum into a mutual fund at regular intervals. Net asset value (NAV) is the value of one unit. Each fictional month, we divide the contribution by that month’s NAV. We add the units and multiply by the closing NAV. The optional drop happens after purchase twelve.</p>
+    <p>Dip and Rally are invented paths. A lower purchase price buys more units, but the closing price can still leave you with a loss. Each path uses the same contribution independently. Calculations keep exact fractions. For display, units are rounded to two decimals and values to whole rupees. There are no taxes, transaction costs, exit loads, distributions or timing adjustments in this exercise.</p>
+    <p>Use a fictional ₹100 to ₹10,000 monthly SIP and ₹0 to ₹50,000 after essentials. These limits belong to this exercise. The budget compares four or five dates on the <a href="/guide?lang=en#calendar">sample loan calendar</a>. It cannot assess affordability or suitability. No real fund data, portfolio, orders or stored decisions.</p>
+    <p>Learn more from <a href="https://www.amfiindia.com/investor/become-mf-distributor?zoneName=sip" rel="noreferrer" target="_blank">AMFI on SIPs</a>, <a href="https://www.amfiindia.com/investor/knowledge-center-info?zoneName=riskInMutualFunds" rel="noreferrer" target="_blank">AMFI on investment risk</a> and <a href="https://investor.sebi.gov.in/riskometer.html" rel="noreferrer" target="_blank">SEBI on the Riskometer</a>.</p>
+  </details>
+  <footer><span>Market risk includes the loss of principal. Fictional examples only.</span><a href="/guide">Return to the loan guide</a></footer>
+</main>
+</body>
+</html>
